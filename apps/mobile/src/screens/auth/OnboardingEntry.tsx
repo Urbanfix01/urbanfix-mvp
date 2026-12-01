@@ -13,7 +13,11 @@ const profiles = [
     description: 'Publicá un pedido para tu casa y seguí las respuestas.' },
 ] as const;
 
-export function OnboardingWelcome({ onRegister, onLogin }: { onRegister: () => void; onLogin: () => void }) {
+export function OnboardingWelcome({ onRegister, onLogin, onVerify }: {
+  onRegister: () => void;
+  onLogin: () => void;
+  onVerify: () => void;
+}) {
   return <View style={styles.entry} testID="onboarding-welcome">
     <View style={styles.welcomeLogo}>
       <Image source={require('../../../assets/urbanfix-welcome-logo.png')} resizeMode="contain"
@@ -32,12 +36,17 @@ export function OnboardingWelcome({ onRegister, onLogin }: { onRegister: () => v
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Iniciar sesión" style={styles.action} onPress={onLogin} activeOpacity={0.86}>
         <Text style={styles.actionLabel}>Iniciar sesión</Text>
       </TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ya tengo un código"
+        style={styles.action} onPress={onVerify} activeOpacity={0.86}>
+        <Ionicons name="mail-outline" size={18} color="#FFD39D" />
+        <Text style={styles.actionLabel}>Ya tengo un código</Text>
+      </TouchableOpacity>
     </View>
   </View>;
 }
 
 export function OnboardingProfileChoice({ intent, onChoose, onBack, onCompany }: {
-  intent: 'login' | 'register';
+  intent: 'login' | 'register' | 'verify';
   onChoose: (audience: MobileAudience) => void;
   onBack: () => void;
   onCompany: () => void;
@@ -49,9 +58,10 @@ export function OnboardingProfileChoice({ intent, onChoose, onBack, onCompany }:
     </TouchableOpacity>
     <View style={styles.intro}>
       <Text accessibilityRole="header" style={styles.heading}>
-        {intent === 'register' ? 'Elegí tu perfil' : '¿A qué perfil querés entrar?'}
+        {intent === 'register' ? 'Elegí tu perfil' : intent === 'verify' ? 'Confirmá tu cuenta' : '¿A qué perfil querés entrar?'}
       </Text>
       {intent === 'register' ? <Text style={styles.detail}>Podés cambiar de perfil antes de crear la cuenta.</Text> : null}
+      {intent === 'verify' ? <Text style={styles.detail}>Elegí el perfil que usaste al registrarte.</Text> : null}
     </View>
     <View style={styles.actions}>
       {profiles.map(({ audience, photo, description }) => {

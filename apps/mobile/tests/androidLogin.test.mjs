@@ -38,7 +38,7 @@ const { default: Login } = await loadMobile('src/screens/auth/LoginScreen.tsx', 
   './PasswordRecoveryDialog': `export default 'RecoveryDialog';`,
   '../../lib/mobileOAuth': `const f=()=>globalThis.__androidLogin;export const mobileOAuth={begin:async()=>({id:'fixture-attempt'}),cancel:async()=>{},getSnapshot:()=>({status:'idle'}),complete:async()=>{f().exchanges++;f().session={user:{id:'${owner}',email:'qa@example.invalid',user_metadata:{full_name:'Persona QA'}},expires_at:Date.now()/1000+3600};return{user:f().session.user}}};`,
   '../../services/registrationMedia': `const f=()=>globalThis.__androidLogin;export const registrationMedia={apply:async(owner,email)=>{f().media.push({owner,email})},save:async()=>{}};`,
-  'react-native': `import React from 'react';const f=()=>globalThis.__androidLogin;export const View='View',Text='Text',TouchableOpacity='Button',KeyboardAvoidingView='KeyboardAvoidingView',ScrollView='ScrollView',Image='Image',ActivityIndicator='Spinner';export const TextInput=React.forwardRef((props,ref)=>{React.useImperativeHandle(ref,()=>({focus:()=>f().focus.push(props.accessibilityLabel||props.placeholder)}));return React.createElement('Input',props)});export const Platform={get OS(){return f().platform}},StyleSheet={create:x=>x},Alert={alert:(...args)=>f().alerts.push(args)},Dimensions={get:name=>({height:name==='screen'?f().screenHeight:f().windowHeight})},useWindowDimensions=()=>({width:360,height:f().windowHeight,fontScale:1.3});export const StatusBar='StatusBar';${brandAnimationMock}`,
+  'react-native': `import React from 'react';const f=()=>globalThis.__androidLogin;export const View='View',Text='Text',TouchableOpacity='Button',KeyboardAvoidingView='KeyboardAvoidingView',ScrollView='ScrollView',Image='Image',ActivityIndicator='Spinner';export const TextInput=React.forwardRef((props,ref)=>{React.useImperativeHandle(ref,()=>({focus:()=>f().focus.push(props.accessibilityLabel||props.placeholder)}));return React.createElement('Input',props)});export const Platform={get OS(){return f().platform}},StyleSheet={create:x=>x},Alert={alert:(...args)=>f().alerts.push(args)},Dimensions={get:name=>({height:name==='screen'?f().screenHeight:f().windowHeight})},useWindowDimensions=()=>({width:360,height:f().windowHeight,fontScale:1.3});export const StatusBar='StatusBar',Keyboard={dismiss:()=>{f().keyboardDismissed=true}};${brandAnimationMock}`,
   '@react-native-async-storage/async-storage': `const f=()=>globalThis.__androidLogin;export default{getItem:async k=>f().storage.get(k)||null,setItem:async(k,v)=>f().storage.set(k,v),removeItem:async k=>f().storage.delete(k)};`,
   'react-native-safe-area-context': `export const SafeAreaView='SafeAreaView';export const useSafeAreaInsets=()=>({top:32,bottom:24,left:0,right:0});`,
   'expo-linear-gradient': `export const LinearGradient='Gradient';`,
@@ -284,6 +284,7 @@ test('signup confirms with the latest pasted code, handles an expired code and r
     await fillRegistration(tree);
     await act(async () => button(tree, 'Crear cuenta').props.onPress());
     assert.equal(input(tree, 'Contraseña'), undefined);
+    assert.equal(f.keyboardDismissed, true);
     assert.ok(tree.root.findAllByType('Button').some(node => node.props.disabled &&
       node.findAllByType('Text').some(text => String(text.props.children).startsWith('Reenviar en'))));
     f.verifyResult = async () => ({ data: { session: null }, error: { code: 'otp_expired' } });
@@ -297,6 +298,75 @@ test('signup confirms with the latest pasted code, handles an expired code and r
     assert.deepEqual(f.verifications, [{ type: 'signup', email: 'qa@example.invalid', token: '98765432' }]);
     assert.equal(f.audience.at(-1), 'cliente');
     assert.match(JSON.stringify(tree.toJSON()), /Correo confirmado/);
+  } finally { await close(tree); }
+});
+
+test('reopening signup confirmation during the wait does not send another email and offers Google access', async () => {
+  const f = fixture(), tree = await render({ register: true, audience: 'Vecino' });
+  try {
+    await fillRegistration(tree);
+    await act(async () => button(tree, 'Crear cuenta').props.onPress());
+    await act(async () => button(tree, 'Cambiar correo').props.onPress());
+    await act(async () => input(tree, 'Correo electrónico').props.onChangeText('QA@example.invalid'));
+    await act(async () => button(tree, 'Crear cuenta').props.onPress());
+
+    assert.equal(f.signups.length, 1);
+    assert.equal(f.resends.length, 0);
+    assert.match(JSON.stringify(tree.toJSON()), /Confirmá tu correo/);
+    assert.match(JSON.stringify(tree.toJSON()), /Correo no deseado/);
+    assert.ok(tree.root.findAllByType('Button').some(node => node.props.disabled &&
+      node.findAllByType('Text').some(text => String(text.props.children).startsWith('Reenviar en'))));
+    await act(async () => button(tree, 'Entrar con Google').props.onPress());
+    assert.equal(f.oauth.length, 1);
+    assert.equal(f.oauth[0].provider, 'google');
+  } finally { await close(tree); }
+});
+
+test('the welcome screen accepts an existing signup code without creating an account or sending email', async () => {
+  const f = fixture();
+  let tree;
+  await act(async () => { tree = create(React.createElement(Login)); });
+  try {
+    await act(async () => button(tree, 'Ya tengo un código').props.onPress());
+    await act(async () => button(tree, 'Vecino').props.onPress());
+    assert.equal(input(tree, 'Contraseña'), undefined);
+    assert.equal(button(tree, 'Reenviar código').props.disabled, true);
+    const code = () => tree.root.findAllByType('Input').find(node => node.props.accessibilityLabel === 'Código de verificación');
+    const email = tree.root.findAllByType('Input').find(node => node.props.accessibilityLabel === 'Correo electrónico');
+    await act(async () => email.props.onChangeText('qa@example.invalid'));
+    await act(async () => code().props.onChangeText('9876 5432'));
+    await act(async () => button(tree, 'Verificar y continuar').props.onPress());
+    assert.deepEqual(f.verifications, [{ type: 'signup', email: 'qa@example.invalid', token: '98765432' }]);
+    assert.equal(f.audience.at(-1), 'cliente');
+    assert.equal(f.resends.length + f.signups.length, 0);
+  } finally { await close(tree); }
+});
+
+test('closing the app preserves only pending confirmation details and resumes with the original profile', async () => {
+  const f = fixture();
+  const draftKey = 'urbanfix.mobile.pendingSignup';
+  let tree = await render({ register: true, audience: 'Vecino' });
+  try {
+    await fillRegistration(tree);
+    await act(async () => button(tree, 'Crear cuenta').props.onPress());
+    const draft = JSON.parse(f.storage.get(draftKey));
+    assert.deepEqual(Object.keys(draft).sort(), ['audience', 'email', 'expiresAt', 'resendAt']);
+    assert.equal(draft.audience, 'cliente');
+  } finally { await close(tree); }
+
+  await act(async () => { tree = create(React.createElement(Login)); });
+  try {
+    await act(async () => button(tree, 'Ya tengo un código').props.onPress());
+    const screen = JSON.stringify(tree.toJSON());
+    assert.match(screen, /Confirmá tu correo/);
+    assert.match(screen, /qa@example.invalid/);
+    assert.match(screen, /Reenviar en/);
+    await act(async () => tree.root.findAllByType('Input').find(node => node.props.accessibilityLabel === 'Código de verificación').props.onChangeText('98765432'));
+    await act(async () => button(tree, 'Verificar y continuar').props.onPress());
+    assert.equal(f.audience.at(-1), 'cliente');
+    assert.equal(f.signups.length, 1);
+    assert.equal(f.resends.length, 0);
+    assert.equal(f.storage.has(draftKey), false);
   } finally { await close(tree); }
 });
 

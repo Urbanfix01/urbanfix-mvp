@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Alert,
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Dimensions,
   Platform,
@@ -24,6 +25,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { assertSupabaseConfig, supabase } from '../../lib/supabase';
 import { beginAudienceSignIn, cancelAudienceSignIn, setStoredAudience } from '../../utils/audience';
@@ -46,10 +48,30 @@ import { isExpoGoRuntime } from '../../utils/runtime';
 WebBrowser.maybeCompleteAuthSession();
 
 type Audience = 'tecnico' | 'cliente';
+type Verification = { email: string; resendAt: number; editableEmail?: boolean };
+type PendingSignup = { email: string; audience: Audience; resendAt: number; expiresAt: number };
 type FieldName = 'fullName' | 'businessName' | 'clientPhone' | 'email' | 'password';
 type PickerMode = 'province' | 'city' | null;
 type RegistrationMediaKind = 'avatar' | 'logo' | 'banner';
 type RegistrationMediaState = Record<RegistrationMediaKind, string | null>;
+const PENDING_SIGNUP_KEY = 'urbanfix.mobile.pendingSignup';
+const PENDING_SIGNUP_MAX_AGE = 24 * 60 * 60_000;
+
+function readPendingSignup(raw: string | null): PendingSignup | null {
+  if (!raw) return null;
+  try {
+    const draft = JSON.parse(raw);
+    const now = Date.now();
+    if (typeof draft?.email !== 'string' || !validEmail(draft.email)
+      || !['tecnico', 'cliente'].includes(draft.audience)
+      || !Number.isFinite(draft.expiresAt) || draft.expiresAt <= now
+      || draft.expiresAt > now + PENDING_SIGNUP_MAX_AGE
+      || !Number.isFinite(draft.resendAt)) return null;
+    return { email: draft.email.trim(), audience: draft.audience, resendAt: Math.min(draft.resendAt, now + SIGNUP_RESEND_WAIT), expiresAt: draft.expiresAt };
+  } catch {
+    return null;
+  }
+}
 
 const EMPTY_REGISTRATION_MEDIA: RegistrationMediaState = {
   avatar: null,
@@ -77,7 +99,7 @@ const getRegistrationMediaTitle = (kind: RegistrationMediaKind) => {
 export default function AuthScreen() {
   const [audience, setAudience] = useState<Audience>('tecnico');
   const [isLogin, setIsLogin] = useState(true);
-  const [welcomeIntent, setWelcomeIntent] = useState<'login' | 'register'>('login');
+  const [welcomeIntent, setWelcomeIntent] = useState<'login' | 'register' | 'verify'>('login');
   const [hasStartedAuth, setHasStartedAuth] = useState(false);
   const [hasSelectedAudience, setHasSelectedAudience] = useState(false);
 
@@ -100,7 +122,7 @@ export default function AuthScreen() {
   const [pickingMedia, setPickingMedia] = useState<RegistrationMediaKind | null>(null);
   const [showRegistrationDetails, setShowRegistrationDetails] = useState(false);
   const [signupIssue, setSignupIssue] = useState<SignupIssue | null>(null);
-  const [verification, setVerification] = useState<{ email: string; resendAt: number } | null>(null);
+  const [verification, setVerification] = useState<Verification | null>(null);
   const [verificationNotice, setVerificationNotice] = useState('');
 
   const [loading, setLoading] = useState(false);
@@ -108,8 +130,19 @@ export default function AuthScreen() {
   const [debugInfo, setDebugInfo] = useState('');
   const [activeField, setActiveField] = useState<FieldName | null>(null);
   const authAttempt = useRef(false);
+  const signupWaits = useRef(new Map<string, { resendAt: number; startedSignup: boolean }>());
+  const pendingSignup = useRef<PendingSignup | null | undefined>(undefined);
   const mounted = useRef(true), cityRequest = useRef(0), mediaPickPending = useRef(false), formEpoch = useRef(0);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; cityRequest.current++; }; }, []);
+  useEffect(() => {
+    let active = true;
+    void AsyncStorage.getItem(PENDING_SIGNUP_KEY).then((raw) => {
+      if (!active || pendingSignup.current !== undefined) return;
+      pendingSignup.current = readPendingSignup(raw);
+      if (raw && !pendingSignup.current) void AsyncStorage.removeItem(PENDING_SIGNUP_KEY).catch(() => undefined);
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   const fullNameRef = useRef<TextInput>(null);
   const businessNameRef = useRef<TextInput>(null);
@@ -237,6 +270,9 @@ export default function AuthScreen() {
     clearRegisterFields();
     setHasSelectedAudience(true);
     resetPassword();
+    if (welcomeIntent === 'verify') {
+      setVerification({ email: '', resendAt: 0, editableEmail: true });
+    }
     scrollToStart();
   };
 
@@ -261,6 +297,24 @@ export default function AuthScreen() {
     setHasSelectedAudience(false);
     setIsLogin(false);
     clearRegisterFields();
+    scrollToStart();
+  };
+
+  const handleStartVerification = () => {
+    if (authAttempt.current) return;
+    const draft = pendingSignup.current;
+    setWelcomeIntent('verify');
+    setHasStartedAuth(true);
+    setIsLogin(true);
+    clearRegisterFields();
+    if (draft && draft.expiresAt > Date.now()) {
+      setAudience(draft.audience);
+      setEmail(draft.email);
+      setHasSelectedAudience(true);
+      setVerification({ email: draft.email, resendAt: draft.resendAt });
+    } else {
+      setHasSelectedAudience(false);
+    }
     scrollToStart();
   };
 
@@ -447,6 +501,7 @@ export default function AuthScreen() {
           active: () => mounted.current,
         });
         if (user) {
+          clearPendingSignup(user.email);
           try { await hydrateSocialProfile({ nextAudience: audience, expectedUser: user }); }
           catch { /* The optional profile update is independent of confirmed access. */ }
           if (audience === 'tecnico') await uploadPendingTechnicianMedia(user);
@@ -499,6 +554,7 @@ export default function AuthScreen() {
         if (!params.code || urlResult.includes('#')) throw new Error('Respuesta de Google incompleta.');
         const completed = await mobileOAuth.complete(urlResult);
         if (!completed?.user) throw new Error('No se pudo confirmar el acceso con Google.');
+        clearPendingSignup(completed.user.email);
         try { await hydrateSocialProfile({ nextAudience: audience, expectedUser: completed.user }); }
         catch { /* Access is already confirmed; an optional profile update is independent. */ }
         if (audience === 'tecnico') await uploadPendingTechnicianMedia(completed.user);
@@ -558,6 +614,7 @@ export default function AuthScreen() {
         throw error;
       }
       const user = confirmedAuthUser(data?.session);
+      clearPendingSignup(user.email);
 
       try { await hydrateSocialProfile({
         nextAudience: audience,
@@ -598,47 +655,74 @@ export default function AuthScreen() {
     return updated?.id === userId;
   };
 
-  const openVerification = (address: string, wait = 0) => {
+  const rememberSignupResendTime = (address: string, startedSignup = false) => {
+    const key = address.toLowerCase();
+    const resendAt = Date.now() + SIGNUP_RESEND_WAIT;
+    signupWaits.current.set(key, { resendAt, startedSignup: startedSignup || signupWaits.current.get(key)?.startedSignup === true });
+    return resendAt;
+  };
+
+  const savePendingSignup = (address: string, resendAt: number) => {
+    const draft = { email: address, audience, resendAt, expiresAt: Date.now() + PENDING_SIGNUP_MAX_AGE };
+    pendingSignup.current = draft;
+    void AsyncStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify(draft)).catch(() => undefined);
+  };
+
+  const clearPendingSignup = (address: string | undefined) => {
+    if (!address || pendingSignup.current?.email.toLowerCase() !== address.toLowerCase()) return;
+    pendingSignup.current = null;
+    void AsyncStorage.removeItem(PENDING_SIGNUP_KEY).catch(() => undefined);
+  };
+
+  const signupResendAt = (address: string) => {
+    const key = address.trim().toLowerCase();
+    const draft = pendingSignup.current;
+    return signupWaits.current.get(key)?.resendAt ?? (draft?.email.toLowerCase() === key ? draft.resendAt : 0);
+  };
+
+  const openVerification = (address: string, editableEmail = false) => {
+    Keyboard.dismiss();
     resetPassword();
     setSignupIssue(null);
     setVerificationNotice('');
-    setVerification({ email: address, resendAt: wait ? Date.now() + wait : 0 });
+    const resendAt = signupResendAt(address);
+    setVerification({ email: address, resendAt, editableEmail });
     scrollToStart();
+    return resendAt;
   };
 
   const handleConfirmEmail = () => {
     if (authAttempt.current) return;
-    const address = email.trim();
-    if (!validEmail(address)) {
-      setSignupIssue({ field: 'email', message: 'Ingresá el correo que querés confirmar.' });
-      emailRef.current?.focus();
-      return;
-    }
-    openVerification(address);
+    openVerification(email.trim(), true);
   };
 
   const handleVerification = async (action: 'verify' | 'resend', code = '') => {
     if (!verification || authAttempt.current) return;
+    const address = verification.email.trim();
+    if (!validEmail(address)) return;
     if (action === 'resend' && Date.now() < verification.resendAt) return;
     if (action === 'verify' && (code.length !== SIGNUP_CODE_LENGTH || !/^\d+$/.test(code))) return;
     authAttempt.current = true;
     setLoading(true);
     setSignupIssue(null);
     setVerificationNotice('');
-    const address = verification.email;
     try {
       assertSupabaseConfig();
       if (action === 'resend') {
         const { error } = await supabase.auth.resend({ type: 'signup', email: address });
         if (error) throw error;
         if (!mounted.current) return;
-        setVerification({ email: address, resendAt: Date.now() + SIGNUP_RESEND_WAIT });
+        const resendAt = rememberSignupResendTime(address);
+        setVerification({ ...verification, email: address, resendAt });
+        savePendingSignup(address, resendAt);
         setVerificationNotice('Si hay una confirmación pendiente, revisá tu correo y usá el código más reciente.');
       } else {
         const { data, error } = await credentialTransition(() =>
           supabase.auth.verifyOtp({ type: 'signup', email: address, token: code }), address);
         if (error) throw error;
         const user = confirmedAuthUser(data.session, address);
+        signupWaits.current.delete(address.toLowerCase());
+        clearPendingSignup(address);
         if (!isClientAudience) await uploadPendingTechnicianMedia(user);
         if (mounted.current) {
           setVerificationNotice('Correo confirmado. Ya podés continuar con tu cuenta.');
@@ -651,7 +735,7 @@ export default function AuthScreen() {
       const issue = signupFeedback(error, action);
       setSignupIssue(issue);
       if (action === 'resend' && issue.limited) {
-        setVerification({ email: address, resendAt: Date.now() + SIGNUP_RESEND_WAIT });
+        setVerification({ ...verification, resendAt: rememberSignupResendTime(address) });
       }
     } finally {
       authAttempt.current = false;
@@ -676,6 +760,11 @@ export default function AuthScreen() {
         emailRef.current?.focus();
         return;
       }
+      const pending = signupWaits.current.get(safeEmail.toLowerCase());
+      if (pending?.startedSignup && pending.resendAt > Date.now()) {
+        openVerification(safeEmail);
+        return;
+      }
       if (!strongNewPassword(password)) {
         setSignupIssue({ field: 'password', message: SIGNUP_PASSWORD_HINT });
         passwordRef.current?.focus();
@@ -694,11 +783,12 @@ export default function AuthScreen() {
         const { data, error } = await credentialTransition(() =>
           supabase.auth.signInWithPassword({ email: safeEmail, password }), safeEmail);
         if (error?.code === 'email_not_confirmed') {
-          if (mounted.current) openVerification(safeEmail);
+          if (mounted.current) savePendingSignup(safeEmail, openVerification(safeEmail));
           return;
         }
         if (error) throw error;
         const user = confirmedAuthUser(data.session, safeEmail);
+        clearPendingSignup(safeEmail);
         if (!isClientAudience) await uploadPendingTechnicianMedia(user);
         return;
       }
@@ -720,6 +810,10 @@ export default function AuthScreen() {
       if (error) throw error;
       if (!data?.user?.id) throw new Error('El servidor no confirmó el registro.');
 
+      if (!data.session && mounted.current) {
+        rememberSignupResendTime(safeEmail, true);
+        savePendingSignup(safeEmail, openVerification(safeEmail));
+      }
       let mediaPending = false;
       if (!isClientAudience && hasRegistrationMedia(registerMedia)) {
         try { await registrationMedia.save(safeEmail, data.user.id, registerMedia); mediaPending = true; }
@@ -728,14 +822,12 @@ export default function AuthScreen() {
       if (data.session) {
         const user = confirmedAuthUser(data.session, safeEmail);
         if (user.id !== data.user.id) throw new Error('El servidor no confirmó el registro.');
+        clearPendingSignup(safeEmail);
         await upsertProfileIfPossible(safeEmail, user).catch(() => false);
         if (mediaPending) await uploadPendingTechnicianMedia(user);
-      } else if (mounted.current) {
-        openVerification(safeEmail, SIGNUP_RESEND_WAIT);
-        if (!isClientAudience && hasRegistrationMedia(registerMedia)) {
-          setVerificationNotice(mediaPending ? 'Podés terminar de cargar las imágenes desde Mi perfil.'
-            : 'Las imágenes quedaron sin guardar. Podés agregarlas desde Mi perfil.');
-        }
+      } else if (mounted.current && !isClientAudience && hasRegistrationMedia(registerMedia)) {
+        setVerificationNotice(mediaPending ? 'Podés terminar de cargar las imágenes desde Mi perfil.'
+          : 'Las imágenes quedaron sin guardar. Podés agregarlas desde Mi perfil.');
       }
     } catch (error) {
       if (!mounted.current) return;
@@ -765,10 +857,16 @@ export default function AuthScreen() {
   const primaryCta = isLogin ? 'Ingresar' : 'Crear cuenta';
   const editVerificationEmail = () => {
     if (authAttempt.current) return;
+    if (verification?.editableEmail) setEmail(verification.email.trim());
     setVerification(null);
     setSignupIssue(null);
     setVerificationNotice('');
     scrollToStart();
+  };
+  const changeVerificationEmail = (address: string) => {
+    setVerification({ email: address, resendAt: signupResendAt(address), editableEmail: true });
+    setSignupIssue(null);
+    setVerificationNotice('');
   };
   const clearFieldIssue = (field: SignupIssue['field']) => {
     setSignupIssue(current => current?.field === field ? null : current);
@@ -803,7 +901,7 @@ export default function AuthScreen() {
         >
           <View style={[styles.layout, isCompactScreen && styles.layoutCompact, useCompactAuthLayout && styles.layoutTight]}>
             {!hasStartedAuth ? (
-              <OnboardingWelcome onRegister={handleStartRegister} onLogin={handleStartAuth} />
+              <OnboardingWelcome onRegister={handleStartRegister} onLogin={handleStartAuth} onVerify={handleStartVerification} />
             ) : !hasSelectedAudience ? (
               <OnboardingProfileChoice intent={welcomeIntent} onChoose={handleAudienceChoice}
                 onBack={handleBackToWelcome} onCompany={handleCompanyInfo} />
@@ -831,7 +929,9 @@ export default function AuthScreen() {
                   onVerify={code => void handleVerification('verify', code)}
                   onResend={() => void handleVerification('resend')}
                   onEdit={editVerificationEmail}
-                  onLogin={isRegister ? handleChangeIntent : undefined}
+                  onEmailChange={verification.editableEmail ? changeVerificationEmail : undefined}
+                  onLogin={isRegister ? handleChangeIntent : verification.editableEmail ? editVerificationEmail : undefined}
+                  onGoogle={isExpoGo ? undefined : handleGoogleAuth}
                 /> : <>
                 <Text accessibilityRole="header" style={styles.authHeading}>{isLogin ? 'Iniciá sesión' : 'Creá tu cuenta'}</Text>
                 {isRegister ? <Text style={styles.sectionHint}>Usá Google o registrate con tu correo. Podés completar tu perfil después de confirmar la cuenta.</Text> : null}
