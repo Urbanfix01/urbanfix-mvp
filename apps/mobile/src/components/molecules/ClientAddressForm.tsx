@@ -2,13 +2,14 @@ import React from 'react';
 import { View, Text, StyleSheet, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LocationAutocomplete } from './LocationAutocomplete';
-import { FONTS } from '../../utils/theme';
+import { COLORS, FONTS, FORM } from '../../utils/theme';
 
 interface Props {
   initialName: string;
   initialAddress: string;
   initialLocation: { lat: number; lng: number };
   onClientNameChange: (text: string) => void;
+  onAddressInput?: (text: string) => void;
   onLocationChange: (address: string, lat: number, lng: number) => void;
   variant?: 'card' | 'inline';
 }
@@ -18,6 +19,7 @@ export const ClientAddressForm = ({
   initialAddress, 
   onClientNameChange, 
   onLocationChange,
+  onAddressInput,
   variant = 'card'
 }: Props) => {
   const isInline = variant === 'inline';
@@ -27,13 +29,14 @@ export const ClientAddressForm = ({
 
       {/* Input de Nombre (Simple) */}
       <View style={styles.inputGroup}>
-        <Text style={styles.label}>Nombre Completo</Text>
+        <Text style={styles.label}>Nombre del cliente</Text>
         <View style={styles.inputContainer}>
-          <Ionicons name="person-outline" size={20} color="#94A3B8" style={styles.icon} />
+          <Ionicons name="person-outline" size={18} color={COLORS.textLight} style={styles.icon} />
           <TextInput
             style={styles.input}
-            placeholder="Ej: Juan Pérez"
-            placeholderTextColor="#CBD5E1"
+            accessibilityLabel="Nombre del cliente"
+            placeholder="Ej. Juan Pérez"
+            placeholderTextColor={COLORS.textLight}
             value={initialName}
             onChangeText={onClientNameChange}
           />
@@ -41,10 +44,13 @@ export const ClientAddressForm = ({
       </View>
 
       {/* Input de Dirección (Híbrido: Web vs Móvil) */}
-      <View style={[styles.inputGroup, styles.addressGroup]}> 
+      <View style={[styles.inputGroup, styles.addressGroup, isInline && styles.inlineAddress]}>
         <Text style={styles.label}>Dirección de la obra</Text>
         <LocationAutocomplete
+          placeholder="Buscá la dirección de la obra"
+          containerStyle={isInline && styles.inlineAddress}
           initialValue={initialAddress}
+          onQueryChange={onAddressInput}
           onLocationSelect={({ address, lat, lng }) => onLocationChange(address, lat, lng)}
         />
       </View>
@@ -93,42 +99,29 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'visible',
   },
+  inlineAddress: { marginBottom: 0 },
   label: {
     fontSize: 13,
-    color: '#0F172A',
-    fontWeight: '600',
+    color: COLORS.text,
     marginBottom: 8,
-    fontFamily: FONTS.subtitle || 'System',
+    fontFamily: FONTS.subtitle,
   },
   inputContainer: {
+    ...FORM.input,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 50,
+    backgroundColor: COLORS.background,
+    paddingVertical: 0,
   },
   icon: {
     marginRight: 10,
   },
   input: {
     flex: 1,
-    fontSize: 15,
-    color: '#0F172A',
-    fontWeight: '600',
-    height: '100%',
-    fontFamily: FONTS.body || 'System',
-  },
-  helperContainer: {
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    marginTop: 6, 
-    gap: 4 
-  },
-  helperText: {
-    fontSize: 11,
-    color: '#64748B',
+    minWidth: 0,
+    minHeight: 46,
+    fontSize: 16,
+    color: COLORS.text,
+    fontFamily: FONTS.body,
   }
 });

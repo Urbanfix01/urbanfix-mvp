@@ -15,6 +15,8 @@ export interface MasterItem {
   suggested_price: number; 
   source_ref?: string | null; 
   category?: string | null;
+  rubro?: string | null;
+  isMedianera?: boolean;
   active?: boolean | null;
   technical_notes?: string | null;
   unit?: string | null;

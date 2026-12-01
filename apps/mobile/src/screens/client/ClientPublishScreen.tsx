@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
 import {
   ActivityIndicator,
   Alert,
@@ -13,21 +14,21 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { confirmAction } from '../../navigation/confirmAction';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 
-import {
-  KnownTechnician,
-  createClientRequest,
-  fetchClientWorkspace,
-} from '../../api/client';
-import { useMasterItems } from '../../hooks/useCatalog';
-import { supabase } from '../../lib/supabase';
-import { LocationAutocomplete, type LocationData } from '../../components/molecules/LocationAutocomplete';
+import type { KnownTechnician } from '../../api/client';
+
+
+import TechnicianLocationPicker, { type TechnicianLocationPickerResult } from '../../components/molecules/TechnicianLocationPicker';
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
 import { COLORS, FONTS, FORM } from '../../utils/theme';
-import { buildMasterRubroOptions } from '../../utils/rubros';
+import { useProjectOwner } from '../../projects/ProjectSession';
+import { clientOperations, CLIENT_CATEGORIES, uploadClientRequestPhoto, type ClientRow } from '../../services/clientOperations';
+import { clientReceipt } from '../../services/clientReceipts';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 const urgencyOptions = [
   { key: 'baja', label: 'Baja' },
@@ -58,6 +59,7 @@ type WorkPhotoDraft = {
   url?: string;
   localUri?: string;
   isUploading?: boolean;
+  uploaded?: ClientRow;
 };
 
 const DEFAULT_PREFERRED_WINDOW: PreferredWindowConfig = {
@@ -79,6 +81,7 @@ const WORK_PHOTO_MAX = 8;
 const hasValidCoordinates = (lat: number, lng: number) =>
   Number.isFinite(lat) &&
   Number.isFinite(lng) &&
+  Math.abs(lat)<=90 && Math.abs(lng)<=180 &&
   !(Math.abs(lat) <= ZERO_COORDINATE_EPSILON && Math.abs(lng) <= ZERO_COORDINATE_EPSILON);
 
 const formatCoordinateValue = (value: number) => Number(value).toFixed(6);
@@ -118,6 +121,7 @@ const normalizeTimeValue = (value: string | null | undefined, fallback: string) 
 };
 
 const timeToMinutes = (time: string) => {
+  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))return -1;
   const [hoursRaw, minutesRaw] = String(time || '').split(':');
   const hours = Number(hoursRaw);
   const minutes = Number(minutesRaw);
@@ -163,11 +167,13 @@ const formatPreferredWindow = (config: PreferredWindowConfig) => {
 
 export default function ClientPublishScreen() {
   const { width } = useWindowDimensions();
-  const {
-    data: masterItems,
-    isLoading: categoryCatalogLoading,
-    error: categoryCatalogErrorRaw,
-  } = useMasterItems();
+  const navigation = useNavigation<any>();
+  const [published, setPublished] = useState('');
+  const owner=useProjectOwner(),alive=useRef(true),currentOwner=useRef(owner),busy=useRef(false),review=useRef(false),picking=useRef(false);
+  currentOwner.current=owner;
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
+  const publication=clientReceipt(owner,'publish-request');
+  const categoryCatalogLoading=false,categoryCatalogErrorRaw=null;
   const [knownTechnicians, setKnownTechnicians] = useState<KnownTechnician[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -176,7 +182,7 @@ export default function ClientPublishScreen() {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
   const [address, setAddress] = useState('');
-  const [workLocation, setWorkLocation] = useState({ lat: 0, lng: 0 });
+  const [workLocation, setWorkLocation] = useState<TechnicianLocationPickerResult | null>(null);
   const [city, setCity] = useState('');
   const [province, setProvince] = useState('');
   const [description, setDescription] = useState('');
@@ -186,6 +192,9 @@ export default function ClientPublishScreen() {
   const [mode, setMode] = useState<'marketplace' | 'direct'>('marketplace');
   const [selectedTechId, setSelectedTechId] = useState('');
 
+  const [photoConsent,setPhotoConsent]=useState(false);
+  const [formOwner,setFormOwner]=useState(owner);
+  const locked=saving||Boolean(publication.get());
   const [warning, setWarning] = useState('');
   const [errorText, setErrorText] = useState('');
   const [categoryFocused, setCategoryFocused] = useState(false);
@@ -199,16 +208,17 @@ export default function ClientPublishScreen() {
 
     setErrorText('');
     try {
-      const payload = await fetchClientWorkspace();
-      setKnownTechnicians(Array.isArray(payload.knownTechnicians) ? payload.knownTechnicians : []);
-      setWarning(String(payload.warning || ''));
+      const payload = await clientOperations.requests(owner,'activas',1);
+      if(!alive.current||currentOwner.current!==owner)return;
+      setKnownTechnicians([]);
+      setWarning('');
     } catch (error: any) {
+      if(!alive.current||currentOwner.current!==owner)return;
       setErrorText(error?.message || 'No pudimos cargar datos de soporte.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if(alive.current&&currentOwner.current===owner){setLoading(false);setRefreshing(false)}
     }
-  }, []);
+  }, [owner]);
 
   useFocusEffect(
     useCallback(() => {
@@ -218,14 +228,16 @@ export default function ClientPublishScreen() {
 
   const selectedTechnician =
     knownTechnicians.find((tech) => String(tech.id) === String(selectedTechId)) || null;
-  const hasPreciseWorkLocation = hasValidCoordinates(workLocation.lat, workLocation.lng);
+  const hasWorkCoordinates = Boolean(workLocation?.isValid && hasValidCoordinates(workLocation.lat, workLocation.lng));
+  const hasPreciseWorkLocation = hasWorkCoordinates && workLocation?.precision === 'exact';
   const detectedCityFromAddress = useMemo(() => extractCityFromAddress(address), [address]);
   const mapReadiness = useMemo(() => {
     if (locationResolving) return 'Validando';
     if (hasPreciseWorkLocation) return 'Exacta';
+    if (hasWorkCoordinates) return 'Aproximada';
     if (address.trim()) return 'Revisar';
     return 'Pendiente';
-  }, [address, hasPreciseWorkLocation, locationResolving]);
+  }, [address, hasPreciseWorkLocation, hasWorkCoordinates, locationResolving]);
   const heroSubtitle = mode === 'direct'
     ? 'Prepara una solicitud directa con horario, direccion y tecnico objetivo.'
     : 'Completa los datos clave y deja que UrbanFix encuentre tecnicos para tu trabajo.';
@@ -249,7 +261,7 @@ export default function ClientPublishScreen() {
     ],
     [mapReadiness, mode, urgency]
   );
-  const categoryOptions = useMemo(() => buildMasterRubroOptions(masterItems || []), [masterItems]);
+  const categoryOptions = useMemo(() => CLIENT_CATEGORIES, []);
   const normalizedCategorySearch = normalizeSearchValue(category);
   const filteredCategoryOptions = useMemo(() => {
     if (!categoryOptions.length) return [];
@@ -266,49 +278,46 @@ export default function ClientPublishScreen() {
   const showCategorySuggestions = categoryFocused && filteredCategoryOptions.length > 0;
   const showCategoryNoResults =
     categoryFocused && !!category.trim() && !filteredCategoryOptions.length && !categoryCatalogLoading && categoryOptions.length > 0;
-  const uploadedWorkPhotoUrls = useMemo(
-    () =>
-      workPhotos
-        .map((item) => String(item.url || '').trim())
-        .filter(Boolean),
-    [workPhotos]
-  );
+  const uploadedWorkPhotoUrls = workPhotos.map(photo=>photo.uploaded?.file_uri).filter(Boolean);
 
   const handleWorkLocationQueryChange = (value: string) => {
+    if(locked||!alive.current||currentOwner.current!==owner)return;
     const safeValue = String(value || '');
     setAddress(safeValue);
 
     if (!safeValue.trim()) {
-      setWorkLocation({ lat: 0, lng: 0 });
+      setWorkLocation(null);
       setLastConfirmedAddress('');
       return;
     }
 
     if (normalizeSearchValue(safeValue) !== normalizeSearchValue(lastConfirmedAddress)) {
-      setWorkLocation({ lat: 0, lng: 0 });
+      setWorkLocation(null);
     }
   };
 
-  const handleWorkLocationSelect = ({ address: selectedAddress, lat, lng, city: selectedCity, province: selectedProvince }: LocationData) => {
-    const safeAddress = String(selectedAddress || '').trim();
-    const safeCity = String(selectedCity || '').trim();
-    const safeProvince = String(selectedProvince || '').trim();
-    const fallbackCity = extractCityFromAddress(safeAddress);
+  const handleWorkLocationSelect = (result: TechnicianLocationPickerResult | null) => {
+    if(!result||locked||!alive.current||currentOwner.current!==owner)return;
+    const safeAddress = result.displayName.trim();
     setAddress(safeAddress);
     setLastConfirmedAddress(safeAddress);
-    setWorkLocation({
-      lat: Number.isFinite(lat) ? lat : 0,
-      lng: Number.isFinite(lng) ? lng : 0,
-    });
-    setCity(safeCity || fallbackCity);
-    setProvince(safeProvince);
+    setWorkLocation(result);
+    if (result.city) setCity(result.city);
+    if (result.province) setProvince(result.province);
   };
 
   const handleCityChange = (value: string) => {
+    if (normalizeSearchValue(value) !== normalizeSearchValue(city)) setWorkLocation(null);
     setCity(value);
   };
 
+  const handleProvinceChange = (value: string) => {
+    if (normalizeSearchValue(value) !== normalizeSearchValue(province)) setWorkLocation(null);
+    setProvince(value);
+  };
+
   const handleSelectCategory = (option: string) => {
+    if(locked)return;
     setCategory(option);
     setCategoryFocused(false);
   };
@@ -318,98 +327,34 @@ export default function ClientPublishScreen() {
   };
 
   const removeWorkPhoto = (id: string) => {
+    if(locked)return;
     setWorkPhotos((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const buildWorkPhotoPath = (userId: string, fileName: string) => {
-    const cleanName = String(fileName || 'obra.jpg').replace(/\s+/g, '_');
-    return `${userId}/client-requests/${Date.now()}_${cleanName}`;
-  };
-
   const uploadPendingWorkPhotos = async () => {
-    if (workPhotos.length < WORK_PHOTO_MIN) {
-      throw new Error(`Sube al menos ${WORK_PHOTO_MIN} fotos del trabajo antes de publicar.`);
+    const photos:ClientRow[]=[];
+    for(const photo of workPhotos){
+      if(!alive.current||currentOwner.current!==owner)throw Error('La sesión cambió.');
+      if(photo.uploaded){photos.push(photo.uploaded);continue}
+      if(!photo.localUri)throw Error('Una foto no está disponible.');
+      updateWorkPhoto(photo.id,{isUploading:true});
+      try{const uploaded=await uploadClientRequestPhoto(owner,photo.localUri,photo.name);
+        if(!alive.current||currentOwner.current!==owner)throw Error('La sesión cambió.');
+        updateWorkPhoto(photo.id,{uploaded,isUploading:false});photos.push(uploaded);
+      }catch(error){if(alive.current)updateWorkPhoto(photo.id,{isUploading:false});throw error}
     }
-
-    const pendingPhotos = workPhotos.filter((item) => item.localUri && !item.url);
-    if (!pendingPhotos.length) {
-      return uploadedWorkPhotoUrls;
-    }
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      throw new Error('Sesion expirada. Inicia sesion nuevamente.');
-    }
-
-    const uploadedUrls: string[] = [...uploadedWorkPhotoUrls];
-
-    for (const photo of pendingPhotos) {
-      if (!photo.localUri) continue;
-      updateWorkPhoto(photo.id, { isUploading: true });
-      try {
-        const response = await fetch(photo.localUri);
-        const blob = await response.blob();
-        const contentType = blob.type || 'image/jpeg';
-        const filePath = buildWorkPhotoPath(user.id, photo.name || `obra_${Date.now()}.jpg`);
-
-        const { error: uploadError } = await supabase.storage.from('urbanfix-assets').upload(filePath, blob, {
-          contentType,
-          upsert: true,
-        });
-        if (uploadError) throw uploadError;
-
-        const { data } = supabase.storage.from('urbanfix-assets').getPublicUrl(filePath);
-        const publicUrl = String(data.publicUrl || '').trim();
-        if (!publicUrl) {
-          throw new Error('No pudimos obtener la URL publica de una foto.');
-        }
-
-        updateWorkPhoto(photo.id, { url: publicUrl, isUploading: false });
-        uploadedUrls.push(publicUrl);
-      } catch (error) {
-        updateWorkPhoto(photo.id, { isUploading: false });
-        throw error;
-      }
-    }
-
-    return uploadedUrls;
+    return photos;
   };
 
-  const handlePickWorkPhotos = async () => {
-    const remainingSlots = WORK_PHOTO_MAX - workPhotos.length;
-    if (remainingSlots <= 0) {
-      Alert.alert('Limite alcanzado', `Puedes subir hasta ${WORK_PHOTO_MAX} fotos por solicitud.`);
-      return;
-    }
-
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permiso denegado', 'Necesitamos acceso a la galeria para adjuntar fotos de la obra.');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: true,
-      quality: 0.7,
-      selectionLimit: remainingSlots,
-    });
-
-    if (result.canceled) return;
-    const assets = (result.assets || []).slice(0, remainingSlots);
-    if (!assets.length) return;
-
-    const stamp = Date.now();
-    const drafts = assets.map((asset, index) => ({
-      id: `work-photo-${stamp}-${index}`,
-      name: asset.fileName || `obra_${stamp}_${index}.jpg`,
-      localUri: asset.uri,
-      isUploading: false,
-    }));
-
-    setWorkPhotos((prev) => [...prev, ...drafts]);
+  const handlePickWorkPhotos=async()=>{
+    if(locked||picking.current)return;picking.current=true;
+    try{const remaining=WORK_PHOTO_MAX-workPhotos.length;if(remaining<=0)throw Error('Podés agregar hasta 8 fotos.');
+      const permission=await ImagePicker.requestMediaLibraryPermissionsAsync();if(permission.status!=='granted')throw Error('Revisá el permiso de galería para adjuntar fotos.');
+      const result=await ImagePicker.launchImageLibraryAsync({mediaTypes:ImagePicker.MediaTypeOptions.Images,allowsMultipleSelection:true,quality:0.7,selectionLimit:remaining});
+      if(result.canceled||!alive.current||currentOwner.current!==owner)return;
+      const known=new Set(workPhotos.map(photo=>photo.localUri));const assets=(result.assets||[]).filter(asset=>!known.has(asset.uri)).slice(0,remaining);
+      setWorkPhotos(previous=>[...previous,...assets.map((asset,index)=>({id:'photo-'+Date.now()+'-'+index,name:asset.fileName||'obra.jpg',localUri:asset.uri,isUploading:false}))].slice(0,WORK_PHOTO_MAX));
+    }catch(error){if(alive.current&&currentOwner.current===owner)Alert.alert('Fotos del trabajo',error instanceof Error?error.message:'No pudimos abrir la galería.')}finally{picking.current=false}
   };
 
   const resetForm = () => {
@@ -417,7 +362,7 @@ export default function ClientPublishScreen() {
     setCategory('');
     setCategoryFocused(false);
     setAddress('');
-    setWorkLocation({ lat: 0, lng: 0 });
+    setWorkLocation(null);
     setCity('');
     setProvince('');
     setDescription('');
@@ -429,6 +374,7 @@ export default function ClientPublishScreen() {
     setLocationResolving(false);
     setLastConfirmedAddress('');
   };
+  useEffect(()=>{if(formOwner!==owner){resetForm();setPhotoConsent(false);setErrorText('');setPublished('');setKnownTechnicians([]);setFormOwner(owner)}},[owner,formOwner]);
 
   const handlePreferredTimeChange = (
     key: 'weekdayFrom' | 'weekdayTo' | 'saturdayFrom' | 'saturdayTo' | 'sundayFrom' | 'sundayTo',
@@ -449,99 +395,54 @@ export default function ClientPublishScreen() {
     }));
   };
 
-  const handleSubmit = async () => {
-    setSaving(true);
-    setErrorText('');
-    try {
-      if (!title.trim() || !category.trim() || !address.trim() || !city.trim() || !description.trim()) {
-        throw new Error('Completa titulo, rubro, direccion exacta, ciudad y descripcion.');
+  const performSubmit=async()=>{
+    if(busy.current||!alive.current||currentOwner.current!==owner)return;busy.current=true;setSaving(true);setErrorText('');
+    try{let data=publication.get()?.payload;
+      if(!data){
+        if(!title.trim()||!category.trim()||!address.trim()||!city.trim()||!province.trim()||!description.trim())throw Error('Completá título, oficio, dirección, localidad, provincia y descripción.');
+        if(title.trim().length>120||description.trim().length>4000||address.trim().length>240||city.trim().length>120||province.trim().length>120)throw Error('Revisá la extensión de título, descripción y dirección.');
+        if(workPhotos.length<3||workPhotos.length>8)throw Error('Adjuntá entre 3 y 8 fotos del trabajo.');
+        if(!photoConsent)throw Error('Confirmá el permiso para compartir estas fotos con los profesionales del pedido.');
+        if(!hasExactCategoryMatch)throw Error('Elegí un oficio de la lista.');
+        if(locationResolving)throw Error('Esperá a que termine la consulta de dirección.');
+        const scheduleError=validatePreferredWindow(preferredWindow);if(scheduleError)throw Error(scheduleError);
+        const target=mode==='direct'?await clientOperations.resolve(owner,selectedTechId.trim()):null;
+        await clientOperations.requests(owner,'activas',1);
+        const photos=await uploadPendingWorkPhotos();
+        data={title:title.trim(),category:category.trim(),address:address.trim(),city:city.trim(),province:province.trim(),description:description.trim(),urgency,preferred_window:formatPreferredWindow(preferredWindow),mode,radius_km:20,photo_consent:true,photos,...(workLocation && hasPreciseWorkLocation?{location_lat:workLocation.lat,location_lng:workLocation.lng}:{}),...(mode==='direct'?{target_technician:target?.selector||selectedTechId.trim()}:{})};
       }
-      if (workPhotos.length < WORK_PHOTO_MIN) {
-        throw new Error(`Sube al menos ${WORK_PHOTO_MIN} fotos del trabajo antes de publicar.`);
-      }
-      if (locationResolving) {
-        throw new Error('Estamos validando la direccion de la obra. Espera un instante antes de publicar.');
-      }
-      if (!categoryOptions.length) {
-        throw new Error(
-          categoryCatalogLoading
-            ? 'Esperando rubros disponibles. Intenta nuevamente en unos segundos.'
-            : 'No pudimos cargar los rubros disponibles. Actualiza e intenta otra vez.'
-        );
-      }
-      if (!hasExactCategoryMatch) {
-        throw new Error('Selecciona un rubro valido de la lista.');
-      }
-      if (!hasPreciseWorkLocation && address.trim().length < 8) {
-        throw new Error('Completa una direccion mas precisa para ubicar la obra en el mapa operativo.');
-      }
-
-      if (mode === 'direct' && !selectedTechnician) {
-        throw new Error('Selecciona un tecnico para solicitud directa.');
-      }
-
-      const preferredWindowError = validatePreferredWindow(preferredWindow);
-      if (preferredWindowError) {
-        throw new Error(preferredWindowError);
-      }
-
-      // Do not upload private work photos when the request service is unavailable.
-      // The legacy upload must be migrated before a new store release.
-      await fetchClientWorkspace();
-      const photoUrls = await uploadPendingWorkPhotos();
-      if (photoUrls.length < WORK_PHOTO_MIN) {
-        throw new Error(`Sube al menos ${WORK_PHOTO_MIN} fotos validas del trabajo antes de publicar.`);
-      }
-
-      const payload = await createClientRequest({
-        title: title.trim(),
-        category: category.trim(),
-        address: address.trim(),
-        city: city.trim(),
-        province: province.trim(),
-        description: description.trim(),
-        urgency,
-        preferredWindow: formatPreferredWindow(preferredWindow),
-        mode,
-        photoUrls,
-        ...(hasPreciseWorkLocation
-          ? {
-              locationLat: Number(workLocation.lat.toFixed(6)),
-              locationLng: Number(workLocation.lng.toFixed(6)),
-            }
-          : {}),
-        targetTechnicianId: selectedTechnician?.id,
-        targetTechnicianName: selectedTechnician?.name,
-        targetTechnicianPhone: selectedTechnician?.phone,
-      });
-
-      setKnownTechnicians(Array.isArray(payload.knownTechnicians) ? payload.knownTechnicians : knownTechnicians);
-      setWarning(String(payload.warning || ''));
-      resetForm();
-      Alert.alert('Solicitud publicada', 'Tu solicitud fue publicada correctamente.');
-    } catch (error: any) {
-      setErrorText(error?.message || 'No pudimos publicar la solicitud.');
-    } finally {
-      setSaving(false);
-    }
+      if(!alive.current||currentOwner.current!==owner)return;
+      const result=await publication.send(data,(id,saved)=>clientOperations.create(owner,{...saved,creation_id:id}));
+      if(!alive.current||currentOwner.current!==owner)return;resetForm();setPhotoConsent(false);
+      setPublished(result.matching_pending ? 'Solicitud registrada. La búsqueda de profesionales sigue pendiente.' : 'Solicitud registrada.');
+    }catch(error){if(alive.current&&currentOwner.current===owner)setErrorText(error instanceof Error?error.message:'No pudimos confirmar la publicación. Reintentá los mismos datos.')}
+    finally{busy.current=false;if(alive.current)setSaving(false)}
+  };
+  const handleSubmit=()=>{
+    if(busy.current||review.current)return;review.current=true;setPublished('');
+    confirmAction('Revisar solicitud',String(publication.get()?.payload.title||title||'Nuevo pedido')+'\n'+String(publication.get()?.payload.city||city)+'\nLas fotos se comparten de forma privada con los profesionales habilitados.',
+      ()=>{review.current=false;return performSubmit()}, { label:publication.get()?'Reintentar publicación':'Confirmar publicación', cancel:()=>{review.current=false} });
   };
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Publicar solicitud" subtitle="Cliente UrbanFix" centerTitle />
+      <ScreenHeader />
+      {loading || formOwner !== owner ? <ScreenTitle title="Publicar solicitud" subtitle="Cliente UrbanFix" inset /> : null}
 
-      {loading ? (
+      {loading || formOwner!==owner ? (
         <View style={styles.loadingWrap}>
           <ActivityIndicator color={COLORS.primary} />
           <Text style={styles.loadingText}>Cargando formulario...</Text>
         </View>
       ) : (
-        <ScrollView
+        <BrandScrollView
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadSupportData(true)} />}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
+          <ScreenTitle title="Publicar solicitud" subtitle="Cliente UrbanFix" />
+          <View pointerEvents={locked?'none':'auto'}>
           <View style={styles.heroCard}>
             <View style={styles.heroGlowPrimary} />
             <View style={styles.heroGlowSecondary} />
@@ -585,7 +486,7 @@ export default function ClientPublishScreen() {
                 <Text style={styles.sectionPillText}>Base</Text>
               </View>
             </View>
-            <TextInput
+            <TextInput editable={!locked}
               style={styles.input}
               value={title}
               onChangeText={setTitle}
@@ -593,7 +494,7 @@ export default function ClientPublishScreen() {
               placeholderTextColor="#94A3B8"
             />
             <View style={styles.categoryFieldWrap}>
-              <TextInput
+              <TextInput editable={!locked}
                 style={styles.input}
                 value={category}
                 onChangeText={setCategory}
@@ -647,14 +548,30 @@ export default function ClientPublishScreen() {
                 </View>
               )}
             </View>
+            <Text style={styles.fieldLabel}>Ciudad y provincia de la obra</Text>
+            <TextInput editable={!locked}
+              style={styles.input}
+              value={city}
+              onChangeText={handleCityChange}
+              placeholder="Ciudad de la obra"
+              placeholderTextColor="#94A3B8"
+            />
+            <TextInput editable={!locked} accessibilityLabel="Provincia de la obra" value={province} onChangeText={handleProvinceChange} style={styles.input} placeholder="Provincia" maxLength={120}/>
+            <Text style={styles.fieldHelper}>La localidad y la provincia ayudan a distinguir calles con el mismo nombre.</Text>
             <View style={styles.locationFieldWrap}>
-              <Text style={styles.fieldLabel}>Direccion exacta de la obra</Text>
-              <LocationAutocomplete
-                initialValue={address}
-                onLocationSelect={handleWorkLocationSelect}
+              <Text style={styles.fieldLabel}>Dirección de la obra</Text>
+              <TechnicianLocationPicker
+                key={owner}
+                value={workLocation}
+                query={address}
+                onChange={handleWorkLocationSelect}
                 onQueryChange={handleWorkLocationQueryChange}
                 onLoadingChange={setLocationResolving}
-                placeholder="Calle y altura donde se hara el trabajo"
+                locality={city}
+                province={province}
+                purpose="work"
+                disabled={locked}
+                placeholder="Calle y altura de la obra"
               />
             </View>
             <View
@@ -680,7 +597,9 @@ export default function ClientPublishScreen() {
                   ? 'Validando coordenadas de la direccion para el mapa operativo.'
                   : hasPreciseWorkLocation
                     ? 'Ubicacion exacta confirmada y lista para matching en mapa tecnico.'
-                    : 'Todavia no hay coordenadas precisas. Usa una direccion exacta y confirma ciudad para ubicar la obra.'}
+                    : hasWorkCoordinates
+                      ? 'Abrí el mapa para confirmar el punto sugerido.'
+                      : 'Podés elegir el punto en el mapa o usar el GPS si estás en la obra.'}
               </Text>
             </View>
             <View style={styles.mapAuditCard}>
@@ -719,7 +638,7 @@ export default function ClientPublishScreen() {
                 <View style={styles.mapAuditItem}>
                   <Text style={styles.mapAuditLabel}>Coordenadas</Text>
                   <Text style={styles.mapAuditValue}>
-                    {hasPreciseWorkLocation
+                    {hasWorkCoordinates && workLocation
                       ? `${formatCoordinateValue(workLocation.lat)}, ${formatCoordinateValue(workLocation.lng)}`
                       : 'Se resolveran con la direccion'}
                   </Text>
@@ -729,20 +648,7 @@ export default function ClientPublishScreen() {
                 Los tecnicos veran esta ubicacion en su mapa operativo. Cuanto mas exacta sea la direccion, mejor sera el matching.
               </Text>
             </View>
-            <Text style={styles.fieldLabel}>Ciudad de la obra</Text>
-            <TextInput
-              style={styles.input}
-              value={city}
-              onChangeText={handleCityChange}
-              placeholder="Ciudad de la obra"
-              placeholderTextColor="#94A3B8"
-            />
-            <Text style={styles.fieldHelper}>
-              {province
-                ? `Ciudad detectada junto a ${province}. Corrigela solo si el buscador la resolvio mal.`
-                : 'La ciudad acompana la direccion para geolocalizar mejor la obra y mejorar el matching.'}
-            </Text>
-            <TextInput
+            <TextInput editable={!locked}
               style={[styles.input, styles.textArea]}
               value={description}
               onChangeText={setDescription}
@@ -796,6 +702,8 @@ export default function ClientPublishScreen() {
                   ? 'Cobertura visual suficiente para publicar la solicitud.'
                   : `Faltan ${WORK_PHOTO_MIN - workPhotos.length} foto(s) para habilitar la publicacion.`}
               </Text>
+              <Text style={styles.fieldHelper}>Autorizo compartir estas fotos de forma privada con los profesionales habilitados para responder este pedido. Tengo permiso para usarlas y no incluyen documentos ni datos personales de terceros.</Text>
+              <Switch disabled={locked} accessibilityLabel="Autorizo las fotos del pedido" value={photoConsent} onValueChange={setPhotoConsent}/>
             </View>
             <View style={styles.scheduleCard}>
               <View style={styles.scheduleHeader}>
@@ -805,7 +713,7 @@ export default function ClientPublishScreen() {
               <View style={styles.weekendCard}>
                 <View style={styles.weekendHeader}>
                   <Text style={styles.weekendTitle}>Lun a Vie</Text>
-                  <Switch
+                  <Switch disabled={locked}
                     value={preferredWindow.weekdayEnabled}
                     onValueChange={(value) => setPreferredWindow((prev) => ({ ...prev, weekdayEnabled: value }))}
                     trackColor={{ false: '#CBD5E1', true: '#FDBA74' }}
@@ -816,7 +724,7 @@ export default function ClientPublishScreen() {
                   <View style={styles.scheduleRow}>
                     <View style={styles.scheduleField}>
                       <Text style={styles.scheduleFieldLabel}>Desde</Text>
-                      <TextInput
+                      <TextInput editable={!locked}
                         style={styles.input}
                         value={preferredWindow.weekdayFrom}
                         onChangeText={(value) => handlePreferredTimeChange('weekdayFrom', value)}
@@ -827,7 +735,7 @@ export default function ClientPublishScreen() {
                     </View>
                     <View style={styles.scheduleField}>
                       <Text style={styles.scheduleFieldLabel}>Hasta</Text>
-                      <TextInput
+                      <TextInput editable={!locked}
                         style={styles.input}
                         value={preferredWindow.weekdayTo}
                         onChangeText={(value) => handlePreferredTimeChange('weekdayTo', value)}
@@ -843,7 +751,7 @@ export default function ClientPublishScreen() {
               <View style={styles.weekendCard}>
                 <View style={styles.weekendHeader}>
                   <Text style={styles.weekendTitle}>Sabado (opcional)</Text>
-                  <Switch
+                  <Switch disabled={locked}
                     value={preferredWindow.saturdayEnabled}
                     onValueChange={(value) => setPreferredWindow((prev) => ({ ...prev, saturdayEnabled: value }))}
                     trackColor={{ false: '#CBD5E1', true: '#FDBA74' }}
@@ -854,7 +762,7 @@ export default function ClientPublishScreen() {
                   <View style={styles.scheduleRow}>
                     <View style={styles.scheduleField}>
                       <Text style={styles.scheduleFieldLabel}>Desde</Text>
-                      <TextInput
+                      <TextInput editable={!locked}
                         style={styles.input}
                         value={preferredWindow.saturdayFrom}
                         onChangeText={(value) => handlePreferredTimeChange('saturdayFrom', value)}
@@ -865,7 +773,7 @@ export default function ClientPublishScreen() {
                     </View>
                     <View style={styles.scheduleField}>
                       <Text style={styles.scheduleFieldLabel}>Hasta</Text>
-                      <TextInput
+                      <TextInput editable={!locked}
                         style={styles.input}
                         value={preferredWindow.saturdayTo}
                         onChangeText={(value) => handlePreferredTimeChange('saturdayTo', value)}
@@ -881,7 +789,7 @@ export default function ClientPublishScreen() {
               <View style={styles.weekendCard}>
                 <View style={styles.weekendHeader}>
                   <Text style={styles.weekendTitle}>Domingo (opcional)</Text>
-                  <Switch
+                  <Switch disabled={locked}
                     value={preferredWindow.sundayEnabled}
                     onValueChange={(value) => setPreferredWindow((prev) => ({ ...prev, sundayEnabled: value }))}
                     trackColor={{ false: '#CBD5E1', true: '#FDBA74' }}
@@ -892,7 +800,7 @@ export default function ClientPublishScreen() {
                   <View style={styles.scheduleRow}>
                     <View style={styles.scheduleField}>
                       <Text style={styles.scheduleFieldLabel}>Desde</Text>
-                      <TextInput
+                      <TextInput editable={!locked}
                         style={styles.input}
                         value={preferredWindow.sundayFrom}
                         onChangeText={(value) => handlePreferredTimeChange('sundayFrom', value)}
@@ -903,7 +811,7 @@ export default function ClientPublishScreen() {
                     </View>
                     <View style={styles.scheduleField}>
                       <Text style={styles.scheduleFieldLabel}>Hasta</Text>
-                      <TextInput
+                      <TextInput editable={!locked}
                         style={styles.input}
                         value={preferredWindow.sundayTo}
                         onChangeText={(value) => handlePreferredTimeChange('sundayTo', value)}
@@ -973,10 +881,11 @@ export default function ClientPublishScreen() {
 
             {mode === 'direct' && (
               <View style={styles.techList}>
-                <Text style={styles.techTitle}>Tecnicos conocidos</Text>
+                <Text style={styles.techTitle}>Profesional destino</Text>
+                <TextInput editable={!locked} accessibilityLabel="Identificador del profesional" value={selectedTechId} onChangeText={setSelectedTechId} style={styles.input} placeholder="Identificador o enlace corto del profesional" autoCapitalize="none"/>
                 {knownTechnicians.length === 0 && (
                   <Text style={styles.techEmpty}>
-                    Todavia no hay tecnicos conocidos. Publica en marketplace primero para generar historial.
+                    El profesional se valida con el servicio antes de enviar el pedido directo.
                   </Text>
                 )}
                 {knownTechnicians.map((tech) => {
@@ -999,14 +908,21 @@ export default function ClientPublishScreen() {
             )}
           </View>
 
-          <TouchableOpacity style={styles.publishBtn} disabled={saving} onPress={handleSubmit}>
+          </View>
+          {published && formOwner === owner ? <View>
+            <Text accessibilityLiveRegion="polite" style={styles.fieldHelper}>{published}</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver mis pedidos" style={styles.publishBtn}
+              onPress={()=>navigation.navigate('Solicitudes')}><Text style={styles.publishBtnText}>Ver mis pedidos</Text></TouchableOpacity>
+          </View> : null}
+          {!!publication.get()&&<Text accessibilityRole="alert" style={styles.fieldHelper}>Hay una publicación pendiente de confirmación: {publication.get()?.payload.title}. Reintentá los mismos datos o consultá Mis pedidos; no se crea un identificador nuevo.</Text>}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={publication.get()?'Reintentar publicación':'Revisar y publicar solicitud'} style={styles.publishBtn} disabled={saving} onPress={handleSubmit}>
             {saving ? (
               <ActivityIndicator color={COLORS.text} />
             ) : (
               <Text style={styles.publishBtnText}>Publicar solicitud</Text>
             )}
           </TouchableOpacity>
-        </ScrollView>
+        </BrandScrollView>
       )}
     </View>
   );

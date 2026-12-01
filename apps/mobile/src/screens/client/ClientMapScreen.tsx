@@ -1,13 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { BrandScreenScrollProvider, BrandScrollView } from '../../navigation/BrandScreenScroll';
 import {
   ActivityIndicator,
   Modal,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,9 +19,10 @@ import {
   ClientTechniciansMapTechnician,
   fetchClientTechniciansMap,
 } from '../../api/client';
-import { ScreenHeader } from '../../components/molecules/ScreenHeader';
+import { HeaderIconButton, ScreenHeader } from '../../components/molecules/ScreenHeader';
 import { MapPoint } from '../../types/maps';
 import { COLORS, FONTS } from '../../utils/theme';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 const ARGENTINA_DEFAULT_REGION = {
   latitude: -38.416097,
@@ -45,12 +45,12 @@ const formatRating = (value: number | null) => {
 
 export default function ClientMapScreen() {
   const navigation = useNavigation<any>();
-  const { height } = useWindowDimensions();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapError, setMapError] = useState('');
   const [fullscreenVisible, setFullscreenVisible] = useState(false);
+  const [fullscreenMapHeight, setFullscreenMapHeight] = useState(0);
   const [payload, setPayload] = useState<ClientTechniciansMapPayload | null>(null);
   const [selectedTechnicianId, setSelectedTechnicianId] = useState<string | null>(null);
 
@@ -134,7 +134,6 @@ export default function ClientMapScreen() {
   }, [mapPoints]);
 
   const mapKey = `${mapPoints.length}-${mapRegion.latitude}-${mapRegion.longitude}`;
-  const fullscreenMapHeight = Math.max(440, height - 220);
 
   const handleOpenTechnicianProfile = useCallback(
     (technicianId: string | null | undefined) => {
@@ -202,7 +201,7 @@ export default function ClientMapScreen() {
           </View>
 
           {!fullscreen ? (
-            <TouchableOpacity style={styles.mapExpandBtn} onPress={() => setFullscreenVisible(true)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Abrir mapa en pantalla completa" style={styles.mapExpandBtn} onPress={() => setFullscreenVisible(true)}>
               <Ionicons name="expand-outline" size={14} color="#FFFFFF" />
               <Text style={styles.mapExpandBtnText}>Pantalla completa</Text>
             </TouchableOpacity>
@@ -221,7 +220,8 @@ export default function ClientMapScreen() {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Mapa tecnico" subtitle="Argentina" centerTitle />
+      <ScreenHeader />
+      {loading ? <ScreenTitle title="Mapa tecnico" subtitle="Argentina" inset /> : null}
 
       {loading ? (
         <View style={styles.loadingWrap}>
@@ -230,11 +230,12 @@ export default function ClientMapScreen() {
         </View>
       ) : (
         <>
-          <ScrollView
+          <BrandScrollView
             contentContainerStyle={styles.content}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadMap('refresh')} />}
             showsVerticalScrollIndicator={false}
           >
+            <ScreenTitle title="Mapa tecnico" subtitle="Argentina" />
             <View style={styles.heroCard}>
               <View style={styles.heroGlowPrimary} />
               <View style={styles.heroGlowSecondary} />
@@ -372,25 +373,20 @@ export default function ClientMapScreen() {
                 </View>
               )}
             </View>
-          </ScrollView>
+          </BrandScrollView>
 
           <Modal visible={fullscreenVisible} animationType="slide" onRequestClose={() => setFullscreenVisible(false)}>
-            <SafeAreaView style={styles.fullscreenContainer}>
-              <View style={styles.fullscreenHeader}>
-                <View style={styles.fullscreenCopy}>
-                  <Text style={styles.fullscreenTitle}>Mapa tecnico Argentina</Text>
-                  <Text style={styles.fullscreenText}>
-                    Navega por zona, toca un tecnico y abre su perfil desde la pastilla inferior.
-                  </Text>
+            <BrandScreenScrollProvider>
+              <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.fullscreenContainer} accessibilityViewIsModal>
+                <ScreenHeader rightAction={<HeaderIconButton name="close" label="Cerrar mapa" onPress={() => setFullscreenVisible(false)} />} />
+                <ScreenTitle title="Mapa técnico de Argentina" subtitle="Tocá un técnico para ver sus datos y abrir su perfil." inset />
+                <View style={styles.fullscreenMapCard}>
+                  <View style={styles.fullscreenMapBody} onLayout={({ nativeEvent }) => setFullscreenMapHeight(Math.floor(nativeEvent.layout.height))}>
+                    {fullscreenMapHeight > 0 ? renderMapShell(fullscreenMapHeight, true) : null}
+                  </View>
                 </View>
-
-                <TouchableOpacity style={styles.fullscreenCloseBtn} onPress={() => setFullscreenVisible(false)}>
-                  <Ionicons name="close" size={20} color="#0F172A" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.fullscreenMapCard}>{renderMapShell(fullscreenMapHeight, true)}</View>
-            </SafeAreaView>
+              </SafeAreaView>
+            </BrandScreenScrollProvider>
           </Modal>
         </>
       )}
@@ -804,43 +800,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  fullscreenHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 16,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  fullscreenCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  fullscreenTitle: {
-    fontFamily: FONTS.title,
-    color: '#0F172A',
-    fontSize: 24,
-  },
-  fullscreenText: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  fullscreenCloseBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
   fullscreenMapCard: {
     flex: 1,
     paddingHorizontal: 16,
     paddingBottom: 16,
   },
+  fullscreenMapBody: { flex: 1, minHeight: 0 },
 });

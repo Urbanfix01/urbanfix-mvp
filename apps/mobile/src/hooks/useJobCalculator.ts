@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { canonicalizeMasterItemUnit } from '../utils/masterItems';
+import { summarizeSurfaceMeasurements, type SurfaceMeasurement } from '../utils/surfaceMeasurements';
 
 export interface JobItem {
   id: string;
@@ -14,6 +15,8 @@ export interface JobItem {
   technicalNotes?: string | null;
   sourceRef?: string | null;
   masterItemId?: string | null;
+  surfaceMeasurements?: SurfaceMeasurement[];
+  metadata?: Record<string, unknown>;
 }
 
 export const useJobCalculator = (initialItems: JobItem[] = []) => {
@@ -34,12 +37,19 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
   // 1. Actualizar Cantidad
   const updateQuantity = (id: string, delta: number) => {
     setItems(prev => prev.map(item => {
-      if (item.id === id) {
-        const newQ = Math.max(1, item.quantity + delta);
-        return { ...item, quantity: newQ };
+      if (item.id === id && !item.surfaceMeasurements) {
+        const quantity = item.quantity + delta;
+        return quantity > 0 ? { ...item, quantity } : item;
       }
       return item;
     }));
+  };
+
+  const updateSurfaceMeasurements = (id: string, measurements: SurfaceMeasurement[]) => {
+    const { net } = summarizeSurfaceMeasurements(measurements);
+    if (net === null) return;
+    setItems(prev => prev.map(item => item.id === id && item.surfaceMeasurements
+      ? { ...item, quantity: net, surfaceMeasurements: measurements } : item));
   };
 
   // 2. Actualizar Precio (RENOMBRADO para claridad en la UI)
@@ -74,7 +84,10 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
         const basePrice = item.price !== undefined ? item.price : (item.suggested_price || 0);
         const normalizedPrice = Number(basePrice);
         const rawQuantity = Number(item.quantity ?? 1);
-        const safeQuantity = Number.isFinite(rawQuantity) && rawQuantity > 0 ? rawQuantity : 1;
+        const surfaceMeasurements = item.surfaceMeasurements as SurfaceMeasurement[] | undefined;
+        const quantity = surfaceMeasurements ? summarizeSurfaceMeasurements(surfaceMeasurements).net
+          : Number.isFinite(rawQuantity) && rawQuantity > 0 ? rawQuantity : 1;
+        if (quantity === null) return prev;
         const technicalNotes = String(item.technicalNotes ?? item.technical_notes ?? '').trim();
         const sourceRef = String(item.sourceRef ?? item.source_ref ?? '').trim();
         const unit = canonicalizeMasterItemUnit(item.unit) || '';
@@ -85,30 +98,31 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
               ? item.id
               : '';
 
-        // Generamos un ID único si no existe
-        const newItemId = item.id && item.id.length > 5 ? item.id : `custom-${Date.now()}`;
-
         // Verificamos si ya existe para sumar cantidad en lugar de duplicar
         const existingIndex = prev.findIndex(i => {
+            if (surfaceMeasurements || i.surfaceMeasurements) return false;
             if (i.type !== itemType) return false;
             if (i.name !== item.name) return false;
             if (Number(i.price || 0) !== normalizedPrice) return false;
-            if (masterItemId && i.masterItemId) return i.masterItemId === masterItemId;
+            if (masterItemId || i.masterItemId) return i.masterItemId === masterItemId;
             if (technicalNotes && i.technicalNotes) return i.technicalNotes === technicalNotes;
             return !masterItemId && !technicalNotes;
         });
 
         if (existingIndex >= 0) {
             const newItems = [...prev];
-            newItems[existingIndex].quantity += safeQuantity;
+            const existing = newItems[existingIndex];
+            newItems[existingIndex] = { ...existing, quantity: existing.quantity + quantity };
             return newItems;
         }
 
+        const newItemId = item.id && item.id.length > 5 && !prev.some(row => row.id === item.id)
+          ? item.id : `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`;
         const newItem: JobItem = {
             id: newItemId,
             name: item.name,
             price: normalizedPrice,
-            quantity: safeQuantity,
+            quantity,
             isActive: true,
             type: itemType,
             category: itemType, // Guardamos ambos por compatibilidad
@@ -116,6 +130,7 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
             technicalNotes: technicalNotes || null,
             sourceRef: sourceRef || null,
             masterItemId: masterItemId || null,
+            surfaceMeasurements,
         };
         return [...prev, newItem];
     });
@@ -147,7 +162,7 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
     clientAddress, setClientAddress,
     scheduledDate, setScheduledDate,
     // Acciones
-    updateQuantity, updateItemPrice, updateItemName, toggleItem, addItem, removeItem,
+    updateQuantity, updateSurfaceMeasurements, updateItemPrice, updateItemName, toggleItem, addItem, removeItem,
     // Dinero
     discount, setDiscount, applyTax, setApplyTax, totals
   };

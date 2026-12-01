@@ -1,11 +1,11 @@
 import { quoteWorkMapLinks } from '../../utils/quoteMap';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Linking,
   Platform,
-  ScrollView,
   Share,
   StatusBar,
   StyleSheet,
@@ -13,7 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { OfixBottomControls } from '../../navigation/OfixBottomControls';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,26 +21,25 @@ import { fetchQuoteFeedbackLink } from '../../api/marketplace';
 import { ScreenHeader, HeaderIconButton } from '../../components/molecules/ScreenHeader';
 import { supabase } from '../../lib/supabase';
 import { getPublicQuoteUrl } from '../../utils/config';
-import { formatCurrency } from '../../utils/number';
 import { getStatusLabelEs, getStatusUiKey } from '../../utils/status';
-import { COLORS, FONTS } from '../../utils/theme';
-
-async function getQuoteById(id: string) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('Sesion expirada');
-
-  const { data, error } = await supabase
-    .from('quotes')
-    .select('*, quote_items(*)')
-    .eq('id', id)
-    .eq('user_id', user.id)
-    .single();
-
-  if (error) throw error;
-  return data;
-}
+import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
+import { useProjectOwner } from '../../projects/ProjectSession';
+import { useSavedAccount } from '../../offline/SavedAccountContext';
+import { readOwnedResource } from '../../offline/readOwnedResource';
+import { assertQuoteOwner, fetchOwnedQuote } from '../../offline/quoteReads';
+import SavedReadNotice from '../../offline/SavedReadNotice';
+import { professionalOperations, operationMoney } from '../../services/professionalOperations';
+import { useOperationAction, OperationPager, confirmOperation } from '../operations/OperationUI';
+import { fetchQuoteHistory } from '../../offline/quoteReads';
+import { quoteBreakdown } from '../../services/professionalFinance';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
+import { changeOwnedQuoteStatus, editableQuoteStatuses, type ManualQuoteStatus } from '../../services/quoteStatusChanges';
+import { readSurfaceMeasurements } from '../../utils/surfaceMeasurements';
+import { QuoteItemMeasurements } from '../../components/organisms/QuoteItemMeasurements';
+import { QuotePdfActions } from '../../components/organisms/QuotePdfActions';
+import { QuoteReuseActions } from '../../components/organisms/QuoteReuseActions';
+import { quoteTaxRate } from '../../utils/quoteReuse';
+import { formatSurfaceArea } from '../../components/organisms/SurfaceMeasurements';
 
 type RevisionRequest = {
   id: string;
@@ -61,29 +60,31 @@ type RevisionRequest = {
   };
 };
 
-async function getRevisionRequests(quoteId: string): Promise<RevisionRequest[]> {
+async function getRevisionRequests(owner: string, quoteId: string): Promise<RevisionRequest[]> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (!user || user.id !== owner) throw Error('La sesión cambió.');
 
   const { data, error } = await supabase
     .from('notifications')
-    .select('id, created_at, data')
+    .select('id,user_id,created_at,data')
     .eq('user_id', user.id)
     .eq('type', 'quote_revision_request')
     .eq('data->>quote_id', quoteId)
     .order('created_at', { ascending: false });
 
   if (error) throw error;
-  return (data as RevisionRequest[]) || [];
+  await assertQuoteOwner(owner);
+  if (!Array.isArray(data) || data.some(row=>row.user_id!==owner||row.data?.quote_id!==quoteId)) throw Error('No pudimos validar las revisiones.');
+  return data as RevisionRequest[];
 }
 
 const formatDate = (value?: string | null) => {
-  if (!value) return '-';
+  if (!value) return 'Fecha sin informar';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return date.toLocaleDateString('es-AR');
+  if (Number.isNaN(date.getTime())) return 'Fecha sin informar';
+  return date.toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const formatDateTime = (value?: string | null) => {
@@ -179,20 +180,45 @@ export default function JobDetailScreen() {
   const jobId = params?.jobId as string;
   const queryClient = useQueryClient();
   const [isPreparingFeedbackLink, setIsPreparingFeedbackLink] = useState(false);
+  const [historyOpenFor, setHistoryOpenFor] = useState<string>();
+  const [mapOpenFor, setMapOpenFor] = useState<string>();
+  const [statusDraft, setStatusDraft] = useState<{ scope: string; next: ManualQuoteStatus | null }>();
+  const [statusSavedFor, setStatusSavedFor] = useState<string>();
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['quote', jobId],
-    queryFn: () => getQuoteById(jobId),
-    staleTime: 60000,
+  const owner = useProjectOwner(), cachedOnly = useSavedAccount();
+  const detail = useQuery({
+    queryKey: ['quote', jobId, owner, cachedOnly ? 'saved' : 'live'],
+    enabled: Boolean(jobId),
+    queryFn: ({ signal }) => readOwnedResource<any>({ owner, resource: `quote:${jobId}`, signal, cachedOnly,
+      load: () => fetchOwnedQuote(owner, jobId, signal), assertCurrent: () => assertQuoteOwner(owner),
+      valid: (value: any): value is any => Boolean(value && value.id === jobId && value.user_id === owner && Array.isArray(value.quote_items)) }),
+    staleTime: 60000, retry: false, networkMode: 'always',
   });
+  const { isLoading, error } = detail;
+  const data = error ? undefined : detail.data?.data;
+  const saved = detail.data?.saved;
+  const readOnly = Boolean(saved) || cachedOnly;
+  const historyOpen = Boolean(jobId) && historyOpenFor === jobId;
+  const mapOpen = Boolean(jobId) && mapOpenFor === jobId;
 
-  const { data: revisionRequests = [] } = useQuery({
-    queryKey: ['quote-revision-requests', jobId],
-    queryFn: () => getRevisionRequests(jobId),
-    enabled: !!jobId,
+  const revisions = useQuery({
+    queryKey: ['quote-revision-requests', jobId, owner],
+    queryFn: () => getRevisionRequests(owner,jobId),
+    enabled: !!jobId && !cachedOnly && !saved,
     staleTime: 30000,
   });
 
+  const revisionRequests = revisions.error ? [] : revisions.data || [];
+  const [historyPage,setHistoryPage]=useState(1);
+  const history=useQuery({ queryKey:['quote-history',owner,jobId,historyPage], queryFn:()=>fetchQuoteHistory(owner,jobId,historyPage), enabled:Boolean(data)&&!readOnly&&historyOpen, retry:false });
+  const action=useOperationAction(owner+':quote:'+jobId,readOnly);
+  const refreshQuote = async () => {
+    const keys = [
+      ['quote', jobId], ['quotes-list'], ['quotes-list-all'],
+      ['quote-history', owner, jobId], ['professional-home', owner], ['professional-cash', owner],
+    ];
+    await Promise.all(keys.map(queryKey => queryClient.invalidateQueries({ queryKey })));
+  };
   const { processedQuote: quote, breakdown } = useMemo(() => {
     if (!data) {
       return {
@@ -203,79 +229,46 @@ export default function JobDetailScreen() {
 
     const processedQuote = {
       ...data,
-      client_address: data.client_address || data.address || data.location_address || params?.client_address || '',
+      client_address: data.client_address || data.address || data.location_address || '',
       location_lat: data.location_lat,
       location_lng: data.location_lng,
     };
 
-    const subtotal = (processedQuote.quote_items || []).reduce(
-      (acc: number, item: any) => acc + item.unit_price * item.quantity,
-      0
-    );
-    const discountPercent = Math.min(100, Math.max(0, Number(processedQuote.discount_percent || 0)));
-    const discountAmount = subtotal * (discountPercent / 100);
-    const discountedSubtotal = subtotal - discountAmount;
-    const taxRate = Number(processedQuote.tax_rate || 0);
-    const taxVal = discountedSubtotal * taxRate;
-    const total = discountedSubtotal + taxVal;
-
-    return {
-      processedQuote,
-      breakdown: {
-        subtotal,
-        discountPercent,
-        discountAmount,
-        tax: taxVal,
-        total,
-      },
-    };
+    return { processedQuote, breakdown: quoteBreakdown(processedQuote) };
   }, [data, params]);
 
   const mapData = useMemo(() => quote ? quoteWorkMapLinks(quote) : null, [quote]);
 
   const handleEdit = () => navigation.navigate('JobConfig', { quote });
 
-  const handleDelete = async () => {
-    const performDelete = async () => {
-      try {
-        const { error: deleteError } = await supabase.rpc('delete_quote', { p_quote_id: jobId });
-        if (deleteError) throw deleteError;
-        await queryClient.invalidateQueries({ queryKey: ['quote', jobId] });
-        await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
-        await queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] });
-        navigation.goBack();
-      } catch (deleteErr: any) {
-        Alert.alert('Error', deleteErr?.message || 'No se pudo borrar el presupuesto.');
-      }
-    };
-
+  const confirmChange = (title: string, message: string, work: () => void) => {
     if (Platform.OS === 'web') {
-      // @ts-ignore
-      if (window.confirm('Borrar presupuesto?')) {
-        await performDelete();
-      }
+      if (window.confirm(`${title}\n\n${message}`)) work();
       return;
     }
-
-    Alert.alert('Borrar presupuesto', 'Seguro que quieres borrar este presupuesto?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Borrar', style: 'destructive', onPress: () => void performDelete() },
-    ]);
+    confirmOperation(title, message, work);
   };
 
+  const handleDelete=()=>confirmChange('Mover a la papelera','El presupuesto saldrá de la lista activa y quedará en la papelera.',()=>void action.run(async()=>{await professionalOperations.quoteAction(owner,jobId,'trash_quote');if(action.isCurrent()){await refreshQuote();navigation.goBack();}}));
+
   const handleShare = async () => {
-    const link = getPublicQuoteUrl(jobId);
-    const shareLink = `${link}${link.includes('?') ? '&' : '?'}share=${Date.now()}`;
-    const quoteReference = `#${String(jobId || '').slice(0, 8).toUpperCase()}`;
-    const totalLabel = formatCurrency(quote?.total_amount || breakdown.total || 0);
-    const clientLabel = String(quote?.client_name || '').trim();
-    const intro = clientLabel ? `Hola ${clientLabel},` : 'Hola,';
-    const message = `${intro} te comparto tu presupuesto ${quoteReference} por ${totalLabel} para revisarlo online: ${shareLink}`;
-    await shareOrCopyLink(shareLink, {
-      title: `Presupuesto ${quoteReference}`,
-      message,
-      copiedLabel: 'Link del presupuesto listo para copiar o compartir',
-    });
+    try {
+      await assertQuoteOwner(owner);
+      const link = getPublicQuoteUrl(jobId, quote?.public_token);
+      const shareLink = `${link}&share=${Date.now()}`;
+      const quoteReference = `#${String(jobId || '').slice(0, 8).toUpperCase()}`;
+      const totalLabel = operationMoney(quote?.total_amount);
+      const clientLabel = String(quote?.client_name || '').trim();
+      const intro = clientLabel ? `Hola ${clientLabel},` : 'Hola,';
+      const message = `${intro} te comparto tu presupuesto ${quoteReference} por ${totalLabel} para revisarlo online: ${shareLink}`;
+      await shareOrCopyLink(shareLink, {
+        title: `Presupuesto ${quoteReference}`,
+        message,
+        copiedLabel: 'Link del presupuesto listo para copiar o compartir',
+      });
+    } catch (error) {
+      showPlatformAlert('No pudimos compartir el presupuesto', error instanceof Error ? error.message : 'Volvé a intentar.');
+    }
   };
 
   const handleShareFeedbackLink = async () => {
@@ -302,32 +295,30 @@ export default function JobDetailScreen() {
     }
   };
 
-  const handleConfirmQuote = async () => {
-    const { error: rpcError } = await supabase.rpc('update_quote_status', { quote_id: jobId, next_status: 'sent' });
-    if (rpcError) {
-      await supabase.from('quotes').update({ status: 'sent' }).eq('id', jobId);
-    }
-    await queryClient.invalidateQueries({ queryKey: ['quote', jobId] });
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] });
-  };
-
-  const handleFinalize = async () => {
-    await supabase
-      .from('quotes')
-      .update({ status: 'completed', completed_at: new Date().toISOString() })
-      .eq('id', jobId);
-    await queryClient.invalidateQueries({ queryKey: ['quote', jobId] });
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] });
-    navigation.goBack();
-  };
+  const handleConfirmQuote=()=>confirmChange('Presentar presupuesto','El cliente podrá consultar el presupuesto cuando lo compartas.',()=>void action.run(async()=>{await professionalOperations.quoteAction(owner,jobId,'present_quote');if(action.isCurrent())await refreshQuote();}));
+  const quoteScope = owner + ':quote:' + jobId;
+  const saveStatus = (next: ManualQuoteStatus) => void action.run(async () => {
+    setStatusSavedFor(undefined);
+    await changeOwnedQuoteStatus(owner, jobId, quote.status ?? null, next);
+    if (!action.isCurrent()) return;
+    setStatusDraft(undefined);
+    setHistoryPage(1);
+    setHistoryOpenFor(jobId);
+    await refreshQuote();
+    if (action.isCurrent()) setStatusSavedFor(quoteScope);
+  });
+  const handleFinalize = () => confirmChange(
+    'Finalizar presupuesto',
+    'El trabajo quedará marcado como finalizado.',
+    () => saveStatus('completed'),
+  );
 
   if (isLoading && !quote) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.secondary} />
-        <ScreenHeader title="Resumen del trabajo" subtitle="Cargando datos" showBack />
+        <StatusBar barStyle="dark-content" backgroundColor="transparent" />
+        <ScreenHeader showBack />
+        <ScreenTitle title="Detalle del presupuesto" subtitle="Cargando datos" inset />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
@@ -338,11 +329,13 @@ export default function JobDetailScreen() {
   if (error) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.secondary} />
-        <ScreenHeader title="Resumen del trabajo" subtitle="No pudimos cargarlo" showBack />
+        <StatusBar barStyle="dark-content" backgroundColor="transparent" />
+        <ScreenHeader showBack />
+        <ScreenTitle title="Detalle del presupuesto" inset />
         <View style={styles.center}>
           <Ionicons name="alert-circle-outline" size={40} color={COLORS.danger} />
-          <Text style={styles.errorText}>Error al cargar el trabajo.</Text>
+          <Text accessibilityRole="alert" style={styles.errorText}>No pudimos cargar el presupuesto. Si estás sin conexión, podés consultar los que ya abriste con Internet.</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => void detail.refetch()} style={{ minHeight: 44, justifyContent: 'center' }}><Text>Reintentar</Text></TouchableOpacity>
         </View>
       </View>
     );
@@ -351,10 +344,11 @@ export default function JobDetailScreen() {
   if (!quote) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor={COLORS.secondary} />
-        <ScreenHeader title="Resumen del trabajo" subtitle="Trabajo no encontrado" showBack />
+        <StatusBar barStyle="dark-content" backgroundColor="transparent" />
+        <ScreenHeader showBack />
+        <ScreenTitle title="Detalle del presupuesto" inset />
         <View style={styles.center}>
-          <Text style={styles.errorText}>No se encontro el trabajo.</Text>
+          <Text style={styles.errorText}>No encontramos el presupuesto.</Text>
         </View>
       </View>
     );
@@ -364,16 +358,32 @@ export default function JobDetailScreen() {
   const items = Array.isArray(quote.quote_items) ? quote.quote_items : [];
   const itemCount = items.length;
   const statusKey = getStatusUiKey(quote.status);
-  const canFinalize = ['approved', 'accepted'].includes(String(quote.status || '').toLowerCase());
+  const statusOptions = readOnly ? [] : editableQuoteStatuses(quote);
+  const statusScope = quoteScope + ':' + (quote.status ?? '');
+  const activeStatusDraft = statusDraft?.scope === statusScope ? statusDraft : undefined;
+  const canFinalize = statusOptions.includes('completed') && ['approved', 'accepted', 'in_progress'].includes(String(quote.status || '').toLowerCase());
   const isDraft = statusKey === 'draft';
   const isClosedJob = statusKey === 'completed' || statusKey === 'paid';
-  const canEdit = statusKey !== 'completed' && statusKey !== 'paid';
+  const canEdit = !readOnly && statusKey !== 'completed' && statusKey !== 'paid';
+  const clientName = typeof quote.client_name === 'string' ? quote.client_name.trim() : '';
+  const quoteTitle = typeof quote.title === 'string' ? quote.title.trim() : '';
+  const quoteNumber = typeof quote.quote_number === 'string' ? quote.quote_number.trim() : '';
+  const clientAddress = typeof data?.client_address === 'string' ? data.client_address.trim() : '';
+  const workAddress = (typeof quote.location_address === 'string' ? quote.location_address.trim() : '')
+    || (typeof quote.address === 'string' ? quote.address.trim() : '');
+  const totalDisplay = operationMoney(breakdown.total);
+  const subtotalDisplay = operationMoney(breakdown.subtotal);
+  const hasDiscount = (breakdown.discountAmount ?? 0) > 0;
+  const hasTax = (breakdown.tax ?? 0) > 0;
+  const showBreakdown = hasDiscount || hasTax || (breakdown.subtotal !== null && subtotalDisplay !== totalDisplay);
+  const mapButtonLabel = Platform.OS === 'web' ? (mapOpen ? 'Ocultar mapa' : 'Ver mapa') : 'Abrir en Google Maps';
+  const footerDisabled = isPreparingFeedbackLink || action.busy || action.blocked;
 
   const primaryAction = isDraft
-    ? { label: 'Confirmar', icon: 'checkmark-outline' as const, onPress: handleConfirmQuote }
+    ? { label: 'Presentar', icon: 'checkmark-outline' as const, onPress: handleConfirmQuote }
     : isClosedJob
       ? {
-          label: isPreparingFeedbackLink ? 'Generando link...' : 'Pedir calificacion',
+          label: 'Pedir calificación',
           icon: 'star-outline' as const,
           onPress: handleShareFeedbackLink,
         }
@@ -407,824 +417,351 @@ export default function JobDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.secondary} />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" />
       <ScreenHeader
-        title="Resumen del trabajo"
-        subtitle={`${statusMeta.label} | ${formatDate(quote.created_at)}`}
         showBack
-        rightAction={canEdit ? (
-          <HeaderIconButton name="pencil-outline" label="Editar presupuesto" onPress={handleEdit} />
+        rightAction={canEdit && canFinalize ? (
+          <HeaderIconButton name="pencil-outline" label="Editar presupuesto" disabled={footerDisabled} onPress={handleEdit} />
         ) : undefined}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.heroCard}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroEyebrow}>Presupuesto activo</Text>
-              <Text style={styles.heroTitle}>{quote.client_name || 'Cliente sin nombre'}</Text>
-              <Text style={styles.heroMeta}>{quote.client_address || 'Sin direccion cargada'}</Text>
+      <BrandScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScreenTitle title="Detalle del presupuesto" subtitle={quoteNumber || undefined} />
+        {saved ? <SavedReadNotice savedAt={detail.data?.savedAt ?? null} /> : null}
+        {action.error ? <Text accessibilityRole="alert" style={styles.notice}>{action.error}</Text> : null}
+        {action.blocked ? <TouchableOpacity accessibilityRole="button" style={styles.secondaryButton}
+          disabled={detail.isFetching} onPress={() => {
+            void detail.refetch().then(result => {
+              if (result.isError || !action.isCurrent()) return;
+              setStatusDraft(undefined);
+              action.reset();
+              void queryClient.invalidateQueries({ queryKey: ['quote-history', owner, jobId] });
+            });
+          }}>
+          <Text style={styles.secondaryText}>Actualizar antes de reintentar</Text>
+        </TouchableOpacity> : null}
+
+        <View style={[styles.card, styles.overview]} testID="quote-overview">
+          <View style={styles.identity}>
+            <View style={styles.identityIcon}>
+              <Ionicons name="document-text-outline" size={20} color={COLORS.brand} />
             </View>
-            <View style={[styles.heroStatusPill, { backgroundColor: statusMeta.bg }]}>
+            <View style={styles.identityCopy}>
+              <Text accessibilityRole="header" style={styles.clientName}>{clientName || 'Cliente sin nombre'}</Text>
+              {quoteTitle && quoteTitle !== clientName ? <Text style={styles.quoteTitle}>{quoteTitle}</Text> : null}
+              <View style={styles.date}>
+                <Ionicons name="calendar-outline" size={14} color={COLORS.textSecondary} />
+                <Text style={styles.detail}>{formatDate(quote.created_at)}</Text>
+              </View>
+            </View>
+          </View>
+          <View style={styles.statusRow}>
+            <View style={[styles.statusPill, { backgroundColor: statusMeta.bg }]}>
               <Ionicons name={statusMeta.icon} size={14} color={statusMeta.text} />
-              <Text style={[styles.heroStatusText, { color: statusMeta.text }]}>{statusMeta.label}</Text>
+              <Text style={[styles.statusText, { color: statusMeta.text }]}>{statusMeta.label}</Text>
             </View>
+            {statusOptions.length > 0 ? <TouchableOpacity
+              accessibilityRole="button" accessibilityLabel="Cambiar estado"
+              accessibilityState={{ expanded: Boolean(activeStatusDraft), disabled: footerDisabled }}
+              aria-expanded={Boolean(activeStatusDraft)} disabled={footerDisabled}
+              style={[styles.statusChangeButton, activeStatusDraft && styles.statusChangeActive, footerDisabled && styles.footerDisabled]}
+              onPress={() => setStatusDraft(activeStatusDraft ? undefined : { scope: statusScope, next: null })}>
+              <Text style={styles.secondaryText}>Cambiar estado</Text>
+              <Ionicons name={activeStatusDraft ? 'chevron-up' : 'chevron-down'} size={14} color={COLORS.brand} />
+            </TouchableOpacity> : null}
           </View>
 
-          <Text style={styles.heroText}>
-            {itemCount > 0
-              ? `${itemCount} item${itemCount > 1 ? 's' : ''} cargados para este trabajo.`
-              : 'Todavia no hay items cargados en este trabajo.'}
-          </Text>
+          {activeStatusDraft && statusOptions.length > 0 ? <View style={styles.statusEditor}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Nuevo estado</Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Nuevo estado del presupuesto" style={styles.statusOptions}>
+              {statusOptions.map(next => {
+                const checked = activeStatusDraft.next === next;
+                const label = getStatusLabelEs(next);
+                return <TouchableOpacity key={next} accessibilityRole="radio" accessibilityLabel={label}
+                  accessibilityState={{ checked, disabled: footerDisabled }}
+                  aria-checked={checked} disabled={footerDisabled}
+                  style={[styles.statusOption, checked && styles.statusOptionSelected]}
+                  onPress={() => setStatusDraft({ scope: statusScope, next })}>
+                  <Ionicons name={checked ? 'radio-button-on' : 'radio-button-off'} size={16} color={COLORS.brand} />
+                  <Text style={styles.secondaryText}>{label}</Text>
+                </TouchableOpacity>;
+              })}
+            </View>
+            <View style={styles.statusEditorActions}>
+              <TouchableOpacity accessibilityRole="button" style={styles.secondaryButton} disabled={action.busy}
+                onPress={() => setStatusDraft(undefined)}>
+                <Text style={styles.secondaryText}>Cancelar cambio</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Guardar estado"
+                style={[styles.footerPrimaryBtn, (footerDisabled || !activeStatusDraft.next) && styles.footerDisabled]}
+                disabled={footerDisabled || !activeStatusDraft.next}
+                onPress={() => { if (activeStatusDraft.next) saveStatus(activeStatusDraft.next); }}>
+                {action.busy ? <ActivityIndicator size="small" color={COLORS.brand} /> : null}
+                <Text style={styles.footerPrimaryText}>Guardar estado</Text>
+              </TouchableOpacity>
+            </View>
+          </View> : null}
+          {statusSavedFor === quoteScope && !activeStatusDraft ? (
+            <Text accessibilityLiveRegion="polite" style={styles.statusConfirmation}>Cambio registrado en el historial.</Text>
+          ) : null}
 
-          <View style={styles.heroMetricRow}>
-            <View style={styles.heroMetricCard}>
-              <Text style={styles.heroMetricLabel}>Items</Text>
-              <Text style={styles.heroMetricValue}>{itemCount}</Text>
+          <View style={styles.amountPanel}>
+            {showBreakdown ? <View style={styles.financialLines}>
+              <View style={styles.summaryLine}>
+                <Text style={styles.detail}>Subtotal</Text>
+                <Text style={styles.summaryValue}>{subtotalDisplay}</Text>
+              </View>
+              {hasDiscount ? <View style={styles.summaryLine}>
+                <Text style={styles.detail}>Descuento ({breakdown.discountPercent.toFixed(0)}%)</Text>
+                <Text style={styles.summaryValue}>- {operationMoney(breakdown.discountAmount)}</Text>
+              </View> : null}
+              {hasTax ? <View style={styles.summaryLine}>
+                <Text style={styles.detail}>IVA ({(quoteTaxRate(quote) * 100).toLocaleString('es-AR', { maximumFractionDigits: 2 })}%)</Text>
+                <Text style={styles.summaryValue}>+ {operationMoney(breakdown.tax)}</Text>
+              </View> : null}
+            </View> : null}
+            <View style={styles.totalBand}>
+              <Text accessibilityRole="header" style={styles.totalLabel}>Total del presupuesto</Text>
+              <Text style={[styles.totalValue, breakdown.total === null && styles.unknownTotal]}>{totalDisplay}</Text>
             </View>
-            <View style={styles.heroMetricCard}>
-              <Text style={styles.heroMetricLabel}>Revisiones</Text>
-              <Text style={styles.heroMetricValue}>{revisionRequests.length}</Text>
-            </View>
-            <View style={styles.heroMetricCard}>
-              <Text style={styles.heroMetricLabel}>Creado</Text>
-              <Text style={styles.heroMetricValueSmall}>{formatDate(quote.created_at)}</Text>
-            </View>
-          </View>
-
-          <View style={styles.heroTotalBand}>
-            <View>
-              <Text style={styles.heroTotalLabel}>Total estimado</Text>
-              <Text style={styles.heroTotalHint}>Resumen financiero del trabajo</Text>
-            </View>
-            <Text style={styles.heroTotalValue}>${formatCurrency(breakdown.total)}</Text>
           </View>
         </View>
+
+        {!readOnly && itemCount > 0 ? (
+          <>
+            <QuotePdfActions key={quoteScope} owner={owner} quoteId={jobId} disabled={footerDisabled} />
+            <QuoteReuseActions key={quoteScope + ':reuse'} owner={owner} quoteId={jobId} title={quoteTitle}
+              disabled={footerDisabled} onDuplicate={() => navigation.navigate('JobConfig', { duplicateQuoteId: jobId })} />
+          </>
+        ) : null}
+
+        {quote.request_id || quote.client_request_id ? <TouchableOpacity accessibilityRole="button" style={styles.secondaryButton}
+          onPress={() => navigation.navigate('ProfessionalWork', { section: 'jobs' })}>
+          <Ionicons name="briefcase-outline" size={17} color={COLORS.brand} />
+          <Text style={styles.secondaryText}>Ver estado coordinado en Mis trabajos</Text>
+          <Ionicons name="chevron-forward" size={15} color={COLORS.brand} />
+        </TouchableOpacity> : null}
 
         <View style={styles.card}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Cliente y ubicacion</Text>
-            <View style={styles.sectionPill}>
-              <Text style={styles.sectionPillText}>Ficha</Text>
-            </View>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Partidas</Text>
+            <Text style={styles.detail}>{itemCount} {itemCount === 1 ? 'partida' : 'partidas'}</Text>
           </View>
-
-          <InfoRow icon="person-outline" label="Cliente" value={quote.client_name || 'Sin nombre'} />
-          <InfoRow
-            icon="location-outline"
-            label="Direccion"
-            value={quote.client_address || 'Sin direccion cargada'}
-            valueMuted={!quote.client_address}
-          />
-          <InfoRow icon="calendar-outline" label="Fecha de creacion" value={formatDate(quote.created_at)} />
+          {items.length > 0 ? (
+            <View style={styles.lineItems}>
+              {items.map((item: any, index: number) => {
+                const measurements = readSurfaceMeasurements(item.metadata?.surfaceMeasurements);
+                const measuredQuantity = Number(item.quantity);
+                const quantityLabel = measurements && item.quantity != null && Number.isFinite(measuredQuantity)
+                  ? formatSurfaceArea(measuredQuantity) : item.quantity ?? '—';
+                const total = typeof item.total_price === 'number' ? item.total_price
+                  : typeof item.unit_price === 'number' && typeof item.quantity === 'number' ? item.unit_price * item.quantity : null;
+                return (
+                  <View key={item.id || `${jobId}-item-${index}`} style={[styles.lineItem, index > 0 && styles.divided]}>
+                    <Text style={styles.lineItemTitle}>{item.description || 'Partida sin descripción'}</Text>
+                    <View style={styles.summaryLine}>
+                      <Text style={styles.detail}>{quantityLabel} × {operationMoney(item.unit_price)}</Text>
+                      <Text style={styles.summaryValue}>{operationMoney(total)}</Text>
+                    </View>
+                    {measurements ? (
+                      <QuoteItemMeasurements measurements={measurements} position={index + 1}
+                        onEdit={canEdit && !footerDisabled && item.id
+                          ? () => navigation.navigate('JobConfig', { quote, measurementItemId: String(item.id) })
+                          : undefined} />
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : (
+            <View style={styles.emptyCard}>
+              <Ionicons name="document-text-outline" size={22} color={COLORS.brand} />
+              <Text style={styles.detail}>Todavía no se cargaron partidas.</Text>
+            </View>
+          )}
         </View>
 
-        {mapData ? (
-          <View style={styles.card}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Mapa operativo</Text>
-              <View style={styles.sectionPillSoft}>
-                <Ionicons name="navigate-outline" size={12} color="#0369A1" />
-                <Text style={styles.sectionPillSoftText}>Ruta</Text>
-              </View>
-            </View>
-            <Text style={styles.cardHint}>
-              Verifica la ubicacion antes de salir para trabajar sobre una referencia precisa.
-            </Text>
+        <View style={styles.card}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Direcciones</Text>
+          <InfoRow icon="person-outline" label="Dirección del cliente" value={clientAddress || 'Sin dirección cargada'}
+            valueMuted={!clientAddress} />
+          <InfoRow icon="location-outline" label="Ubicación de la obra"
+            value={workAddress || (mapData ? 'Ubicación guardada en el mapa' : 'Sin ubicación cargada')}
+            valueMuted={!workAddress && !mapData} />
+          {mapData ? (
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={mapButtonLabel}
+              accessibilityState={Platform.OS === 'web' ? { expanded: mapOpen } : undefined}
+              aria-expanded={Platform.OS === 'web' ? mapOpen : undefined}
+              style={styles.secondaryButton} onPress={() => {
+                if (Platform.OS === 'web') setMapOpenFor(mapOpen ? undefined : jobId);
+                else void Linking.openURL(mapData.externalUrl).catch(() => showPlatformAlert('Mapa no disponible', 'Volvé a intentar.'));
+              }}>
+              <Ionicons name="navigate-outline" size={17} color={COLORS.brand} />
+              <Text style={styles.secondaryText}>{mapButtonLabel}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {mapData && mapOpen && Platform.OS === 'web' ? <View style={styles.mapFrame}>
+            <iframe title="Ubicación de la obra" width="100%" height="100%" style={{ border: 0 }} loading="lazy"
+              allowFullScreen src={mapData.embedUrl} />
+          </View> : null}
+        </View>
 
-            {Platform.OS === 'web' ? (
-              <View style={styles.mapFrame}>
-                <iframe
-                  title="mapa-ubicacion"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  allowFullScreen
-                  src={mapData.embedUrl}
-                />
-              </View>
-            ) : (
-              <TouchableOpacity style={styles.mapButton} onPress={() => Linking.openURL(mapData.externalUrl)}>
-                <View style={styles.mapButtonIcon}>
-                  <Ionicons name="map-outline" size={22} color="#FFFFFF" />
-                </View>
-                <View style={styles.mapButtonCopy}>
-                  <Text style={styles.mapButtonTitle}>Abrir en Google Maps</Text>
-                  <Text style={styles.mapButtonSubtitle}>Ver ruta, zona y navegacion</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-              </TouchableOpacity>
-            )}
-          </View>
-        ) : null}
-
+        {revisions.error ? <Text accessibilityRole="alert" style={styles.notice}>No pudimos consultar las revisiones. Actualizá antes de continuar.</Text> : null}
         {revisionRequests.length > 0 ? (
           <View style={styles.card}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Revisiones solicitadas</Text>
-              <View style={styles.sectionPillWarning}>
-                <Text style={styles.sectionPillWarningText}>{revisionRequests.length}</Text>
-              </View>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Revisiones solicitadas</Text>
+              <Text style={styles.detail}>{revisionRequests.length} {revisionRequests.length === 1 ? 'solicitud' : 'solicitudes'}</Text>
             </View>
-
-            {revisionRequests.map((request, requestIndex) => {
+            {revisionRequests.map(request => {
               const requestItems = request.data?.items || [];
               return (
-                <View
-                  key={request.id}
-                  style={[styles.revisionCard, requestIndex > 0 && styles.revisionCardSpaced]}
-                >
-                  <View style={styles.revisionTop}>
-                    <View>
-                      <Text style={styles.revisionTitle}>
-                        {request.data?.client_name ? `Cliente: ${request.data.client_name}` : 'Solicitud del cliente'}
-                      </Text>
-                      <Text style={styles.revisionDate}>{formatDateTime(request.created_at)}</Text>
+                <View key={request.id} style={styles.revisionCard}>
+                  <Text style={styles.lineItemTitle}>{request.data?.client_name || 'Solicitud del cliente'}</Text>
+                  <Text style={styles.detail}>{formatDateTime(request.created_at)}</Text>
+                  {requestItems.length > 0 ? requestItems.map((item, itemIndex) => (
+                    <View key={item.id || `${request.id}-${itemIndex}`} style={styles.revisionItem}>
+                      <Text style={styles.lineItemTitle}>{item.description || 'Partida sin descripción'}</Text>
+                      <Text style={styles.detail}>{item.quantity ?? '—'} × {operationMoney(item.unit_price)}</Text>
+                      {item.note ? <Text style={styles.revisionNote}>{item.note}</Text> : null}
                     </View>
-                    <View style={styles.revisionPill}>
-                      <Text style={styles.revisionPillText}>
-                        {requestItems.length} item{requestItems.length === 1 ? '' : 's'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {requestItems.length > 0 ? (
-                    requestItems.map((item, itemIndex) => (
-                      <View
-                        key={item.id || `${request.id}-${itemIndex}`}
-                        style={[styles.revisionItem, itemIndex > 0 && styles.revisionItemBorder]}
-                      >
-                        <View style={styles.revisionItemCopy}>
-                          <Text style={styles.revisionItemText}>{item.description || 'Item sin descripcion'}</Text>
-                          <Text style={styles.revisionItemMeta}>
-                            {item.quantity || 0} x ${formatCurrency(item.unit_price || 0)}
-                          </Text>
-                        </View>
-                        {item.note ? <Text style={styles.revisionNote}>{item.note}</Text> : null}
-                      </View>
-                    ))
-                  ) : (
-                    <Text style={styles.emptyInlineText}>Sin items detallados en la revision.</Text>
-                  )}
+                  )) : <Text style={styles.detail}>Esta revisión no detalla partidas.</Text>}
                 </View>
               );
             })}
           </View>
         ) : null}
 
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Detalle del servicio</Text>
-            <View style={styles.sectionPill}>
-              <Text style={styles.sectionPillText}>
-                {itemCount} item{itemCount === 1 ? '' : 's'}
-              </Text>
-            </View>
-          </View>
-
-          {items.length > 0 ? (
-            items.map((item: any, index: number) => (
-              <View
-                key={item.id || `${jobId}-item-${index}`}
-                style={[styles.lineItemCard, index > 0 && styles.lineItemSpaced]}
-              >
-                <View style={styles.lineItemTop}>
-                  <View style={styles.lineItemCopy}>
-                    <Text style={styles.lineItemTitle}>{item.description || 'Item sin descripcion'}</Text>
-                    <Text style={styles.lineItemMeta}>
-                      {item.quantity || 0} x ${formatCurrency(item.unit_price || 0)}
-                    </Text>
-                  </View>
-                  <Text style={styles.lineItemTotal}>
-                    ${formatCurrency((item.unit_price || 0) * (item.quantity || 0))}
-                  </Text>
-                </View>
-              </View>
-            ))
-          ) : (
-            <View style={styles.emptyCard}>
-              <Ionicons name="document-text-outline" size={22} color="#94A3B8" />
-              <Text style={styles.emptyCardTitle}>Sin items cargados</Text>
-              <Text style={styles.emptyCardText}>Edita el trabajo para agregar mano de obra o materiales.</Text>
-            </View>
-          )}
-        </View>
-
-        <View style={[styles.card, styles.financialCard]}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Resumen financiero</Text>
-            <View style={styles.sectionPillSoft}>
-              <Ionicons name="cash-outline" size={12} color="#047857" />
-              <Text style={styles.sectionPillSoftText}>Actual</Text>
-            </View>
-          </View>
-
-          <View style={styles.summaryLine}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
-            <Text style={styles.summaryValue}>${formatCurrency(breakdown.subtotal)}</Text>
-          </View>
-          {breakdown.discountAmount > 0 ? (
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryLabel}>Descuento ({breakdown.discountPercent.toFixed(0)}%)</Text>
-              <Text style={styles.summaryValue}>- ${formatCurrency(breakdown.discountAmount)}</Text>
-            </View>
-          ) : null}
-          {breakdown.tax > 0 ? (
-            <View style={styles.summaryLine}>
-              <Text style={styles.summaryLabel}>IVA (21%)</Text>
-              <Text style={styles.summaryValue}>+ ${formatCurrency(breakdown.tax)}</Text>
-            </View>
-          ) : null}
-
-          <View style={styles.financialDivider} />
-
-          <View style={styles.totalBand}>
-            <View>
-              <Text style={styles.totalBandLabel}>TOTAL A COBRAR</Text>
-              <Text style={styles.totalBandHint}>Valor final del presupuesto</Text>
-            </View>
-            <Text style={styles.totalBandValue}>${formatCurrency(breakdown.total)}</Text>
-          </View>
-        </View>
-      </ScrollView>
-
-      <SafeAreaView edges={['bottom']} style={styles.footerWrap}>
-        <View style={styles.footerBar}>
-          <TouchableOpacity style={styles.footerIconBtn} onPress={handleDelete}>
-            <Ionicons name="trash-outline" size={20} color={COLORS.danger} />
+        <View style={styles.historyCard}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Historial del presupuesto" accessibilityState={{ expanded: historyOpen }}
+            aria-expanded={historyOpen} style={styles.historyButton}
+            onPress={() => setHistoryOpenFor(historyOpen ? undefined : jobId)}>
+            <Ionicons name="time-outline" size={20} color={COLORS.brand} />
+            <Text style={styles.historyTitle}>Historial del presupuesto</Text>
+            <Ionicons name={historyOpen ? 'chevron-up' : 'chevron-down'} size={17} color={COLORS.brand} />
           </TouchableOpacity>
+          {historyOpen ? <View style={styles.historyBody}>
+            {readOnly || history.isPaused ? <Text style={styles.detail}>Conectate para consultar el historial.</Text>
+              : history.isLoading ? <ActivityIndicator color={COLORS.primary} accessibilityLabel="Cargando historial" />
+              : history.error ? <Text accessibilityRole="alert" style={styles.detail}>No pudimos consultar el historial.</Text>
+              : history.data?.rows.length ? history.data.rows.map((event: any) => (
+                <View key={event.id} style={styles.historyEvent}>
+                  <View style={styles.historyDot} />
+                  <View style={styles.historyCopy}>
+                    <Text style={styles.lineItemTitle}>{getStatusLabelEs(event.from_status)} → {getStatusLabelEs(event.to_status)}</Text>
+                    <Text style={styles.detail}>{formatDateTime(event.created_at)}</Text>
+                    {event.note ? <Text style={styles.detail}>{event.note}</Text> : null}
+                  </View>
+                </View>
+              )) : <Text style={styles.detail}>Todavía no hay cambios registrados.</Text>}
+            {!history.error && !readOnly && history.data && history.data.total > 20
+              ? <OperationPager page={historyPage} total={history.data.total} change={setHistoryPage} /> : null}
+          </View> : null}
+        </View>
+      </BrandScrollView>
 
-          <TouchableOpacity
-            style={[styles.footerPrimaryBtn, isPreparingFeedbackLink && styles.footerPrimaryBtnDisabled]}
-            onPress={primaryAction.onPress}
-            disabled={isPreparingFeedbackLink}
-          >
-            {isPreparingFeedbackLink ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Ionicons name={primaryAction.icon} size={18} color="#FFFFFF" />
-            )}
+      {!readOnly ? <OfixBottomControls safeArea="include" style={styles.footerWrap}>
+        <View style={styles.footerBar}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mover a la papelera"
+            disabled={footerDisabled} style={[styles.footerIconBtn, footerDisabled && styles.footerDisabled]} onPress={handleDelete}>
+            <Ionicons name="trash-outline" size={20} color="#9C2639" />
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={primaryAction.label}
+            style={[styles.footerPrimaryBtn, footerDisabled && styles.footerDisabled]}
+            onPress={primaryAction.onPress} disabled={footerDisabled}>
+            {isPreparingFeedbackLink || action.busy
+              ? <ActivityIndicator size="small" color={COLORS.brand} />
+              : <Ionicons name={primaryAction.icon} size={17} color={COLORS.brand} />}
             <Text style={styles.footerPrimaryText}>{primaryAction.label}</Text>
           </TouchableOpacity>
-
           {secondaryAction ? (
-            <TouchableOpacity style={[styles.footerSecondaryBtn, secondaryAction.style]} onPress={secondaryAction.onPress}>
-              <Ionicons name={secondaryAction.icon} size={18} color={secondaryAction.textStyle.color} />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={secondaryAction.label}
+              disabled={footerDisabled} style={[styles.footerSecondaryBtn, secondaryAction.style, footerDisabled && styles.footerDisabled]}
+              onPress={secondaryAction.onPress}>
+              <Ionicons name={secondaryAction.icon} size={17} color={secondaryAction.textStyle.color} />
               <Text style={[styles.footerSecondaryText, secondaryAction.textStyle]}>{secondaryAction.label}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
-      </SafeAreaView>
+      </OfixBottomControls> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  scroll: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
-  errorText: {
-    marginTop: 12,
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    color: COLORS.text,
-    textAlign: 'center',
-  },
-  headerActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  content: {
-    padding: 16,
-    paddingBottom: 150,
-    gap: 14,
-  },
-  heroCard: {
-    backgroundColor: '#0F172A',
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#1E293B',
-    padding: 18,
-    gap: 12,
-  },
-  heroTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  heroCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  heroEyebrow: {
-    fontFamily: FONTS.subtitle,
-    color: '#FCD34D',
-    fontSize: 11,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  heroTitle: {
-    fontFamily: FONTS.title,
-    color: '#FFFFFF',
-    fontSize: 22,
-  },
-  heroMeta: {
-    fontFamily: FONTS.body,
-    color: '#CBD5E1',
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  heroStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  heroStatusText: {
-    fontFamily: FONTS.subtitle,
-    fontSize: 11,
-  },
-  heroText: {
-    fontFamily: FONTS.body,
-    color: '#E2E8F0',
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  heroMetricRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  heroMetricCard: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  heroMetricLabel: {
-    fontFamily: FONTS.body,
-    color: '#94A3B8',
-    fontSize: 10,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  heroMetricValue: {
-    marginTop: 6,
-    fontFamily: FONTS.title,
-    color: '#FFFFFF',
-    fontSize: 20,
-  },
-  heroMetricValueSmall: {
-    marginTop: 8,
-    fontFamily: FONTS.subtitle,
-    color: '#FFFFFF',
-    fontSize: 12,
-  },
-  heroTotalBand: {
-    marginTop: 2,
-    borderRadius: 18,
-    backgroundColor: '#111827',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: '#1F2937',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  heroTotalLabel: {
-    fontFamily: FONTS.subtitle,
-    color: '#E5E7EB',
-    fontSize: 11,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  heroTotalHint: {
-    marginTop: 4,
-    fontFamily: FONTS.body,
-    color: '#94A3B8',
-    fontSize: 11,
-  },
-  heroTotalValue: {
-    fontFamily: FONTS.title,
-    color: '#FCD34D',
-    fontSize: 24,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 16,
-    gap: 12,
-  },
-  financialCard: {
-    marginBottom: 8,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  sectionTitle: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 16,
-  },
-  sectionPill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  sectionPillText: {
-    fontFamily: FONTS.subtitle,
-    fontSize: 11,
-    color: '#475569',
-  },
-  sectionPillSoft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-  },
-  sectionPillSoftText: {
-    fontFamily: FONTS.subtitle,
-    fontSize: 11,
-    color: '#0369A1',
-  },
-  sectionPillWarning: {
-    minWidth: 28,
-    height: 28,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FEF3C7',
-  },
-  sectionPillWarningText: {
-    fontFamily: FONTS.title,
-    fontSize: 12,
-    color: '#B45309',
-  },
-  cardHint: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  infoIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: '#FFF7ED',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  infoCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  infoLabel: {
-    fontFamily: FONTS.body,
-    color: '#94A3B8',
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  infoValue: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  infoValueMuted: {
-    color: '#94A3B8',
-  },
-  mapFrame: {
-    width: '100%',
-    height: 220,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: '#E2E8F0',
-  },
-  mapButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-  },
-  mapButtonIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#059669',
-  },
-  mapButtonCopy: {
-    flex: 1,
-  },
-  mapButtonTitle: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 14,
-  },
-  mapButtonSubtitle: {
-    marginTop: 3,
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-  },
-  revisionCard: {
-    borderRadius: 16,
-    padding: 14,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 10,
-  },
-  revisionCardSpaced: {
-    marginTop: 10,
-  },
-  revisionTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  revisionTitle: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 14,
-  },
-  revisionDate: {
-    marginTop: 4,
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 11,
-  },
-  revisionPill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  revisionPillText: {
-    fontFamily: FONTS.subtitle,
-    fontSize: 10,
-    color: '#475569',
-  },
-  revisionItem: {
-    gap: 6,
-  },
-  revisionItemBorder: {
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  revisionItemCopy: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  revisionItemText: {
-    flex: 1,
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 13,
-  },
-  revisionItemMeta: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-  },
-  revisionNote: {
-    fontFamily: FONTS.body,
-    color: '#334155',
-    fontSize: 12,
-    lineHeight: 18,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 10,
-  },
-  emptyInlineText: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-  },
-  lineItemCard: {
-    borderRadius: 16,
-    padding: 14,
-    backgroundColor: '#FBFBF9',
-    borderWidth: 1,
-    borderColor: '#EFE9DE',
-  },
-  lineItemSpaced: {
-    marginTop: 10,
-  },
-  lineItemTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  lineItemCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  lineItemTitle: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 14,
-  },
-  lineItemMeta: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-  },
-  lineItemTotal: {
-    fontFamily: FONTS.title,
-    color: '#0F172A',
-    fontSize: 16,
-  },
-  emptyCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderStyle: 'dashed',
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 22,
-    paddingHorizontal: 18,
-    gap: 6,
-  },
-  emptyCardTitle: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 14,
-  },
-  emptyCardText: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  summaryLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  summaryLabel: {
-    fontFamily: FONTS.body,
-    color: '#64748B',
-    fontSize: 13,
-  },
-  summaryValue: {
-    fontFamily: FONTS.subtitle,
-    color: '#0F172A',
-    fontSize: 14,
-  },
-  financialDivider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginVertical: 2,
-  },
-  totalBand: {
-    marginTop: 2,
-    borderRadius: 16,
-    backgroundColor: '#0F172A',
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  totalBandLabel: {
-    fontFamily: FONTS.subtitle,
-    color: '#E2E8F0',
-    fontSize: 11,
-    letterSpacing: 0.8,
-  },
-  totalBandHint: {
-    marginTop: 4,
-    fontFamily: FONTS.body,
-    color: '#94A3B8',
-    fontSize: 11,
-  },
-  totalBandValue: {
-    fontFamily: FONTS.title,
-    color: '#FCD34D',
-    fontSize: 24,
-  },
-  footerWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(244,246,248,0.96)',
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  footerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
-  },
-  footerIconBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFF1F2',
-    borderWidth: 1,
-    borderColor: '#FECDD3',
-  },
-  footerPrimaryBtn: {
-    flex: 1,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: COLORS.secondary,
-  },
-  footerPrimaryBtnDisabled: {
-    opacity: 0.7,
-  },
-  footerPrimaryText: {
-    fontFamily: FONTS.subtitle,
-    color: '#FFFFFF',
-    fontSize: 14,
-  },
-  footerSecondaryBtn: {
-    flex: 1,
-    height: 52,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 8,
-    borderWidth: 1,
-  },
-  footerGhostBtn: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
-  },
-  footerSuccessBtn: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#86EFAC',
-  },
-  footerSecondaryText: {
-    fontFamily: FONTS.subtitle,
-    fontSize: 14,
-  },
-  footerGhostText: {
-    color: '#0F172A',
-  },
-  footerSuccessText: {
-    color: '#166534',
-  },
+  errorText: { marginTop: 12, fontFamily: FONTS.body, fontSize: 13, lineHeight: 19, color: COLORS.text, textAlign: 'center' },
+  notice: { borderRadius: 12, padding: 12, fontFamily: FONTS.body, fontSize: 13, lineHeight: 19, color: COLORS.brand, backgroundColor: COLORS.accentSoft },
+  content: { width: '100%', maxWidth: 760, alignSelf: 'center', padding: LAYOUT.pageInset, paddingBottom: LAYOUT.pageBottom, gap: 12 },
+  card: { backgroundColor: COLORS.card, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border, padding: 14, gap: 12 },
+  overview: { gap: 9 },
+  identity: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingBottom: 3 },
+  identityIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: COLORS.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  identityCopy: { flex: 1, minWidth: 0, gap: 3 },
+  clientName: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 19, lineHeight: 24 },
+  quoteTitle: { color: COLORS.textSecondary, fontFamily: FONTS.subtitle, fontSize: 13, lineHeight: 18 },
+  statusRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6,
+    paddingTop: 3, borderTopWidth: 1, borderTopColor: COLORS.border },
+  statusPill: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8 },
+  statusText: { flexShrink: 1, fontFamily: FONTS.title, fontSize: 11, lineHeight: 15 },
+  statusChangeButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
+    minHeight: LAYOUT.touchTarget, maxWidth: '100%', paddingHorizontal: 7, borderRadius: 9 },
+  statusChangeActive: { backgroundColor: COLORS.surfaceMuted },
+  statusEditor: { backgroundColor: COLORS.background, borderRadius: 12, padding: 10, gap: 10 },
+  statusOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  statusOption: { minHeight: LAYOUT.touchTarget, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  statusOptionSelected: { borderColor: COLORS.brand, backgroundColor: COLORS.accentSoft },
+  statusEditorActions: { flexDirection: 'row', gap: 6, alignItems: 'stretch' },
+  statusConfirmation: { color: '#166534', fontFamily: FONTS.subtitle, fontSize: 12, lineHeight: 17 },
+  date: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', gap: 5, marginTop: 3 },
+  detail: { flexShrink: 1, color: COLORS.textSecondary, fontFamily: FONTS.body, fontSize: 12, lineHeight: 17 },
+  amountPanel: { paddingHorizontal: 13, paddingVertical: 11, borderRadius: 12, backgroundColor: '#F5EDF7',
+    borderWidth: 1, borderColor: '#EEE2F0', gap: 9 },
+  totalBand: { gap: 2 },
+  totalLabel: { color: COLORS.brand, fontFamily: FONTS.subtitle, fontSize: 12, lineHeight: 17 },
+  totalValue: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 28, lineHeight: 35, fontVariant: ['tabular-nums'] },
+  unknownTotal: { fontSize: 16, lineHeight: 23 },
+  financialLines: { gap: 4, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: '#E4D6E7' },
+  summaryLine: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 10, rowGap: 3 },
+  summaryValue: { maxWidth: '100%', marginLeft: 'auto', color: COLORS.brand, fontFamily: FONTS.title, fontSize: 13, lineHeight: 18, fontVariant: ['tabular-nums'] },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 5 },
+  sectionTitle: { fontFamily: FONTS.title, color: COLORS.brand, fontSize: 16, lineHeight: 21 },
+  lineItems: { backgroundColor: COLORS.background, borderRadius: 12, overflow: 'hidden' },
+  lineItem: { paddingHorizontal: 11, paddingVertical: 9, gap: 4 },
+  divided: { borderTopWidth: 1, borderTopColor: COLORS.border },
+  lineItemTitle: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 13, lineHeight: 18 },
+  emptyCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: COLORS.background, padding: 11, borderRadius: 12, gap: 8 },
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  infoIconWrap: { width: 36, height: 36, borderRadius: 10, backgroundColor: COLORS.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  infoCopy: { flex: 1, minWidth: 0, gap: 2 },
+  infoLabel: { color: COLORS.textSecondary, fontFamily: FONTS.subtitle, fontSize: 11, lineHeight: 15 },
+  infoValue: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 13, lineHeight: 18 },
+  infoValueMuted: { color: COLORS.textSecondary, fontFamily: FONTS.body },
+  secondaryButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, backgroundColor: COLORS.card, paddingHorizontal: 10, paddingVertical: 8 },
+  secondaryText: { flexShrink: 1, color: COLORS.brand, fontFamily: FONTS.title, fontSize: 12, lineHeight: 17 },
+  mapFrame: { width: '100%', height: 220, borderRadius: 12, overflow: 'hidden', backgroundColor: COLORS.background },
+  revisionCard: { padding: 11, borderRadius: 12, backgroundColor: COLORS.background, gap: 5 },
+  revisionItem: { paddingTop: 8, borderTopWidth: 1, borderTopColor: COLORS.border, gap: 4 },
+  revisionNote: { color: COLORS.textSecondary, fontFamily: FONTS.body, fontSize: 12, lineHeight: 17, backgroundColor: COLORS.card, padding: 8, borderRadius: 8 },
+  historyCard: { backgroundColor: COLORS.card, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  historyButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', padding: 12, gap: 8 },
+  historyTitle: { flex: 1, minWidth: 0, color: COLORS.brand, fontFamily: FONTS.title, fontSize: 14, lineHeight: 19 },
+  historyBody: { borderTopWidth: 1, borderTopColor: COLORS.border, padding: 12, gap: 12 },
+  historyEvent: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  historyDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.primary, marginTop: 5 },
+  historyCopy: { flex: 1, minWidth: 0, gap: 3 },
+  footerWrap: { backgroundColor: COLORS.card, borderTopWidth: 1, borderTopColor: COLORS.border },
+  footerBar: { width: '100%', maxWidth: 760, alignSelf: 'center', flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: 12, paddingVertical: 8, gap: 7 },
+  footerIconBtn: { width: LAYOUT.touchTarget, minHeight: 48, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FCECEF', borderWidth: 1, borderColor: '#F1CED3' },
+  footerPrimaryBtn: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 7, paddingVertical: 7, borderRadius: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: COLORS.primary },
+  footerPrimaryText: { flexShrink: 1, textAlign: 'center', fontFamily: FONTS.title, color: COLORS.brand, fontSize: 12, lineHeight: 17 },
+  footerSecondaryBtn: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 7, paddingVertical: 7, borderRadius: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderWidth: 1 },
+  footerGhostBtn: { backgroundColor: COLORS.background, borderColor: COLORS.border },
+  footerSuccessBtn: { backgroundColor: '#EAF5EF', borderColor: '#D8EADF' },
+  footerSecondaryText: { flexShrink: 1, textAlign: 'center', fontFamily: FONTS.title, fontSize: 12, lineHeight: 17 },
+  footerGhostText: { color: COLORS.brand },
+  footerSuccessText: { color: '#075A47' },
+  footerDisabled: { opacity: .58 },
 });

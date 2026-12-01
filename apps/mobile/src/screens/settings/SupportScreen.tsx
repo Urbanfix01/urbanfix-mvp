@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useBrandScrollProps } from '../../navigation/BrandScreenScroll';
+import { OfixBottomControls } from '../../navigation/OfixBottomControls';
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../../lib/supabase';
 import { ScreenHeader, HeaderIconButton } from '../../components/molecules/ScreenHeader';
 import { COLORS, FONTS, FORM, LAYOUT } from '../../utils/theme';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 type SupportMessage = {
   id: string;
@@ -36,6 +39,7 @@ const SUPPORT_BUCKET = 'beta-support';
 const SUPPORT_MAX_IMAGES = 4;
 
 export default function SupportScreen() {
+  const brandScroll = useBrandScrollProps();
   const listRef = useRef<FlatList<SupportMessage>>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
@@ -230,7 +234,8 @@ export default function SupportScreen() {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Soporte" subtitle="Chat interno beta" showBack rightAction={headerAction} />
+      <ScreenHeader showBack rightAction={headerAction} />
+      <ScreenTitle title="Soporte" subtitle="Chat interno beta" inset />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.content}>
         {loading ? (
@@ -243,12 +248,13 @@ export default function SupportScreen() {
             data={messages}
             keyExtractor={(item) => item.id}
             renderItem={renderMessage}
-            contentContainerStyle={messages.length ? styles.listContent : styles.listContentEmpty}
+            {...brandScroll({ contentContainerStyle: messages.length ? styles.listContent : styles.listContentEmpty, belowControls: true })}
             ListEmptyComponent={emptyState}
             onContentSizeChange={() => scrollToBottom(false)}
           />
         )}
 
+        <OfixBottomControls safeArea="include">
         {!!pendingImages.length && (
           <View style={styles.pendingRow}>
             {pendingImages.map((img) => (
@@ -284,6 +290,7 @@ export default function SupportScreen() {
             {sending ? <ActivityIndicator color={COLORS.text} /> : <Ionicons name="send" size={18} color={COLORS.text} />}
           </TouchableOpacity>
         </View>
+        </OfixBottomControls>
       </KeyboardAvoidingView>
     </View>
   );

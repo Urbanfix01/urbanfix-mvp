@@ -1,8 +1,9 @@
 import type { MasterItem } from '../types/database';
+import { catalogRubros, displayedRubroKey, masterRubroKeys, normalizeRubroText as normalizeSearchValue } from './rubros';
 
 export type CalculatorUnit = 'm2' | 'm3';
 
-type MasterItemLike = Pick<MasterItem, 'name' | 'technical_notes' | 'category' | 'source_ref' | 'unit'>;
+type MasterItemLike = Pick<MasterItem, 'name' | 'technical_notes' | 'category' | 'source_ref' | 'unit' | 'rubro' | 'isMedianera'> & { searchAliases?: string };
 
 const EXPLICIT_M3_PATTERNS = [
   'm3',
@@ -77,15 +78,6 @@ const M2_EXCLUDED_HINTS = [
   'instalacion caneria',
   'caneria desague',
 ];
-
-const normalizeSearchValue = (value: string | null | undefined) =>
-  String(value || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 export const canonicalizeMasterItemUnit = (value: string | null | undefined) => {
   const normalized = normalizeSearchValue(String(value || '').replace(/\u00B2/g, '2').replace(/\u00B3/g, '3'));
@@ -162,19 +154,73 @@ export const buildMasterItemChoiceLabel = (
   return technicalNotes ? `${name} | ${technicalNotes}` : name;
 };
 
-export const buildMasterItemSearchIndex = (item: MasterItemLike) =>
-  normalizeSearchValue(
-    `${item.name || ''} ${item.technical_notes || ''} ${item.category || ''} ${item.source_ref || ''} ${
-      canonicalizeMasterItemUnit(item.unit) || item.unit || ''
-    }`
-  );
+export function formatMasterItemTechnicalNotes(value: string | null | undefined) {
+  return normalizeTechnicalNotesText(value)
+    .replace(/\b(?:revista\s+)?CIFRAS\s+367\s*[-\u2013]\s*Octubre\s+2026(?:,\s*p[a\u00e1]gina\s+PDF\s+\d+\s*\/\s*impresa\s+\d+)?\.?[ \t]*/gi, '')
+    .replace(/\bP[a\u00e1]gina\s+PDF\s+\d+\s*\/\s*impresa\s+\d+\.[ \t]*/gi, '')
+    .split(/\n|\s+\|\s+/)
+    .map(line => line.trim())
+    .filter(line => line && !/^(?:fuente(?: del precio)?\s*:|url de fuente\s*:|https?:\/\/)/i.test(line))
+    .join('\n');
+}
+const SEARCH_STOP_WORDS = new Set([
+  'a', 'de', 'del', 'el', 'en', 'la', 'las', 'los', 'para', 'por', 'y',
+  'precio', 'precios', 'valor', 'valores', 'costo', 'costos',
+]);
+const MATERIAL_SEARCH_WORDS = new Map([
+  ['canos', 'cano'], ['codos', 'codo'], ['tees', 'tee'], ['llaves', 'llave'],
+  ['valvulas', 'valvula'], ['cuplas', 'cupla'], ['uniones', 'union'], ['reducciones', 'reduccion'],
+]);
+const searchWords = (text: string) => text.split(' ').filter(word => word && !SEARCH_STOP_WORDS.has(word))
+  .map(word => {
+    if (/^instal(?:ar|acion(?:es)?)$/.test(word)) return 'instal';
+    if (/^repar(?:ar|acion(?:es)?)$/.test(word)) return 'repar';
+    if (/^coloc(?:ar|acion(?:es)?)$/.test(word)) return 'coloc';
+    return MATERIAL_SEARCH_WORDS.get(word) ?? word;
+  });
+const matchesWords = (text: string, words: string[]) =>
+  words.every(word => word === 'con' || word === 'sin'
+    ? ` ${text} `.includes(` ${word} `)
+    : text.startsWith(word) || text.includes(` ${word}`));
 
-export const formatMasterItemSourceLabel = (item: Pick<MasterItem, 'category' | 'source_ref'>) => {
-  const raw = String(item?.source_ref || item?.category || '')
-    .replace(/_/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+export function createMasterItemSearch<T extends MasterItemLike>(items: readonly T[]) {
+  const index = items.map(item => {
+    const name = normalizeSearchValue(item.name);
+    const rubros = masterRubroKeys(item);
+    const category = normalizeSearchValue([item.rubro, item.category].join(' '));
+    const text = normalizeSearchValue([
+      name, category, ...rubros, item.searchAliases, formatMasterItemTechnicalNotes(item.technical_notes),
+      canonicalizeMasterItemUnit(item.unit) || item.unit,
+    ].join(' '));
+    for (const rule of catalogRubros) {
+      if (rule.matches.test(name) || rule.matches.test(category)) rubros.add(rule.key);
+    }
+    for (const key of [...rubros]) rubros.add(displayedRubroKey(key));
+    return {
+      item, name, text, rubros,
+    };
+  });
 
-  if (!raw) return 'Base UrbanFix';
-  return raw.replace(/\b\w/g, (letter) => letter.toUpperCase());
-};
+  return (query: string): T[] => {
+    const normalized = normalizeSearchValue(query);
+    if (!normalized) return [...items];
+    const words = searchWords(normalized);
+    const related = catalogRubros.flatMap(rule => {
+      const rest = normalized.replace(rule.query, ' ');
+      return rest !== normalized ? [{ key: rule.key, words: searchWords(rest) }] : [];
+    });
+
+    return index.flatMap(entry => {
+      if (entry.name === normalized) return [{ item: entry.item, rank: 0 }];
+      if (entry.name.includes(normalized)) return [{ item: entry.item, rank: 1 }];
+      if (words.length && matchesWords(entry.name, words)) return [{ item: entry.item, rank: 2 }];
+      if (entry.text.includes(normalized) || (words.length && matchesWords(entry.text, words))) {
+        return [{ item: entry.item, rank: 3 }];
+      }
+      if (related.some(match => entry.rubros.has(match.key) && matchesWords(entry.text, match.words))) {
+        return [{ item: entry.item, rank: 4 }];
+      }
+      return [];
+    }).sort((left, right) => left.rank - right.rank).map(result => result.item);
+  };
+}

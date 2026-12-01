@@ -1,4 +1,5 @@
 import React from 'react';
+import { useBrandScrollProps } from '../../navigation/BrandScreenScroll';
 import { View, Text, StyleSheet, SectionList, ActivityIndicator, StatusBar, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -6,10 +7,14 @@ import { COLORS, FONTS } from '../../utils/theme';
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
 import { EmptyState } from '../../components/molecules/EmptyState';
 import { HistoryItem, useHistory } from '../../hooks/useHistory';
+import { operationMoney } from '../../services/professionalOperations';
+import SavedReadNotice from '../../offline/SavedReadNotice';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 export default function HistoryScreen() {
+  const brandScroll = useBrandScrollProps();
   const navigation = useNavigation<any>();
-  const { data: sections, isLoading } = useHistory();
+  const { data: sections, isLoading, error, refetch, isFetching, saved, savedAt, shown, total, hasMore, more } = useHistory();
 
   const renderItem = ({ item }: { item: HistoryItem }) => (
     <TouchableOpacity
@@ -27,7 +32,7 @@ export default function HistoryScreen() {
 
       <View style={styles.cardContent}>
         <Text style={styles.clientName}>{item.client_name || 'Cliente Particular'}</Text>
-        <Text style={styles.jobDate}>{new Date(item.history_date).toLocaleDateString()}</Text>
+        <Text style={styles.jobDate}>{item.history_date ? new Date(item.history_date).toLocaleDateString('es-AR') : 'Fecha de cierre no informada'}</Text>
       </View>
 
       <View style={styles.cardMeta}>
@@ -39,36 +44,44 @@ export default function HistoryScreen() {
         >
           {item.history_type === 'archived' ? 'ARCHIVADO' : 'FINALIZADO'}
         </Text>
-        <Text style={styles.amount}>${item.total_amount?.toLocaleString('es-AR')}</Text>
+        <Text style={styles.amount}>{operationMoney(item.total_amount)}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
     </TouchableOpacity>
   );
 
-  const renderSectionHeader = ({ section: { title, totalAmount } }: { section: { title: string; totalAmount: number } }) => (
+  const renderSectionHeader = ({ section: { title, totalAmount } }: { section: { title: string; totalAmount: number | null } }) => (
     <View style={styles.sectionHeader}>
       <Text style={styles.sectionTitle}>{title}</Text>
-      <Text style={styles.sectionTotal}>Total: ${totalAmount.toLocaleString('es-AR')}</Text>
+      <Text style={styles.sectionTotal}>Presupuestado: {operationMoney(totalAmount)}</Text>
     </View>
   );
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.secondary} />
-      <ScreenHeader title="Historial" subtitle="Tus trabajos finalizados y archivados" showBack />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" />
+      <ScreenHeader showBack />
+      {isLoading || error ? <ScreenTitle title="Historial" subtitle="Tus trabajos finalizados y archivados" inset /> : null}
 
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.primary} />
         </View>
-      ) : (
+      ) : error ? <View style={styles.center}><Text style={styles.jobDate}>No pudimos consultar el historial. No se confirmó que esté vacío.</Text><TouchableOpacity accessibilityRole="button" onPress={() => void refetch()} style={{minHeight:48,justifyContent:'center'}}><Text>Reintentar historial</Text></TouchableOpacity></View> : (
         <SectionList
           sections={sections || []}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           renderSectionHeader={renderSectionHeader}
-          contentContainerStyle={styles.listContent}
+          {...brandScroll({ contentContainerStyle: styles.listContent })}
+          ListHeaderComponent={<>
+            <ScreenTitle title="Historial" subtitle="Tus trabajos finalizados y archivados" />
+            {saved ? <SavedReadNotice savedAt={savedAt} /> : null}
+          </>}
           stickySectionHeadersEnabled={false}
+          refreshing={isFetching}
+          onRefresh={() => void refetch()}
+          ListFooterComponent={<View><Text style={styles.jobDate}>{shown} de {total} registros</Text>{hasMore && <TouchableOpacity accessibilityRole="button" onPress={more} style={{minHeight:48,justifyContent:'center'}}><Text>Cargar más historial</Text></TouchableOpacity>}</View>}
           ListEmptyComponent={
             <EmptyState
               icon="time-outline"

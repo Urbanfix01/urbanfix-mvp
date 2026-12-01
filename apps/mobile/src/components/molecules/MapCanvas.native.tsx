@@ -6,9 +6,11 @@ import Constants from 'expo-constants';
 import { MapCanvasProps, MapPoint, MapRegion } from '../../types/maps';
 import { DEFAULT_MAP_REGION, mapCoordinate } from '../../utils/mapGeometry';
 import { COLORS } from '../../utils/theme';
+import { isExpoGoRuntime } from '../../utils/runtime';
 
 const isValidCoordinate = (point: MapPoint) =>
   Boolean(mapCoordinate(point.lat, point.lng));
+const fitPadding = { top: 65, right: 65, bottom: 30, left: 30 };
 
 const normalizeRegion = (region: MapRegion): MapRegion => {
   const center = mapCoordinate(region.latitude, region.longitude);
@@ -20,7 +22,7 @@ const normalizeRegion = (region: MapRegion): MapRegion => {
   };
 };
 
-const MapCanvas = ({ points, region, onSelect, formatMoney, height, valuePrefix = '$', selectedId, focusKey }: MapCanvasProps) => {
+const MapCanvas = ({ points, region, onSelect, formatMoney, height, valuePrefix = '$', selectedId, focusKey, markerPopup = true, labels }: MapCanvasProps) => {
   const mapHeight = height ?? 220;
   const mapRef = useRef<MapView>(null);
   const [isMapReady, setIsMapReady] = useState(false);
@@ -36,7 +38,7 @@ const MapCanvas = ({ points, region, onSelect, formatMoney, height, valuePrefix 
       (Constants as any)?.manifest2?.extra?.expoClient?.android?.config?.googleMaps?.apiKey ||
       ''
   ).trim();
-  const canRenderNativeMap = Platform.OS !== 'android' || hasAndroidMapsKeyFlag || Boolean(androidGoogleMapsKey);
+  const canRenderNativeMap = Platform.OS !== 'android' || isExpoGoRuntime() || hasAndroidMapsKeyFlag || Boolean(androidGoogleMapsKey);
 
   useEffect(() => {
     if (!canRenderNativeMap) return;
@@ -52,7 +54,7 @@ const MapCanvas = ({ points, region, onSelect, formatMoney, height, valuePrefix 
     }
     const coords = safePoints.map((point) => ({ latitude: point.lat, longitude: point.lng }));
     mapRef.current?.fitToCoordinates(coords, {
-      edgePadding: { top: 18, right: 18, bottom: 18, left: 18 },
+      edgePadding: fitPadding,
       animated: false,
     });
   }, [
@@ -120,8 +122,9 @@ const MapCanvas = ({ points, region, onSelect, formatMoney, height, valuePrefix 
             coordinate={{ latitude: point.lat, longitude: point.lng }}
             anchor={{ x: 0.5, y: 1 }}
             tracksViewChanges={tracksMarkers}
-            title={point.title}
-            description={`${point.amountLabel || `${valuePrefix}${formatMoney(point.amount)}`} - ${point.status.label}`}
+            accessibilityLabel={`Ver en mapa: ${point.title}`}
+            title={markerPopup ? point.title : undefined}
+            description={markerPopup ? `${point.amountLabel || `${valuePrefix}${formatMoney(point.amount)}`} - ${point.status.label}` : undefined}
             onPress={() => handleSelect(point)}
           >
             <View style={styles.pinWrap}>
@@ -133,8 +136,8 @@ const MapCanvas = ({ points, region, onSelect, formatMoney, height, valuePrefix 
           </Marker>
         ))}
       </MapView>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Encuadrar solicitudes" style={styles.fit} onPress={() => {
-        if (safePoints.length > 1) mapRef.current?.fitToCoordinates(safePoints.map((point) => ({ latitude: point.lat, longitude: point.lng })), { edgePadding: { top: 30, right: 30, bottom: 30, left: 30 }, animated: true });
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={labels?.fit ?? 'Encuadrar solicitudes'} style={styles.fit} onPress={() => {
+        if (safePoints.length > 1) mapRef.current?.fitToCoordinates(safePoints.map((point) => ({ latitude: point.lat, longitude: point.lng })), { edgePadding: fitPadding, animated: true });
         else mapRef.current?.animateToRegion(safeRegion, 250);
       }}><Ionicons name="scan-outline" size={22} color={COLORS.brand} /></TouchableOpacity>
     </View>

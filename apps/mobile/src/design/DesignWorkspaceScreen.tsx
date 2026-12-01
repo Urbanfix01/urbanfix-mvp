@@ -1,24 +1,42 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePreventRemove } from '@react-navigation/native';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '../lib/supabase';
 import { useProjectOwner } from '../projects/ProjectSession';
 import { projectRepository } from '../projects/projectServices';
-import { metadata, ProjectRecord, ProjectScope } from '../projects/projectWorkspace';
+import { confirmedQuoteLocation, metadata, projectWorkLocation, ProjectRecord, ProjectScope } from '../projects/projectWorkspace';
 import { Action, IconButton, Notice, ProjectHeader, TEAL, ui } from '../projects/ProjectUI';
+import { ofixClearance } from '../navigation/ofixDockPosition';
+import { PROJECT_CALCULATORS } from '../projects/projectCalculators';
+import type { ProjectQuoteContext } from '../projects/projectQuote';
 import DesignSurface, { DesignSurfaceRef } from './DesignSurface';
 import html from './designBundle';
-import { designRequest, loadDesignPrices, loadMaterialRenders } from './designServices';
+import { designRequest, loadCatalogPricePage, loadDesignPrices, loadMaterialRenders } from './designServices';
+import { prepareConstructionQuote } from './constructionQuote';
 import { ScreenHeader } from '../components/molecules/ScreenHeader';
+import { ScreenTitle } from '../components/molecules/ScreenTitle';
+
+const constructionMethods = new Set(['catalog', 'references', 'construction-prices', 'construction-catalog', 'construction-quote', 'collector-quote']);
+// The embedded workspace scrolls within its own document. Keep the last controls reachable there, too.
+const designHtml = html.replace('</head>', `<style>.surface::after{content:"";display:block;block-size:${ofixClearance}px;flex-shrink:0}</style></head>`);
 
 export default function DesignWorkspaceScreen({ navigation, route }: any) {
   const owner = useProjectOwner(), materialMode = route.params?.mode === 'materials', workMode = route.params?.mode === 'work';
-  const readOnly = materialMode || workMode;
-  const scope: ProjectScope = { owner, countryCode: route.params?.row?.countryCode || 'AR' };
+  const mode: unknown = route.params?.mode;
+  const calculator = mode === 'collector' || mode === 'walls' ? mode : null;
+  const library = mode === 'construction';
+  const readOnly = materialMode || workMode || library || calculator !== null;
+  const quoteProject: ProjectQuoteContext | undefined = calculator === 'collector' && route.params?.projectQuote?.owner === owner
+    ? route.params.projectQuote : undefined;
+  const scope: ProjectScope = { owner, countryCode: quoteProject?.countryCode ?? route.params?.row?.countryCode ?? 'AR' };
   const [record, setRecord] = useState<ProjectRecord | null>(null), [loading, setLoading] = useState(!readOnly), [error, setError] = useState(''), [syncStatus, setSyncStatus] = useState('');
   const current = useRef<ProjectRecord | null>(null), surface = useRef<DesignSurfaceRef>(null), alive = useRef(true), dirty = useRef(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const exitPrompt = useRef(false);
   const nonce = useRef(Crypto.randomUUID()), seen = useRef(new Set<string>()), inFlight = useRef(0), saveQueue = useRef(Promise.resolve());
+  const newQuoteId = useRef<string | undefined>(undefined);
   const syncGeneration = useRef(0);
   useEffect(() => {
     alive.current = true;
@@ -29,13 +47,19 @@ export default function DesignWorkspaceScreen({ navigation, route }: any) {
     }).catch((e) => { if (alive.current) setError(e.message); }).finally(() => { if (alive.current) setLoading(false); });
     return () => { alive.current = false; };
   }, [owner]);
-  useEffect(() => navigation.addListener('beforeRemove', (event: any) => {
-    if (!dirty.current) return;
-    event.preventDefault();
-    const discard = () => { dirty.current = false; navigation.dispatch(event.data.action); };
-    if (Platform.OS === 'web') { if (window.confirm('Hay cambios sin confirmar en el historial. ¿Salir sin guardar esos cambios?')) discard(); }
-    else Alert.alert('Cambios pendientes', 'Esperá el guardado o volvé al editor para guardar la versión.', [{ text: 'Seguir editando', style: 'cancel' }, { text: 'Salir sin esos cambios', style: 'destructive', onPress: discard }]);
-  }), [navigation]);
+  usePreventRemove(hasUnsavedChanges, ({ data }) => {
+    if (exitPrompt.current) return;
+    exitPrompt.current = true;
+    const cancel = () => { exitPrompt.current = false; };
+    const discard = () => { cancel(); dirty.current = false; setHasUnsavedChanges(false); navigation.dispatch(data.action); };
+    if (Platform.OS === 'web') {
+      if (window.confirm('Hay cambios sin confirmar en el historial. ¿Salir sin guardar esos cambios?')) discard();
+      else cancel();
+    } else Alert.alert('Cambios pendientes', 'Esperá el guardado o volvé al editor para guardar la versión.', [
+      { text: 'Seguir editando', style: 'cancel', onPress: cancel },
+      { text: 'Salir sin esos cambios', style: 'destructive', onPress: discard },
+    ], { onDismiss: cancel });
+  });
   const sync = () => {
     const generation = ++syncGeneration.current;
     setSyncStatus('Sincronizando historial...');
@@ -52,21 +76,57 @@ export default function DesignWorkspaceScreen({ navigation, route }: any) {
     let message: any; try { message = JSON.parse(raw); } catch { return; }
     if (message?.version !== 1) return;
     if (message.type === 'ready') {
+      if (calculator) {
+        surface.current?.send({ version: 1, type: 'init', nonce: nonce.current, mode: calculator, countryCode: scope.countryCode });
+        return;
+      }
       surface.current?.send({ version: 1, type: 'init', nonce: nonce.current, owner, countryCode: scope.countryCode,
-        mode: workMode ? 'work' : materialMode ? 'materials' : 'project', createdAt: current.current?.capturedAt,
+        mode: library ? 'construction' : workMode ? 'work' : materialMode ? 'materials' : 'project', createdAt: current.current?.capturedAt,
         workId: String(route.params?.workId || '').slice(0, 80), workName: String(route.params?.workName || '').slice(0, 160),
         query: String(route.params?.query || '').slice(0, 160), materialId: String(route.params?.materialId || '').slice(0, 160), document: current.current?.document || null }); return;
     }
-    if (message.nonce !== nonce.current) return;
-    if (message.type === 'dirty') { dirty.current = message.value === true; return; }
+    const collectorHandoff = message.method === 'collector-quote' && (library || calculator === 'collector');
+    if (message.nonce !== nonce.current || calculator && !collectorHandoff || library && !constructionMethods.has(message.method)) return;
+    if (message.type === 'dirty') { dirty.current = message.value === true; setHasUnsavedChanges(dirty.current); return; }
     if (typeof message.id !== 'string' || !/^\d{1,8}$/.test(message.id) || seen.current.has(message.id) || inFlight.current > 8) return;
     seen.current.add(message.id); inFlight.current++;
     const reply = (body: unknown) => { if (alive.current) surface.current?.send({ version: 1, nonce: nonce.current, id: message.id, ...body as object }); };
     try {
       if ((await supabase.auth.getSession()).data.session?.user.id !== owner) throw new Error('La sesión cambió.');
       let result: unknown;
-      if (message.method === 'catalog') result = await loadDesignPrices(scope, message.params?.type);
-      else if (message.method === 'references') result = scope.countryCode === 'AR' ? await designRequest(scope, 'pricing-review', { action: 'quotation_references', country_code: scope.countryCode }) : { references: [] };
+      const requestScope: ProjectScope = { ...scope, countryCode: library && message.params?.countryCode === 'UY' ? 'UY' : scope.countryCode };
+      if (message.method === 'catalog') result = await loadDesignPrices(requestScope, message.params?.type);
+      else if (message.method === 'references') result = requestScope.countryCode === 'AR' ? await designRequest(requestScope, 'pricing-review', { action: 'quotation_references', country_code: requestScope.countryCode }) : { references: [] };
+      else if (library && message.method === 'construction-prices') {
+        const { type, country_code, rubro, query, page = 1, page_size = 100 } = message.params || {};
+        if (type !== 'labor' || !['AR', 'UY'].includes(country_code) || !Number.isInteger(page) || page < 1 || page > 100
+          || !Number.isInteger(page_size) || page_size < 1 || page_size > 100
+          || rubro !== undefined && (typeof rubro !== 'string' || rubro.length > 80)
+          || query !== undefined && (typeof query !== 'string' || query.length > 160)) throw new Error('Consulta de mano de obra no válida.');
+        result = await loadCatalogPricePage({ owner, countryCode: country_code }, {
+          type, country_code, rubro, query, page, page_size,
+        });
+      } else if (library && message.method === 'construction-catalog') {
+        const { rubro, query, countryCode } = message.params || {};
+        if (!['AR', 'UY'].includes(countryCode) || typeof rubro !== 'string' || rubro.length > 80
+          || query !== undefined && (typeof query !== 'string' || query.length > 160)) throw new Error('Consulta de catálogo no válida.');
+        if (alive.current) navigation.push('Catalogo', { initialTab: 'labor', initialRubro: rubro, initialSearch: query, countryCode });
+        result = true;
+      } else if (library && message.method === 'construction-quote') {
+        const constructionQuote = prepareConstructionQuote(owner, message.params);
+        if (alive.current) navigation.push('JobConfig', { constructionQuote });
+        result = true;
+      } else if (collectorHandoff) {
+        const constructionQuote = prepareConstructionQuote(owner, { ...message.params, countryCode: scope.countryCode });
+        // Reopen edits to the same takeoff while keeping manual and project drafts intact.
+        const identity = JSON.stringify([quoteProject?.tool, quoteProject?.projectKey, constructionQuote]);
+        const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, identity);
+        if (alive.current) navigation.push('JobConfig', {
+          projectQuote: quoteProject,
+          constructionQuote: { ...constructionQuote, draftScope: `collector:${digest}` },
+        });
+        result = true;
+      }
       else if (message.method === 'renders') result = await loadMaterialRenders(scope, message.params?.materialId);
       else if (message.method === 'save') {
         if (readOnly || !current.current) throw new Error('No hay un proyecto abierto.');
@@ -80,13 +140,21 @@ export default function DesignWorkspaceScreen({ navigation, route }: any) {
         const payload = message.params?.payload, info = current.current.document.draft.projectInfo;
         if (!payload?.items?.length || payload.items.length > 80 || !info?.clientName?.trim()) throw new Error('El presupuesto requiere cliente y entre 1 y 80 renglones.');
         if (payload.items.some((row: any) => typeof row.unit_price !== 'number' || !Number.isFinite(row.unit_price) || row.unit_price <= 0 || typeof row.quantity !== 'number' || !Number.isFinite(row.quantity) || row.quantity <= 0)) throw new Error('Hay importes o cantidades pendientes. No se guardan como cero.');
+        const workLocation = projectWorkLocation(info);
+        const quoteId = message.params?.quoteId;
+        if (!quoteId) newQuoteId.current ??= Crypto.randomUUID();
         const response = await designRequest(scope, 'quote-workflow', { action: 'save_quote', data: {
           ...payload.form, client_name: info.clientName, client_address: info.location,
+          ...workLocation,
           ...(info.clientReference?.owner === owner ? { client_contact_id: info.clientReference.contactId } : {}),
           items: payload.items, attachments: [], attachment_updates: [],
-          ...(message.params?.quoteId ? { quote_id: message.params.quoteId } : {}),
+          ...(quoteId ? { quote_id: quoteId } : { project_origin: {
+            quote_id: newQuoteId.current, country_code: scope.countryCode, tool: current.current.tool, project_key: current.current.projectKey,
+          } }),
         } });
         if (!response.quote?.id) throw new Error('El servidor no confirmó el presupuesto. Revisá tu historial antes de reintentar.');
+        if (!quoteId) newQuoteId.current = undefined;
+        if (alive.current && !confirmedQuoteLocation(response.quote, workLocation)) setError('Presupuesto guardado. La ubicación de la obra sigue sin confirmar en el servidor; revisala desde el presupuesto.');
         result = { id: response.quote.id, number: response.quote.quote_number || response.quote.id };
       } else throw new Error('Operación no disponible.');
       reply({ result });
@@ -95,8 +163,10 @@ export default function DesignWorkspaceScreen({ navigation, route }: any) {
   };
   const back = () => { if (!readOnly && current.current && !dirty.current) navigation.popTo('ProjectDetail', { row: metadata(current.current) }); else navigation.goBack(); };
   return <SafeAreaView edges={['bottom']} style={ui.root}>
-    {readOnly ? <ScreenHeader title="RENDER 3D" subtitle={workMode ? 'Mano de obra' : 'Catálogo maestro'} showBack /> : <ProjectHeader title={record?.name || 'Diseño del proyecto'} subtitle={syncStatus || 'Espacio de trabajo integrado'} back={back} action={<IconButton inverse name="sync-outline" label="Sincronizar historial" onPress={sync} />} />}
+    {readOnly ? <ScreenHeader showBack /> : <ProjectHeader back={back} action={<IconButton header name="sync-outline" label="Sincronizar historial" onPress={sync} />} />}
+    <ScreenTitle inset title={library ? 'Detalles constructivos' : calculator ? PROJECT_CALCULATORS[calculator].title : readOnly ? 'RENDER 3D' : record?.name || 'Diseño del proyecto'}
+      subtitle={library ? undefined : calculator ? route.params?.projectName || 'Cálculo rápido' : readOnly ? (workMode ? 'Mano de obra' : 'Catálogo maestro') : syncStatus || 'Espacio de trabajo integrado'} />
     <Notice text={error} />
-    {loading ? <ActivityIndicator color={TEAL} style={{ margin: 30 }} /> : readOnly || record ? <View style={{ flex: 1, minHeight: 0 }}><DesignSurface ref={surface} html={html} onMessage={(value) => void receive(value)} onError={setError} /></View> : <View style={ui.content}><Text style={ui.muted}>La versión original sigue en el historial.</Text><Action title="Volver al proyecto" onPress={() => navigation.goBack()} /></View>}
+    {loading ? <ActivityIndicator color={TEAL} style={{ margin: 30 }} /> : readOnly || record ? <View style={{ flex: 1, minHeight: 0 }}><DesignSurface ref={surface} html={designHtml} onMessage={(value) => void receive(value)} onError={setError} /></View> : <View style={ui.content}><Text style={ui.muted}>La versión original sigue en el historial.</Text><Action title="Volver al proyecto" onPress={() => navigation.goBack()} /></View>}
   </SafeAreaView>;
 }

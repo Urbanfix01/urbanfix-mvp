@@ -1,3 +1,5 @@
+import { COMPLETE_HOME, readProjectWorkType, type ProjectWorkType } from './projectWorkType';
+
 export type Country = 'AR' | 'UY';
 export type ProjectScope = { owner: string; countryCode: Country };
 export const PROJECT_TOOLS = { plano: 'Plano libre', casa: 'Casa modelo', ambientes: 'Ambientes', estructuras: 'Estructuras', redes: 'Red de agua', colector: 'Colector' } as const;
@@ -6,34 +8,49 @@ export type ProjectMeta = ProjectScope & { id: string; projectKey: string; tool:
 export type ProjectRecord = ProjectMeta & { document: { version: 1; draft: Record<string, any>; auxiliary: Record<string, string>; protectedRaw?: string } };
 export type SitePoint = { lat: number; lng: number; source: 'gps' | 'manual' | 'georef' | 'map'; accuracy: number | null };
 export type ClientReference = { contactId: string; owner: string };
-export type NewProjectForm = { name: string; clientName: string; location: string; width: string; depth: string; height: string; siteLocation: SitePoint | null; clientReference: ClientReference | null };
-export const EMPTY_PROJECT_FORM: NewProjectForm = { name: '', clientName: '', location: '', width: '', depth: '', height: '2.6', siteLocation: null, clientReference: null };
+export type NewProjectForm = { name: string; clientName: string; location: string; width: string; depth: string; height: string; siteLocation: SitePoint | null; clientReference: ClientReference | null; workType?: ProjectWorkType };
+export const EMPTY_PROJECT_FORM: NewProjectForm = { name: '', clientName: '', location: '', width: '', depth: '', height: '2.6', siteLocation: null, clientReference: null, workType: COMPLETE_HOME };
 export const PROJECT_STEPS = [
-  { title: 'Proyecto', fields: ['name', 'clientName'] }, { title: 'Ubicación', fields: ['location'] },
-  { title: 'Terreno', fields: ['width', 'depth', 'height'] }, { title: 'Revisión', fields: [] },
+  { id: 'project', title: 'Proyecto', fields: ['workType', 'name', 'clientName'] },
+  { id: 'site', title: 'Ubicación', fields: ['location'] },
+  { id: 'lot', title: 'Terreno', fields: ['width', 'depth', 'height'] },
+  { id: 'review', title: 'Revisión', fields: [] },
 ] as const;
 export type FormError = { field: keyof NewProjectForm; message: string };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+export const projectDimension = (raw: unknown) => typeof raw === 'string' && /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw.trim()) ? Number(raw.trim().replace(',', '.')) : NaN;
 export function validateScope(scope: ProjectScope) {
   if (!uuid.test(scope.owner) || !['AR', 'UY'].includes(scope.countryCode)) throw new Error('La cuenta o el país del proyecto no están disponibles.');
 }
 export function normalizePoint(point: SitePoint | null): SitePoint | null {
   if (point == null) return null;
   if (typeof point.lat !== 'number' || typeof point.lng !== 'number' || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)
-    || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180 || !['gps', 'manual', 'georef', 'map'].includes(point.source)
+    || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180 || point.lat === 0 && point.lng === 0 || !['gps', 'manual', 'georef', 'map'].includes(point.source)
     || point.accuracy !== null && (typeof point.accuracy !== 'number' || !Number.isFinite(point.accuracy) || point.accuracy < 0)) throw new Error('Coordenadas inválidas.');
   return { lat: Math.round(point.lat * 1e6) / 1e6, lng: Math.round(point.lng * 1e6) / 1e6, source: point.source, accuracy: point.accuracy };
+}
+export function projectWorkLocation(info: Record<string, any>) {
+  const point = normalizePoint(info.siteLocation || null);
+  return { location_address: typeof info.location === 'string' ? info.location.trim() : '', location_lat: point?.lat ?? null, location_lng: point?.lng ?? null };
+}
+export function confirmedQuoteLocation(quote: Record<string, any>, location: ReturnType<typeof projectWorkLocation>) {
+  return (quote.location_address || '') === location.location_address &&
+    (location.location_lat === null ? quote.location_lat == null && quote.location_lng == null :
+      typeof quote.location_lat === 'number' && typeof quote.location_lng === 'number' && Math.abs(quote.location_lat - location.location_lat) < .000001 && Math.abs(quote.location_lng - location.location_lng!) < .000001);
 }
 export function validateProjectForm(form: NewProjectForm, scope: ProjectScope): FormError[] {
   validateScope(scope);
   const errors: FormError[] = [];
+  const workType = readProjectWorkType(form.workType);
+  if (form.workType != null && !workType) errors.push({ field: 'workType', message: 'Elegí un tipo o rubro válido.' });
   for (const [field, label, max, required] of [['name', 'Nombre del proyecto', 100, true], ['clientName', 'Cliente', 100, false], ['location', 'Ubicación', 200, false]] as const) {
     if (typeof form[field] !== 'string' || form[field].length > max || required && !form[field].trim()) errors.push({ field, message: `${label}: ${required ? 'completá el campo, con' : 'ingresá'} hasta ${max} caracteres.` });
   }
   if (form.clientReference && (!uuid.test(form.clientReference.contactId) || form.clientReference.owner !== scope.owner)) errors.push({ field: 'clientName', message: 'El cliente seleccionado no corresponde a esta cuenta.' });
   try { normalizePoint(form.siteLocation); } catch { errors.push({ field: 'location', message: 'Revisá las coordenadas de la obra.' }); }
+  if (workType?.kind === 'trade') return errors;
   for (const [field, label, min, max] of [['width', 'Frente del terreno', 1, 100], ['depth', 'Fondo del terreno', 1, 100], ['height', 'Altura de dibujo', .5, 6]] as const) {
-    const value = Number(form[field]);
+    const value = projectDimension(form[field]);
     if (!form[field]?.trim() || !Number.isFinite(value) || value < min || value > max) errors.push({ field, message: `${label}: entre ${min} y ${max} m.` });
   }
   return errors;
@@ -46,10 +63,14 @@ export function createProjectDraft(form: NewProjectForm, scope: ProjectScope, id
   if (errors.length) throw new Error(errors[0].message);
   if (!uuid.test(id) || !Number.isFinite(Date.parse(createdAt))) throw new Error('Identidad de proyecto inválida.');
   const siteLocation = normalizePoint(form.siteLocation);
+  const workType = readProjectWorkType(form.workType);
+  const terrain = workType?.kind === 'trade' ? {} : {
+    height: projectDimension(form.height), lotWidth: projectDimension(form.width), lotDepth: projectDimension(form.depth),
+  };
   return { version: 1, kind: 'house-drawing', unit: 'm', id, name: form.name.trim(), walls: [], roomLabels: [], elements: [], furniture: [], furnitureLayouts: [], prices: {},
-    settings: { height: Number(form.height), thickness: .18, construction: null, snap: true, step: .1, lotWidth: Number(form.width), lotDepth: Number(form.depth), furnitureClearance: .6 },
+    settings: { thickness: .18, construction: null, snap: true, step: .1, furnitureClearance: .6, ...terrain },
     projectInfo: { version: 1, kind: 'design-project', countryCode: scope.countryCode, clientName: form.clientName.trim(), location: form.location.trim(), createdAt,
-      ...(form.clientReference ? { clientReference: { ...form.clientReference } } : {}), ...(siteLocation ? { siteLocation } : {}) } };
+      ...(workType ? { workType } : {}), ...(form.clientReference ? { clientReference: { ...form.clientReference } } : {}), ...(siteLocation ? { siteLocation } : {}) } };
 }
 export function metadata(record: ProjectRecord): ProjectMeta { const { document: _document, ...row } = record; return row; }
 export function validateMeta(row: ProjectMeta, scope: ProjectScope): ProjectMeta {
@@ -63,6 +84,33 @@ export function validateRecord(record: ProjectRecord, scope: ProjectScope): Proj
   validateMeta(record, scope);
   const doc = record.document;
   if (doc?.version !== 1 || !doc.draft || typeof doc.draft !== 'object' || Array.isArray(doc.draft) || JSON.stringify(doc).length > 4_000_000) throw new Error('Documento de proyecto incompatible. Se conserva sin modificar.');
+  if (doc.draft.projectInfo?.workType != null && !readProjectWorkType(doc.draft.projectInfo.workType)) throw new Error('Tipo de proyecto inválido. Se conserva sin modificar.');
+  const countries = [doc.draft.projectInfo?.countryCode, doc.draft.countryCode];
+  if (countries.some(country => country && country !== scope.countryCode) || doc.draft.projectInfo?.clientReference?.owner && doc.draft.projectInfo.clientReference.owner !== scope.owner) throw Error('Los datos del documento corresponden a otra cuenta o país. Se conservan sin modificar.');
+  return record;
+}
+export const PROJECT_COPY_MAX_BYTES = 6_000_000;
+export async function encodeProjectCopy(record: ProjectRecord, digest: (value: string) => Promise<string>) {
+  validateRecord(record, record);
+  return JSON.stringify({ ...record, format: 'urbanfix-project-history', exportVersion: 1,
+    documentDigest: await digest(JSON.stringify(record.document)) }, null, 2);
+}
+export async function decodeProjectCopy(scope: { owner: string; countryCode?: Country }, raw: string, digest: (value: string) => Promise<string>) {
+  if (typeof raw !== 'string' || raw.length > 4_500_000) throw Error('La copia es demasiado grande o no es compatible.');
+  let value: any; try { value = JSON.parse(raw); } catch { throw Error('El archivo no contiene una copia JSON válida.'); }
+  if (value?.format !== 'urbanfix-project-history' || value.exportVersion !== 1 || !/^[a-f0-9]{64}$/.test(value.documentDigest)) throw Error('Esta copia no incluye la verificación del formato actual. Conservá el archivo original.');
+  const record: ProjectRecord = { id: value.id, owner: value.owner, countryCode: value.countryCode, tool: value.tool,
+    projectKey: value.projectKey, name: value.name, capturedAt: value.capturedAt, label: value.label, digest: value.digest,
+    synced: false, document: value.document };
+  validateRecord(record, { owner: scope.owner, countryCode: scope.countryCode ?? record.countryCode });
+  const draftId = record.document.draft.id;
+  if (draftId && draftId !== record.projectKey) throw Error('La copia contiene un identificador de proyecto diferente del documento.');
+  if (record.tool === 'plano' && record.document.draft.kind !== 'house-drawing') throw Error('La copia no corresponde al editor del proyecto.');
+  const auxiliary = record.document.auxiliary || {}, suffix = draftId ? `:${draftId}` : '';
+  if (Array.isArray(auxiliary) || typeof auxiliary !== 'object' || Object.entries(auxiliary).some(([key, value]) =>
+    !(key === ':material-selections' || key === ':labor-selections' || key.startsWith(':labor-references:') || suffix && (key === `${suffix}:material-selections` || key === `${suffix}:labor-selections` || key.startsWith(`${suffix}:labor-references:`)))
+    || typeof value !== 'string' || value.length > 500_000)) throw Error('La copia contiene selecciones ajenas o incompatibles.');
+  if (await digest(JSON.stringify(record.document)) !== value.documentDigest) throw Error('El archivo cambió o está incompleto. No se importó.');
   return record;
 }
 export function mergeProjects(local: ProjectMeta[], remote: ProjectMeta[]): ProjectMeta[] {
@@ -132,8 +180,31 @@ export function createProjectRepository(ports: ProjectPorts) {
     validateScope(scope);
     if (await ports.cloud.currentOwner() !== scope.owner) throw new Error('La sesión cambió. La copia local sigue disponible para su cuenta.');
   };
+  const appendCopy = async (scope: ProjectScope, original: ProjectRecord, label: string) => {
+    const document = JSON.parse(JSON.stringify(original.document)) as ProjectRecord['document'];
+    const record: ProjectRecord = { ...metadata(original), id: ports.randomUUID(), document,
+      digest: await ports.digest(JSON.stringify(document)), capturedAt: ports.now(), label, synced: false };
+    validateRecord(record, scope);
+    if (await ports.storage.getItem(documentKey(scope, record.id)) !== null) throw Error('La versión ya existe. No se sobrescribió.');
+    await requireOwner(scope);
+    await ports.storage.setItem(documentKey(scope, record.id), JSON.stringify(record));
+    try { await ports.storage.setItem(metaKey(scope, record.id), JSON.stringify(metadata(record))); } catch { /* Recovered by local(). */ }
+    return record;
+  };
   return {
     local,
+    assertCurrent: requireOwner,
+    async importCopy(scope: ProjectScope, raw: string) {
+      await requireOwner(scope);
+      const original = await decodeProjectCopy(scope, raw, ports.digest);
+      return appendCopy(scope, original, `Importado desde copia de ${original.capturedAt}`);
+    },
+    async restore(scope: ProjectScope, source: ProjectMeta) {
+      await requireOwner(scope); validateMeta(source, scope);
+      const original = validateRecord(await localRecord(scope, source.id) || await ports.cloud.get(scope, source.id), scope);
+      if (original.id !== source.id || original.tool !== source.tool || original.projectKey !== source.projectKey || original.digest !== source.digest) throw Error('La versión a restaurar no coincide con el proyecto elegido.');
+      return appendCopy(scope, original, `Restaurado desde ${original.capturedAt}`);
+    },
     async revise(scope: ProjectScope, parent: ProjectRecord, document: ProjectRecord['document']) {
       await requireOwner(scope); validateRecord(parent, scope);
       if (parent.tool !== 'plano' || document?.draft?.kind !== 'house-drawing' || document.draft.id !== parent.projectKey
@@ -148,6 +219,7 @@ export function createProjectRepository(ports: ProjectPorts) {
         document, digest: await ports.digest(JSON.stringify(document)), capturedAt: ports.now(), label: 'Editado desde la app', synced: false };
       validateRecord(record, scope);
       if (await ports.storage.getItem(documentKey(scope, record.id)) !== null) throw new Error('La versión ya existe.');
+      await requireOwner(scope);
       await ports.storage.setItem(documentKey(scope, record.id), JSON.stringify(record));
       try { await ports.storage.setItem(metaKey(scope, record.id), JSON.stringify(metadata(record))); } catch { /* Recovered by local(). */ }
       return record;
@@ -160,6 +232,7 @@ export function createProjectRepository(ports: ProjectPorts) {
         capturedAt: draft.projectInfo.createdAt, label: 'Creado desde la app móvil', digest: await ports.digest(JSON.stringify(document)), synced: false, document };
       validateRecord(record, scope);
       if (await ports.storage.getItem(documentKey(scope, record.id)) !== null) throw new Error('La versión ya existe. No se sobrescribió.');
+      await requireOwner(scope);
       await ports.storage.setItem(documentKey(scope, record.id), JSON.stringify(record));
       // The durable snapshot is authoritative; local() repairs an interrupted index write.
       try { await ports.storage.setItem(metaKey(scope, record.id), JSON.stringify(metadata(record))); } catch { /* Recovered on the next history read. */ }

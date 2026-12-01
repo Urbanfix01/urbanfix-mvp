@@ -20,7 +20,7 @@ test('shared form controls preserve touch size and readable input text', () => {
   assert.equal(FORM.input.borderRadius, FORM.button.borderRadius);
   assert.equal(FORM.input.fontFamily, FONTS.body);
 });
-test('authenticated screens use the shared header or shared public profile', async () => {
+test('authenticated screens use the shared header, public profile or Dashboard wordmark', async () => {
   const files = [];
   async function visit(folder) {
     for (const entry of await readdir(folder, { withFileTypes: true })) {
@@ -29,7 +29,25 @@ test('authenticated screens use the shared header or shared public profile', asy
     }
   }
   await visit(new URL('src/screens/', mobile));
-  for (const file of files) assert.match(await readFile(file, 'utf8'), /ScreenHeader|PublicTechnicianProfileView/, file.pathname);
+  for (const file of files) {
+    let content = await readFile(file, 'utf8');
+    const delegated = /^export \{ (?:\w+ as )?default \} from ['"](.+)['"];?\s*$/.exec(content.trim());
+    if (delegated) content = await readFile(new URL(`${delegated[1]}.tsx`, file), 'utf8');
+    if (/OperationSheet|ProfessionalAgenda/.test(content)) {
+      const shared = await readFile(new URL('src/screens/operations/OperationUI.tsx', mobile), 'utf8');
+      assert.match(shared, /ProjectHeader/);
+    } else if (/ProjectHeader/.test(content)) {
+      const shared = await readFile(new URL('src/projects/ProjectUI.tsx', mobile), 'utf8');
+      assert.match(shared, /function ProjectHeader[\s\S]*?return <ScreenHeader/);
+    } else if (file.pathname.endsWith('/tabs/JobsScreen.tsx')) {
+      assert.match(content, /<DashboardBrandHeader\b/);
+      const header = await readFile(new URL('./DashboardBrandHeader.tsx', file), 'utf8');
+      assert.match(header, /<SafeAreaView edges=\{\['top'\]\}/);
+      assert.match(header, /<BrandHeaderRow\b/);
+      const brand = await readFile(new URL('src/components/molecules/BrandHeaderRow.tsx', mobile), 'utf8');
+      assert.match(brand, /urbanfix-wordmark\.png/);
+    } else assert.match(content, /ScreenHeader|PublicTechnicianProfileView/, file.pathname);
+  }
   const navigation = await readFile(new URL('src/navigation/RootNavigator.tsx', mobile), 'utf8');
   assert.ok(!navigation.includes('headerShown: true'), 'No second native header above the shared one');
 });

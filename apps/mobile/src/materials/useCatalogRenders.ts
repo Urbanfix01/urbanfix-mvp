@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useProjectOwner } from '../projects/ProjectSession';
-import { MasterItem } from '../types/database';
+import { isMaterialReference, type CatalogEntry } from './materialReferences';
 import { resolveCatalogMaterial } from './catalogRenderBindings';
 import catalog from './materialRenderCatalog.json';
 import { materialPreviews } from './materialPreviews';
@@ -38,10 +38,12 @@ export async function loadCatalogRenders(owner: string, ids: string[]) {
   if ((await supabase.auth.getSession()).data.session?.user.id !== owner) throw new Error('La sesión cambió.');
   return Object.fromEntries([...chosen.entries()].flatMap(([id, row]) => urls.has(row.path) ? [[id, { title: row.title, uri: urls.get(row.path)! }]] : []));
 }
-export function useCatalogRenders(items: MasterItem[]) {
+export function useCatalogRenders(items: CatalogEntry[], includeReferenceRenders = true) {
   const owner = useProjectOwner();
   const bindings = useMemo(() => items.map((item) => ({ item, material: resolveCatalogMaterial(item, catalog), work: resolveCatalogWork(item) })), [items]);
-  const ids = [...new Set(bindings.filter(({ item }) => item.type !== 'labor').flatMap(({ item, material }) => [item.id, ...(material ? [material.id] : [])]))].sort();
+  const ids = useMemo(() => [...new Set(bindings
+    .filter(({ item }) => item.type !== 'labor' && (includeReferenceRenders || !isMaterialReference(item)))
+    .flatMap(({ item, material }) => [item.id, ...(material ? [material.id] : [])]))].sort(), [bindings, includeReferenceRenders]);
   const query = useQuery({ queryKey: ['catalog-material-renders', owner, ids], queryFn: () => loadCatalogRenders(owner, ids),
     enabled: ids.length > 0, staleTime: 180000, gcTime: 300000, retry: 1, refetchInterval: 240000 });
   const previews = new Map<string, CatalogRenderPreview>(bindings.map(({ item, material, work }) => {

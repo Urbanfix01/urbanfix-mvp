@@ -1,6 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
 const appJson = require('./app.json');
+const { firebaseConfigPath } = require('./config/nativeDelivery.cjs');
 
 const baseConfig: ExpoConfig = appJson.expo;
 
@@ -59,6 +60,7 @@ export default (): ExpoConfig => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   );
   const baseAndroid = baseConfig.android || {};
+  const androidGoogleServicesFile = firebaseConfigPath(process.env, preview, baseAndroid.googleServicesFile);
   const baseAndroidConfig = (baseAndroid as any).config || {};
   const baseIos = baseConfig.ios || {};
   const baseIosConfig = (baseIos as any).config || {};
@@ -78,10 +80,11 @@ export default (): ExpoConfig => {
       isIosBackgroundLocationEnabled: false,
       isAndroidBackgroundLocationEnabled: false,
       isAndroidForegroundServiceEnabled: false,
-    }]],
+    }], 'expo-iap'],
     android: {
       ...baseAndroid,
       package: preview ? 'com.urbanfix.app.preview' : baseAndroid.package,
+      ...(androidGoogleServicesFile ? { googleServicesFile: androidGoogleServicesFile } : {}),
       intentFilters: preview ? baseAndroid.intentFilters?.map((filter) => ({ ...filter, data: [{ scheme: 'urbanfix-preview' }] })) : baseAndroid.intentFilters,
       config: androidMapsKey
         ? {
@@ -106,6 +109,7 @@ export default (): ExpoConfig => {
       ...(baseConfig.extra || {}),
       supabaseUrl,
       supabaseAnonKey,
+      firebaseProjectId: resolveEnvValue(process.env.FIREBASE_PROJECT_ID) || 'urbanfix-crm-backend',
       hasGoogleMapsAndroidKey: Boolean(androidMapsKey),
       hasGoogleMapsIosKey: Boolean(iosMapsKey),
       hasGooglePlacesKey: Boolean(placesKey),

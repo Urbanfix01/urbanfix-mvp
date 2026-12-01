@@ -2,6 +2,120 @@
 
 Este documento resume el estado y el flujo para publicar UrbanFix en tiendas.
 
+## Preparación de la primera publicación pública (27/11/2026)
+
+| Tienda | Estado verificado | Siguiente comprobación |
+| --- | --- | --- |
+| App Store | App Store Connect muestra la versión 1.4 rechazada y una revisión con observaciones abiertas. La 1.5.1 (41) es válida y está disponible en TestFlight interno. | Resolver las observaciones anteriores y comprobar con el candidato final el ingreso con Apple y el acceso a ambas cuentas de revisión, Profesional y Vecino. |
+| Google Play | La ficha argentina abre sin iniciar sesión y muestra Instalar. Expo tiene un APK 1.5.1 (2) de pruebas, `com.urbanfix.app.preview`, y un AAB anterior 1.5.0 (19) de producción. El APK de pruebas apunta a Android 16 (API 36). | Confirmar en Play Console la versión y pista a la que corresponde la ficha. Compilar el AAB con los cambios actuales y `com.urbanfix.app`, verificar el certificado de firma de Google Play para Maps y probar la instalación desde la pista interna. |
+
+Los dos formularios fiscales de Apple figuran activos. En la última captura del
+titular, la cuenta USD está en proceso y el Acuerdo para apps de pago figura
+como Información del usuario pendiente. Verificar que el acuerdo esté en vigor
+antes de probar compras con el catálogo de App Store Connect.
+
+Pasaron el chequeo de tipos, las 435 pruebas locales y la exportación de los
+paquetes de código para Android e iOS. Se ejecutaron las dos pruebas de
+compatibilidad con el repositorio web. La instalación del candidato firmado,
+las compras y la validación en los teléfonos quedan pendientes.
+
+### Alcance del candidato
+
+- El titular eligió lanzar con Plan Base. La compra usa App Store en iPhone y
+  Google Play en Android y muestra el precio devuelto por la tienda. La descarga
+  de presupuestos anteriores sigue disponible en Gratuita. Estándar y PRO
+  figuran como próximos planes.
+- Probar el candidato en el Galaxy A06 y el iPhone 13. La app también declara
+  compatibilidad con iPad, que Apple utilizó en la revisión anterior.
+- Actualizar las capturas de cada tienda con el candidato final y datos ficticios.
+  Confirmar privacidad, eliminación de cuenta, soporte y las declaraciones de
+  datos según el funcionamiento de la versión enviada. Preparar el acceso a ambos
+  roles en las secciones privadas de revisión de las tiendas.
+- En App Store Connect, elegir lanzamiento manual de la versión aprobada. En
+  Play Console, confirmar el estado de Producción y la opción de publicación
+  disponible antes de enviar a revisión.
+
+### Borrador de ficha pública
+
+**Descripción breve**
+
+Encontrá profesionales y organizá tus proyectos de obra.
+
+**Descripción**
+
+UrbanFix reúne a vecinos y profesionales de la construcción y el mantenimiento.
+
+Como vecino, buscá profesionales por zona y especialidad, publicá una solicitud
+y consultá las propuestas y los mensajes en un solo lugar.
+
+Como profesional, completá tu perfil con tus oficios y zona de atención, organizá
+tus proyectos y trabajos, y consultá tus presupuestos guardados.
+
+Incluir la descripción del Plan Base y su precio únicamente en la ficha del
+candidato que ofrezca la compra verificada en esa tienda.
+
+### Referencias para la entrega
+
+- [Revisión de apps en Apple](https://developer.apple.com/app-store/review/)
+- [Primera suscripción en App Store](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/)
+- [Preparación de una versión en Play Console](https://support.google.com/googleplay/android-developer/answer/9859348)
+- [Nivel de API requerido por Google Play](https://support.google.com/googleplay/android-developer/answer/11926878)
+
+## Plan Base mensual (28/11/2026)
+
+| Tienda | Producto y período | Precio Argentina | Estado |
+| --- | --- | --- | --- |
+| App Store | `urbanfix_base_mensual`, un mes, grupo Planes UrbanFix | USD 6 | Borrador con territorio, localización en español y precio comprobados |
+| Google Play | `urbanfix_base_mensual`, plan básico `mensual`, renovación de un mes | ARS 8.990 | Borrador comprobado |
+
+Candidatos firmados solicitados en Expo con los identificadores de las tiendas:
+[Android 1.5.1 (20)](https://expo.dev/accounts/urbanfix/projects/UrbanFix/builds/a1d36960-f6a6-4fe4-b6df-526788dfba55)
+y [iPhone 1.5.1 (42)](https://expo.dev/accounts/urbanfix/projects/UrbanFix/builds/32a49a98-6fc2-456b-acdf-e7b5f0cbbfaa).
+Pasaron el chequeo de tipos, 435 pruebas móviles, las pruebas de proveedores
+simulados y la migración sobre PostgreSQL local. Se exportó el código de ambas
+plataformas con la integración de compras.
+
+La 1.5.1 (42) de iPhone está válida y disponible en TestFlight interno. La
+[carga privada](https://expo.dev/accounts/urbanfix/projects/UrbanFix/submissions/17e28dba-9c07-4e10-94e7-909a5abf6b99)
+terminó correctamente. El verificador local usó la clave de compras contra
+Apple Sandbox y comprobó que un identificador inexistente se rechaza sin
+registrar una compra. La clave no forma parte de los instaladores ni del Git.
+El servidor habitual tiene un piloto exclusivo de Apple Sandbox, limitado a
+la cuenta profesional de Obras Castillo. La clave está guardada como secreto
+del servidor. La ruta se desplegó con el commit `a047d9d` y el almacenamiento
+aislado quedó registrado en Supabase con la migración `20261128032927`.
+Los comprobantes son privados y la prueba no habilita el bloqueo general de
+presupuestos. La compra y restauración físicas se validan en TestFlight.
+
+Android 1.5.1 (21) se compiló y quedó en la pista interna de Google Play. Es
+el reemplazo del código 20, que fallaba al compilar dos recursos JPEG con
+extensión PNG. La pista pública conserva el código 18. El servidor separa los
+comprobantes de Google y Apple mediante el cambio `3dd8ff0` y la migración
+`20261128035206`. El Plan Base de Google sigue en borrador y la compra de
+prueba queda pendiente de confirmar la licencia del correo de Play Store.
+
+El servidor verifica las compras directamente con cada tienda, comprueba la
+cuenta de UrbanFix vinculada y actualiza los permisos de Nuevo presupuesto. La
+confirmación de Google Play ocurre después de guardar el resultado. Se mantiene
+el acceso comercial preexistente de Mercado Pago. El servidor comprueba de nuevo
+las compras al actualizar el acceso y en una conciliación periódica.
+
+Para probar el flujo en el entorno de las tiendas, aplicar primero la migración
+`20261128024649_mobile_store_subscriptions.sql` junto con su migración previa de
+acceso a Presupuestos. Configurar la clave de **Compras dentro de la app** de
+Apple (`MOBILE_STORE_APPLE_KEY_B64`, `MOBILE_STORE_APPLE_KEY_ID`,
+`MOBILE_STORE_APPLE_ISSUER_ID`), la cuenta autorizada para verificar compras de
+Google Play (`MOBILE_STORE_GOOGLE_ACCOUNT_B64`) y `CRON_SECRET` en el servidor.
+Mantener `MOBILE_STORE_MODE=sandbox` con `MOBILE_STORE_TEST_ACCOUNTS` limitada a
+las cuentas UrbanFix que se usarán en las pruebas. Las credenciales se guardan
+como secretos y quedan fuera de la app y del repositorio.
+
+Falta confirmar el estado del acuerdo de Apple, preparar la captura para la
+revisión de la suscripción, activar el plan de Google Play para las cuentas de
+prueba y verificar compra, restauración, cancelación y expiración con un
+instalador de la tienda en ambos teléfonos. El primer producto Apple debe
+enviarse a revisión junto con el binario de UrbanFix que lo ofrece.
+
 ## Preparacion 1.5.0 (20/10/2026)
 
 La version movil 1.5.0 se preparo para pruebas fisicas, con builds firmados
@@ -81,7 +195,7 @@ npm run mobile:android:submit
 
 No ejecutar el submit sin revisar antes el build y confirmar que se quiere mandar a revision.
 
-## Flujo Android actual recomendado
+## Flujo Android histórico de la versión 1.4.5
 
 Como la version `1.4.5` con codigo `17` ya esta publicada en prueba abierta, el siguiente paso recomendado es promover esa misma version a produccion desde Google Play Console:
 

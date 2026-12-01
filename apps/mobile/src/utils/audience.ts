@@ -4,7 +4,7 @@ export type MobileAudience = 'tecnico' | 'cliente';
 
 const AUDIENCE_STORAGE_KEY = 'urbanfix.mobile.audience';
 const ownerPreferences = new Map<string, MobileAudience>();
-let signInIntent: MobileAudience | null = null;
+let signInIntent: { audience: MobileAudience; email: string | null } | null = null;
 const ownerKey = (owner: string) => `${AUDIENCE_STORAGE_KEY}:${encodeURIComponent(owner)}`;
 
 const isValidAudience = (value: string | null): value is MobileAudience =>
@@ -29,14 +29,16 @@ export const setStoredAudience = async (audience: MobileAudience, owner?: string
   }
 };
 
-export const beginAudienceSignIn = async (audience: MobileAudience) => {
-  signInIntent = audience;
-  await setStoredAudience(audience);
+export const beginAudienceSignIn = async (audience: MobileAudience, email?: string) => {
+  signInIntent = { audience, email: email ? email.trim().toLowerCase() : null };
+  // This legacy fallback is not required to arm the synchronous auth observer.
+  // A slow device write must not hold up a credential transition.
+  void setStoredAudience(audience);
 };
 export const cancelAudienceSignIn = () => { signInIntent = null; };
-export const claimAudienceSignIn = (owner: string) => {
-  const audience = signInIntent;
+export const claimAudienceSignIn = (owner: string, email?: string) => {
+  const intent = signInIntent;
   signInIntent = null;
-  if (audience) void setStoredAudience(audience, owner);
+  if (intent && (!intent.email || intent.email === email?.trim().toLowerCase())) void setStoredAudience(intent.audience, owner);
 };
 

@@ -1,227 +1,73 @@
 import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, FlatList, ActivityIndicator, Platform } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, FONTS, SPACING } from '../../utils/theme';
+import { useQuery } from '@tanstack/react-query';
 import { useBlueprints } from '../../hooks/useBlueprints';
-import { ServiceBlueprint } from '../../types/database';
+import { listQuoteTemplates } from '../../services/quoteTemplates';
+import { quoteTemplateFromBlueprint, type PreparedQuoteTemplate } from '../../utils/quoteReuse';
+import { OperationSheet } from '../../screens/operations/OperationUI';
+import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
 
-interface Props {
-  visible: boolean;
+export default function ServiceSelector({ owner, onClose, onSelect }: {
+  owner: string;
   onClose: () => void;
-  onSelect: (blueprint: ServiceBlueprint) => void;
+  onSelect: (template: PreparedQuoteTemplate) => void;
+}) {
+  const personal = useQuery({
+    queryKey: ['quote-templates', owner],
+    queryFn: ({ signal }) => listQuoteTemplates(owner, signal),
+    retry: false,
+  });
+  const models = useBlueprints(owner);
+  const catalog = (models.data ?? []).map(quoteTemplateFromBlueprint).filter(template => template.content.items.length);
+
+  const showRows = (templates: PreparedQuoteTemplate[]) => templates.map(template => (
+    <Pressable key={template.id} accessibilityRole="button" accessibilityLabel={'Usar plantilla ' + template.name}
+      onPress={() => onSelect(template)} style={styles.row}>
+      <View style={styles.icon}><Ionicons name="layers-outline" size={19} color={COLORS.brand} /></View>
+      <View style={styles.copy}>
+        <Text style={styles.name}>{template.name}</Text>
+        <Text style={styles.note}>{template.content.items.length} {template.content.items.length === 1 ? 'partida' : 'partidas'}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={COLORS.brand} />
+    </Pressable>
+  ));
+
+  return <OperationSheet title="Usar plantilla" close={onClose}>
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.heading}>Mis plantillas</Text>
+      {personal.isPending ? <ActivityIndicator color={COLORS.brand} /> : personal.isError ? (
+        <Retry message="No pudimos cargar tus plantillas." onPress={() => { void personal.refetch(); }} />
+      ) : personal.data.length ? showRows(personal.data) : (
+        <Text style={styles.note}>Guardá un presupuesto como plantilla para reutilizar sus partidas.</Text>
+      )}
+    </View>
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.heading}>Modelos de UrbanFix</Text>
+      {models.isPending ? <ActivityIndicator color={COLORS.brand} /> : models.isError ? (
+        <Retry message="No pudimos cargar los modelos." onPress={() => { void models.refetch(); }} />
+      ) : catalog.length ? showRows(catalog) : <Text style={styles.note}>No hay modelos disponibles.</Text>}
+    </View>
+  </OperationSheet>;
 }
 
-export default function ServiceSelector({ visible, onClose, onSelect }: Props) {
-  const { data: blueprints, isLoading, error } = useBlueprints();
-
-  // Renderiza cada tarjeta de combo (Punto y Toma, Aire, etc.)
-  const renderItem = ({ item }: { item: ServiceBlueprint }) => (
-    <TouchableOpacity 
-      style={styles.itemCard} 
-      onPress={() => onSelect(item)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.iconBox}>
-        <Ionicons name="construct" size={24} color={COLORS.primary} />
-      </View>
-      <View style={{flex: 1}}>
-        <Text style={styles.itemTitle}>{item.name}</Text>
-        <Text style={styles.itemSub}>
-          {item.blueprint_components?.length || 0} items incluidos
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={20} color="#BDC3C7" />
-    </TouchableOpacity>
-  );
-
-  // Renderiza el botón especial al final para crear desde cero
-  const renderFooter = () => (
-    <TouchableOpacity 
-      style={[styles.itemCard, styles.customCard]} 
-      onPress={() => onSelect({
-        id: 'custom',
-        name: 'Trabajo a Medida',
-        description: 'Empieza con un presupuesto vacío',
-        blueprint_components: [] // Lista vacía para empezar de cero
-      })}
-      activeOpacity={0.7}
-    >
-      <View style={[styles.iconBox, styles.customIconBox]}>
-        <Ionicons name="add" size={28} color="#FFF" />
-      </View>
-      <View style={{flex: 1}}>
-        <Text style={[styles.itemTitle, { color: COLORS.primary }]}>Trabajo a Medida</Text>
-        <Text style={styles.itemSub}>Crear presupuesto en blanco</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
-    </TouchableOpacity>
-  );
-
-  return (
-    <Modal
-      animationType="slide"
-      transparent={true}
-      visible={visible}
-      onRequestClose={onClose}
-    >
-      <View style={styles.overlay}>
-        <View style={styles.container}>
-          
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.title}>Nuevo Presupuesto</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-              <Ionicons name="close" size={24} color={COLORS.text} />
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.subtitle}>¿Qué trabajo vas a realizar hoy?</Text>
-
-          {/* Lista */}
-          {isLoading ? (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
-              <Text style={{marginTop: 10, fontFamily: FONTS.body}}>Cargando plantillas...</Text>
-            </View>
-          ) : error ? (
-            <View style={styles.center}>
-              <Ionicons name="alert-circle-outline" size={40} color={COLORS.textLight} />
-              <Text style={{color: COLORS.textLight, marginTop:10}}>No se pudieron cargar los servicios</Text>
-            </View>
-          ) : (
-            <FlatList
-              data={blueprints}
-              keyExtractor={(item) => item.id}
-              renderItem={renderItem}
-              ListFooterComponent={renderFooter} // <--- AQUÍ ESTÁ LA MAGIA
-              contentContainerStyle={{ paddingBottom: 40 }}
-              showsVerticalScrollIndicator={false}
-              ListEmptyComponent={
-                <View style={styles.center}>
-                  <Text style={{textAlign: 'center', color: '#999', fontFamily: FONTS.body, marginBottom: 20}}>
-                    No hay plantillas guardadas.
-                  </Text>
-                </View>
-              }
-            />
-          )}
-        </View>
-      </View>
-    </Modal>
-  );
+function Retry({ message, onPress }: { message: string; onPress: () => void }) {
+  return <View>
+    <Text accessibilityRole="alert" style={styles.note}>{message}</Text>
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.retry}>
+      <Text style={styles.name}>Reintentar</Text>
+    </Pressable>
+  </View>;
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)', 
-    justifyContent: 'flex-end',
-  },
-  container: Platform.select({
-    web: {
-      backgroundColor: '#FFF',
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      height: '75%',
-      padding: 20,
-      boxShadow: '0 -10px 24px rgba(0,0,0,0.2)',
-    },
-    default: {
-      backgroundColor: '#FFF',
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      height: '75%', 
-      padding: 20,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: -2 },
-      shadowOpacity: 0.2,
-      shadowRadius: 10,
-      elevation: 20,
-    }
-  }),
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  title: {
-    fontSize: 22,
-    fontFamily: FONTS.title,
-    color: COLORS.text,
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    fontFamily: FONTS.body,
-    color: COLORS.textLight,
-    marginBottom: 24,
-  },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 20,
-  },
-  
-  // Card Estilo
-  itemCard: Platform.select({
-    web: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 16,
-      backgroundColor: '#FFF',
-      borderRadius: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: '#F0F2F5',
-      boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-    },
-    default: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 16,
-      backgroundColor: '#FFF',
-      borderRadius: 16,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: '#F0F2F5',
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.03,
-      shadowRadius: 4,
-      elevation: 2,
-    }
-  }),
-  iconBox: {
-    width: 44,
-    height: 44,
-    backgroundColor: '#FFF5E6', // Naranja muy suave
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontFamily: FONTS.subtitle,
-    color: COLORS.text,
-    marginBottom: 2,
-  },
-  itemSub: {
-    fontSize: 12,
-    fontFamily: FONTS.body,
-    color: COLORS.textLight,
-  },
-
-  // ESTILOS PARA EL BOTÓN "A MEDIDA"
-  customCard: {
-    borderStyle: 'dashed',
-    borderColor: COLORS.primary,
-    backgroundColor: '#FFFCF5', // Naranja casi blanco
-  },
-  customIconBox: {
-    backgroundColor: COLORS.primary, // Icono Naranja solido
-  }
+  section: { gap: 8, marginBottom: 8 },
+  heading: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, padding: 10, gap: 9, borderRadius: 12,
+    backgroundColor: COLORS.card, borderColor: COLORS.border, borderWidth: 1 },
+  icon: { width: 34, height: 34, borderRadius: 8, backgroundColor: COLORS.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, minWidth: 0, gap: 3 },
+  name: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 13 },
+  note: { color: COLORS.textSecondary, fontFamily: FONTS.body, fontSize: 13, lineHeight: 18 },
+  retry: { minHeight: LAYOUT.touchTarget, justifyContent: 'center' },
 });

@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LocationAutocomplete, type LocationData } from './LocationAutocomplete';
+import { mapCoordinate } from '../../utils/mapGeometry';
 
 export interface TechnicianLocationPickerResult {
   lat: number;
@@ -13,19 +14,20 @@ export interface TechnicianLocationPickerResult {
   province?: string;
 }
 
-interface Props {
+export interface TechnicianLocationPickerProps {
   value: TechnicianLocationPickerResult | null;
   onChange: (result: TechnicianLocationPickerResult | null) => void;
   query?: string;
   onQueryChange?: (query: string) => void;
   onLoadingChange?: (isLoading: boolean) => void;
   placeholder?: string;
+  coverageRadiusKm?: number;
+  disabled?: boolean;
+  locality?: string;
+  province?: string;
+  countryHint?: string;
+  purpose?: 'coverage' | 'work';
 }
-
-const hasValidCoordinates = (lat: number, lng: number) =>
-  Number.isFinite(lat) &&
-  Number.isFinite(lng) &&
-  !(Math.abs(lat) <= 0.000001 && Math.abs(lng) <= 0.000001);
 
 export default function TechnicianLocationPicker({
   value,
@@ -34,31 +36,36 @@ export default function TechnicianLocationPicker({
   onQueryChange,
   onLoadingChange,
   placeholder = 'Calle, altura, localidad y provincia',
-}: Props) {
+  disabled = false,
+  locality,
+  province,
+}: TechnicianLocationPickerProps) {
   const handleSelect = (data: LocationData) => {
-    const lat = Number(data.lat);
-    const lng = Number(data.lng);
+    const point = mapCoordinate(data.lat, data.lng);
     // Invalidate the old query before confirming the newly selected point.
     onQueryChange?.(String(data.address || '').trim());
     onChange({
-      lat: hasValidCoordinates(lat, lng) ? lat : 0,
-      lng: hasValidCoordinates(lat, lng) ? lng : 0,
+      lat: point?.lat ?? 0,
+      lng: point?.lng ?? 0,
       displayName: String(data.address || '').trim(),
-      isValid: hasValidCoordinates(lat, lng),
+      isValid: Boolean(point),
       precision: data.precision === 'exact' ? 'exact' : 'approx',
-      city: data.city,
-      province: data.province,
+      city: data.city || locality,
+      province: data.province || province,
     });
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} pointerEvents={disabled ? 'none' : 'auto'}>
       <LocationAutocomplete
         initialValue={query}
         onLocationSelect={handleSelect}
         onQueryChange={onQueryChange}
         onLoadingChange={onLoadingChange}
         placeholder={placeholder}
+        locality={locality}
+        province={province}
+        disabled={disabled}
       />
       <View style={styles.noticeCard}>
         <Ionicons name="information-circle-outline" size={15} color="#92400E" />

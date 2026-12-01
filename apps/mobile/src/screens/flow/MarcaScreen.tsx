@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
 import { 
   View, Text, TextInput, TouchableOpacity, StyleSheet, 
-  Image, Alert, ActivityIndicator, ScrollView, Platform
+  Image, Alert, ActivityIndicator, Platform
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons'; 
@@ -10,6 +11,7 @@ import { uploadImageToSupabase } from '../../services/StorageService'; // ✅ Tu
 
 import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 export default function MarcaScreen({ navigation }: any) {
   // Estados de carga independientes para mejor UX
@@ -126,9 +128,10 @@ export default function MarcaScreen({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Diseña tu Marca" subtitle="Identidad del negocio" showBack />
+      <ScreenHeader showBack />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <BrandScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScreenTitle title="Diseña tu Marca" subtitle="Identidad del negocio" />
         
         {/* CARD PRINCIPAL */}
         <View style={styles.mainCard}>
@@ -235,7 +238,7 @@ export default function MarcaScreen({ navigation }: any) {
           )}
         </TouchableOpacity>
 
-      </ScrollView>
+      </BrandScrollView>
     </View>
   );
 }

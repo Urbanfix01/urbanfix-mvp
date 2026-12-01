@@ -14,6 +14,7 @@ export type NearbyRequest = {
   preferred_window: string | null;
   status: string;
   mode: 'marketplace' | 'direct';
+  assigned_to_me: boolean;
   created_at: string;
   distance_km: number | null;
   match_radius_km: number | null;
@@ -149,9 +150,10 @@ const requestApi = async <T>(path: string, init?: RequestInit): Promise<T> => {
   return payload as T;
 };
 
-export const fetchNearbyRequests = async ({ signal }: { signal?: AbortSignal } = {}) => {
+export const fetchNearbyRequests = async ({ signal, expectedOwner }: { signal?: AbortSignal; expectedOwner?: string } = {}) => {
   const owner = (await supabase.auth.getSession()).data.session?.user.id;
   if (!owner) throw new Error('Inicia sesion para consultar el mapa operativo.');
+  if (expectedOwner && owner !== expectedOwner) throw new Error('La sesion cambio durante la consulta.');
   const payload = await workflowRequest({ owner }, 'supabase-technician-data', { op: 'dashboard' }, signal);
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 8000);
   let profile = null;

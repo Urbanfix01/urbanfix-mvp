@@ -1,90 +1,30 @@
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-
-type HistoryQuoteRow = {
-  id: string;
-  client_name?: string | null;
-  total_amount?: number | null;
-  status?: string | null;
-  created_at: string;
-  completed_at?: string | null;
-  paid_at?: string | null;
-  archived_at?: string | null;
-};
-
-export type HistoryItem = HistoryQuoteRow & {
-  history_date: string;
-  history_type: 'archived' | 'completed';
-};
-
-export type HistorySection = {
-  title: string;
-  totalAmount: number;
-  data: HistoryItem[];
-};
-
-const buildHistorySections = (quotes: HistoryQuoteRow[]) => {
-  const historyItems = quotes
-    .filter((quote) => quote.archived_at || String(quote.status || '').toLowerCase() === 'completed')
-    .map((quote) => ({
-      ...quote,
-      history_date: String(quote.archived_at || quote.completed_at || quote.paid_at || quote.created_at),
-      history_type: (quote.archived_at ? 'archived' : 'completed') as 'archived' | 'completed',
-    }))
-    .sort((a, b) => new Date(b.history_date).getTime() - new Date(a.history_date).getTime());
-
-  const grouped = historyItems.reduce<Record<string, HistorySection>>((acc, job) => {
-    const date = new Date(job.history_date);
-    const monthYear = date.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-    const title = monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
-
-    if (!acc[title]) {
-      acc[title] = { title, data: [], totalAmount: 0 };
-    }
-
-    acc[title].data.push(job);
-    acc[title].totalAmount += job.total_amount || 0;
-    return acc;
-  }, {});
-
-  return Object.values(grouped);
-};
-
+import { useMemo, useState } from 'react';
+import { useQuoteReads } from '../offline/useQuoteReads';
+import type { QuoteListItem } from '../offline/quoteReads';
+export type HistoryItem = QuoteListItem & { history_date: string; history_type: 'archived' | 'completed' };
+export type HistorySection = { title: string; totalAmount: number | null; data: HistoryItem[] };
+export function historyItems(quotes: QuoteListItem[]): HistoryItem[] {
+  return quotes.filter(row => row.archived_at || row.status === 'completed').map(row => ({ ...row,
+    history_date: String(row.archived_at || row.completed_at || ''), history_type: row.archived_at ? 'archived' as const : 'completed' as const,
+  })).sort((a,b) => (Date.parse(b.history_date) || 0) - (Date.parse(a.history_date) || 0) || a.id.localeCompare(b.id));
+}
+export function historySections(items: HistoryItem[]): HistorySection[] {
+  const groups = new Map<string, HistorySection>();
+  for (const item of items) {
+    const date = new Date(item.history_date);
+    const title = Number.isFinite(date.getTime()) ? date.toLocaleDateString('es-AR', { month:'long', year:'numeric' }) : 'Sin fecha de cierre confirmada';
+    const section = groups.get(title) || { title, totalAmount:0, data:[] };
+    section.data.push(item);
+    section.totalAmount = section.totalAmount === null || typeof item.total_amount !== 'number' || !Number.isFinite(item.total_amount) ? null : Math.round((section.totalAmount + item.total_amount) * 100) / 100;
+    groups.set(title, section);
+  }
+  return [...groups.values()];
+}
 export const useHistory = () => {
-  return useQuery<HistorySection[]>({
-    queryKey: ['job_history'],
-    queryFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user');
-
-      const attempts = [
-        {
-          select: 'id, client_name, total_amount, status, created_at, completed_at, paid_at, archived_at',
-          map: (items: any[]) => items as HistoryQuoteRow[],
-        },
-        {
-          select: 'id, client_name, total_amount, status, created_at, completed_at, paid_at',
-          map: (items: any[]) => items.map((item) => ({ ...item, archived_at: null })) as HistoryQuoteRow[],
-        },
-      ] as const;
-
-      let lastError: unknown = null;
-      for (const attempt of attempts) {
-        const { data, error } = await supabase
-          .from('quotes')
-          .select(attempt.select)
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false });
-
-        if (!error) {
-          return buildHistorySections(attempt.map(data || []));
-        }
-        lastError = error;
-      }
-
-      throw lastError;
-    },
-  });
+  const quotes = useQuoteReads(true), [position,setPosition] = useState({owner:quotes.owner,page:1});
+  const page = position.owner === quotes.owner ? position.page : 1;
+  const items = useMemo(() => historyItems(quotes.rows), [quotes.rows]);
+  const selected = items.slice(0,page*20);
+  return { ...quotes, data: historySections(selected), shown:selected.length, total:items.length, hasMore:items.length>selected.length,
+    more:()=>setPosition({owner:quotes.owner,page:page+1}) };
 };

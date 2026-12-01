@@ -13,3 +13,17 @@ export function attachAuthRefresh(auth: AuthRefresh, lifecycle: Lifecycle) {
   change(lifecycle.currentState);
   return () => { subscription.remove(); auth.stopAutoRefresh(); };
 }
+
+// Android system activities can briefly background the app. Only a genuine
+// transition back to active should retry an interrupted startup, once.
+export function observeAppResume(lifecycle: Lifecycle, onResume: () => void) {
+  let active = true;
+  let previous = lifecycle.currentState;
+  const subscription = lifecycle.addEventListener('change', state => {
+    if (!active) return;
+    const resumed = state === 'active' && (previous === 'background' || previous === 'inactive');
+    previous = state;
+    if (resumed) onResume();
+  });
+  return () => { active = false; subscription.remove(); };
+}

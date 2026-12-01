@@ -49,15 +49,33 @@ test('deletion uses the owner workflow, confirms a request and never claims imme
   fixture.owner = owner;
 });
 
-test('catalog reads every authorized page and propagates refusal without raw table fallback', async () => {
+test('Android reads every page of the free quote catalog and propagates refusal', async () => {
   const { fetchMasterItems } = await load('../src/api/items.ts', {
     '../lib/supabase': auth,
-    '../api/workflows': `export async function workflowRequest(scope,name,body){const f=globalThis.__mobileReady;f.calls.push({scope,name,body});if(f.denied)throw Error('Sin acceso');if(f.changeOwner)f.owner='another';return {ok:true,items:[{id:body.data.type+body.data.page,name:body.data.type+body.data.page,type:body.data.type}],pagination:{pages:2}};}`,
+    'react-native': 'export const Platform={get OS(){return globalThis.__mobileReady.platform || "android"}};',
+    '../api/workflows': `export async function workflowRequest(scope,name,body){
+      const f=globalThis.__mobileReady;
+      f.calls.push({scope,name,body});
+      if(f.denied)throw Error('Sin acceso');
+      if(f.changeOwner)f.owner='another';
+      const {page,rubro}=body.data;
+      const types=rubro==='MEDIANERAS'?['material']:['material','labor'];
+      const items=types.map(type=>({id:type+'-'+page,name:type+' '+page,type}));
+      return {ok:true,items,pagination:{pages:2}};
+    }`,
   });
   fixture.calls = []; fixture.owner = owner; fixture.denied = false;
   const items = await fetchMasterItems();
   assert.equal(items.length, 4); assert.equal(new Set(items.map(i => i.id)).size, 4);
+  assert.deepEqual(items.filter(item => item.isMedianera).map(item => item.id), ['material-1', 'material-2']);
+  assert.deepEqual(fixture.calls.filter(call => !call.body.data.rubro).map(call => call.body.data.page), [1, 2]);
   assert.ok(fixture.calls.every(c => c.scope.owner === owner && c.body.data.country_code === 'AR' && c.name === 'pricing-workflow-v2'));
+  assert.ok(fixture.calls.every(c => c.body.action === 'list_quote_catalog'));
+  fixture.calls = []; fixture.platform = 'ios';
+  try {
+    await fetchMasterItems();
+    assert.ok(fixture.calls.every(c => c.body.action === 'list_active'));
+  } finally { fixture.platform = 'android'; }
   fixture.denied = true; await assert.rejects(fetchMasterItems(), /Sin acceso/); fixture.denied = false;
   fixture.changeOwner = true; await assert.rejects(fetchMasterItems(), /sesión cambió/);
   fixture.changeOwner = false; fixture.owner = owner;

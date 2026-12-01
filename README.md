@@ -2,6 +2,79 @@
 
 ## Actualizaciones
 
+- 2026-11-26: servidor de mapas y registro de teléfonos publicado y verificado
+  para Android 1.5.1 (2) e iPhone 1.5.1 (41), sin reconstruirlos. Migración
+  20261126121411 aplicada; envíos explícitamente apagados y sin programador.
+  Ver [pruebas en ambos teléfonos](docs/mobile-install-test-2026-11-26.md).
+- 2026-11-26: entrega de prueba firmada: UrbanFix Prueba Android 1.5.1 (2),
+  con APK verificado, e iPhone 1.5.1 (41), procesado y disponible en TestFlight
+  interno. Conserva las fuentes de las 400 pruebas locales; sin publicación
+  pública, cambios del servidor, activación de envíos ni cierres físicos nuevos.
+  Ver [instalación y pruebas en ambos teléfonos](docs/mobile-install-test-2026-11-26.md).
+- 2026-11-26: servicio de avisos preparado localmente para Android e iPhone:
+  destinatarios de prueba delimitados por cuenta y teléfono, recibos separados,
+  protección contra reenvíos y avisos locales duplicados en segundo plano.
+  Control nativo iOS y asociación APNs comprobados. Sin publicar, aplicar
+  migraciones, construir una entrega firmada ni enviar avisos. Ver
+  [entrega agrupada](docs/mobile-grouped-delivery-2026-11-25.md).
+- 2026-11-26: FCM V1 conectado y releído en Expo para los dos paquetes Android.
+  Credencial dedicada con rol exclusivo de Firebase Cloud Messaging; bloqueo de
+  creación de claves restablecido y etiqueta temporal retirada. Google validó la
+  autenticación y el permiso de envío, sin enviar avisos ni publicar. Siguen
+  pendientes el servicio de registro/envío y las pruebas físicas. Ver
+  [entrega agrupada](docs/mobile-grouped-delivery-2026-11-25.md).
+- 2026-11-26: clave de Maps Android guardada en Expo para prueba y producción,
+  con lectura posterior e introspección real de ambos paquetes aprobadas.
+  Sin compilación ni publicación; sigue pendiente el mapa en teléfono.
+  Ver [configuración verificada](docs/android-maps-config-2026-11-26.md).
+- 2026-11-25: preparación agrupada de mapas/avisos Android, con controles previos,
+  Firebase de prueba y producción validados y guardados en Expo, reintentos por cuenta, apertura de
+  avisos y servicio/cola privados probados localmente. Falta completar credenciales,
+  publicar servicios y realizar pruebas físicas; no se construyó ni publicó una
+  entrega nueva. Ver [guía de entrega agrupada](docs/mobile-grouped-delivery-2026-11-25.md).
+- 2026-11-25: GPS, mapa, ficha de obra, restauración y copias editables preparados
+  localmente; 342 pruebas de la app, 19 del servicio de ubicación y exportaciones
+  Android/iOS aprobadas. Admin registra 23 revisiones nuevas y conserva los tres
+  cierres físicos anteriores. La etapa completa sigue abierta: configuración
+  Android, integración de módulos y nueva entrega con pruebas en teléfonos.
+  Ver [estado del cierre Mobile](docs/mobile-closeout-2026-11-25.md) y
+  [alcance y evidencia](docs/mobile-location-recovery-stage-2026-11-25.md).
+- 2026-11-24: Admin Cierre Mobile actualizado con 58 revisiones técnicas de
+  Acceso, Perfil, Cliente, Dashboard y Proyectos, separadas por plataforma.
+  Se conservan los tres cierres físicos anteriores; ver
+  [publicación y pendientes](docs/mobile-admin-progress-publication-2026-11-24.md).
+- 2026-11-24: bloque local Mis proyectos y Nuevo proyecto: separación por cuenta
+  y país, consultas completas, filtros, alta sin duplicados y respaldo confirmado.
+  319 pruebas y exportaciones locales Android/iOS aprobadas; sin nueva entrega.
+  Ver [alcance y pruebas de MPRY](docs/mobile-projects-stage-2026-11-24.md).
+- 2026-11-24: bloque local de Dashboard, trabajos y agenda: separación entre
+  estimaciones y cobros efectivos, oportunidades y trabajos paginados por cuenta,
+  borradores de propuesta por pedido, estados coordinados e historial, y agenda
+  con visitas, tareas y zona horaria del teléfono. Sin publicación ni cierres
+  físicos; ver [alcance y pruebas de MOPE](docs/mobile-operations-stage-2026-11-24.md).
+- 2026-11-24: bloque local de Cliente, solicitudes, propuestas y mensajes:
+  servicios actuales por cuenta, publicación con fotos privadas y confirmación,
+  comparación y elección de propuestas, conversaciones con reintentos y documentos
+  autorizados. Sin publicación ni cierres físicos; ver
+  [alcance y pruebas de MCLI](docs/mobile-client-stage-2026-11-24.md).
+- 2026-11-24: bloque local de Perfil profesional: validación y conservación del
+  formulario, especialidades y cobertura sin GPS, imágenes pendientes hasta guardar
+  y vista previa privada separada del perfil publicado. Sin publicación ni cierres
+  físicos; ver [alcance y pruebas de MPER](docs/mobile-professional-profile-stage-2026-11-24.md).
+- 2026-11-24: bloque local de Acceso, registro y sesion: confirmaciones de acceso,
+  Google PKCE tras reinicio, recuperacion nativa aislada, vencimiento y salida por
+  dispositivo, respuestas tardias de Google/Apple y tareas del perfil limitadas
+  a su cuenta. Sin publicacion ni cierre fisico; ver
+  [alcance y pruebas de MACC](docs/mobile-access-stage-2026-11-24.md).
+- 2026-11-24: ampliacion local de navegacion: regreso desde herramientas web,
+  enlaces que conservan el pais y el formulario abierto, salida protegida del
+  asistente/editor y borradores del perfil cliente. Sin publicacion ni cierres
+  fisicos nuevos; ver [correcciones y pruebas pendientes](docs/mobile-navigation-pending-2026-11-24.md).
+- 2026-11-24: MNAV-01 Android cerrado con las cuatro pruebas de arranque y
+  recuperación informadas por el titular en UrbanFix Prueba 1.5.1, Galaxy A06.
+  Las correcciones locales posteriores siguen pendientes de entrega y QA física.
+  Sin nueva publicación; continúa la comprobación de MNAV-02 Android.
+  Ver [hallazgos y comprobaciones](docs/mnav-01-android-2026-11-24.md).
 - 2026-11-24: primer bloque de Cierre Mobile: recuperación del inicio, navegación
   por cuenta, enlaces internos y regreso. Conserva la interfaz actual y requiere
   comprobación en cada teléfono. Ver [alcance y pruebas](docs/mobile-navigation-stage-2026-11-24.md).

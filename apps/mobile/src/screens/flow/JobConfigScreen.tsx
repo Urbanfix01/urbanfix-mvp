@@ -1,38 +1,52 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  TextInput, KeyboardAvoidingView, Platform, ScrollView, Alert, ActivityIndicator, Switch,
+  TextInput, KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Switch,
   LayoutAnimation, UIManager, useWindowDimensions, Image
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { OfixBottomControls } from '../../navigation/OfixBottomControls';
+import { useNavigation, usePreventRemove, useRoute } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics'; 
 import * as ImagePicker from 'expo-image-picker';
+import { randomUUID } from 'expo-crypto';
 
 // --- COMPONENTES ---
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
-import ItemSelector from '../../components/organisms/ItemSelector';
+import ItemSelector, { type QuoteItemSelection } from '../../components/organisms/ItemSelector';
+import { SurfaceCalculator } from '../../components/organisms/SurfaceCalculator';
+import { QuoteItemMeasurements, QuoteItemMeasurementEditor } from '../../components/organisms/QuoteItemMeasurements';
+import { QuoteCommercialFields } from '../../components/organisms/QuoteCommercialFields';
+import ServiceSelector from '../../components/organisms/ServiceSelector';
+import { formatSurfaceArea } from '../../components/organisms/SurfaceMeasurements';
+import { ItemSpecifications } from '../../components/molecules/ItemSpecifications';
 // Asegúrate de que este import apunte a tu nuevo componente corregido
 import { ClientAddressForm } from '../../components/molecules/ClientAddressForm'; 
 
 // --- UTILS & HOOKS ---
-import { COLORS, FONTS } from '../../utils/theme';
-import { useMasterItems } from '../../hooks/useCatalog';
+import { COLORS, FONTS, FORM, LAYOUT } from '../../utils/theme';
 import { useJobCalculator } from '../../hooks/useJobCalculator';
 import { supabase } from '../../lib/supabase';
-import { formatCurrency } from '../../utils/number';
-import type { MasterItem } from '../../types/database';
 import {
-  buildMasterItemSearchIndex,
   formatMasterItemUnitLabel,
-  compactTechnicalNotesText,
-  formatMasterItemSourceLabel,
+  formatMasterItemTechnicalNotes,
   inferCalculatorUnit,
-  type CalculatorUnit,
 } from '../../utils/masterItems';
 import { submitOffer } from '../../api/marketplace';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
+import { operationMoney } from '../../services/professionalOperationFields';
+import type { SurfaceMeasurement } from '../../utils/surfaceMeasurements';
+import { quoteValidityToIso, readQuoteCommercialTerms, writeQuoteCommercialTerms, type QuoteCommercialTerms } from '../../utils/quoteCommercialTerms';
+import { useProjectOwner } from '../../projects/ProjectSession';
+import type { ProjectQuoteContext } from '../../projects/projectQuote';
+import type { ConstructionQuote } from '../../design/constructionQuote';
+import { useQuoteAutosave } from '../../hooks/useQuoteAutosave';
+import { quoteEditorDrafts, type QuoteEditorForm, type SavedQuoteEditorDraft } from '../../services/quoteEditorDrafts';
+import { withStartupDeadline } from '../../navigation/accountBoot';
+import { fetchOwnedQuote } from '../../offline/quoteReads';
+import { applyQuoteTemplate, quoteEditorDiscount, quoteEditorItems, quoteTaxRate, type PreparedQuoteTemplate } from '../../utils/quoteReuse';
 
 // Habilitar animaciones en Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -43,6 +57,7 @@ const IS_WEB = Platform.OS === 'web';
 const WEB_MAX_WIDTH = 960;
 const WEB_WIDE_MAX_WIDTH = 1200;
 const WEB_WIDE_BREAKPOINT = 1100;
+const emptyCommercialTerms = readQuoteCommercialTerms();
 
 type QuoteAttachmentItem = {
   id: string;
@@ -63,50 +78,80 @@ type OfferRequestPayload = {
   photo_urls?: string[];
 };
 
-type CalculatorCatalogItem = MasterItem & {
-  calculatorUnit: CalculatorUnit;
-  technicalSummary: string;
-  searchIndex: string;
-  sourceLabel: string;
+type QuoteEditorParams = {
+  blueprint?: any;
+  quote?: any;
+  offerRequest?: OfferRequestPayload;
+  measurementItemId?: string;
+  duplicateQuoteId?: string;
+  projectQuote?: ProjectQuoteContext;
+  constructionQuote?: ConstructionQuote;
 };
 
 export default function JobConfigScreen() {
+  const owner = useProjectOwner();
+  const route = useRoute();
+  const params = route.params as QuoteEditorParams | undefined;
+  const source = params?.quote?.id ?? params?.duplicateQuoteId ?? params?.offerRequest?.id ?? params?.blueprint?.id ?? params?.projectQuote?.projectKey ?? 'new';
+  return <QuoteEditor key={`${owner}:${route.key}:${source}`} owner={owner} />;
+}
+
+function QuoteEditor({ owner }: { owner: string }) {
   const navigation = useNavigation<any>();
   const route = useRoute();
   const queryClient = useQueryClient();
   const { width: windowWidth } = useWindowDimensions();
   
-  const params = route.params as { blueprint?: any; quote?: any; offerRequest?: OfferRequestPayload } | undefined;
-  const { blueprint, quote, offerRequest } = params || {};
+  const params = route.params as QuoteEditorParams | undefined;
+  const { blueprint, quote, offerRequest, duplicateQuoteId } = params || {};
+  const projectQuote = !quote?.id && !offerRequest?.id && !duplicateQuoteId && !blueprint && params?.projectQuote?.owner === owner
+    ? params.projectQuote : undefined;
+  const constructionQuote = !quote?.id && !offerRequest?.id && !duplicateQuoteId && !blueprint
+    && params?.constructionQuote?.owner === owner ? params.constructionQuote : undefined;
+  const collectorDraft = constructionQuote?.draftScope?.startsWith('collector:') === true;
+  const catalogEntry = projectQuote?.entry?.kind === 'catalog' ? projectQuote.entry : undefined;
+  const calculatorUnit = projectQuote?.entry?.kind === 'calculator' ? projectQuote.entry.unit : undefined;
   const isWideLayout = IS_WEB && windowWidth >= WEB_WIDE_BREAKPOINT;
   const contentMaxWidth = IS_WEB ? (isWideLayout ? WEB_WIDE_MAX_WIDTH : WEB_MAX_WIDTH) : undefined;
 
   // --- LÓGICA DE NEGOCIO ---
   const { 
-    items, setItems, addItem, removeItem, updateItemName, updateItemPrice, updateQuantity,
+    items, setItems, addItem, removeItem, updateItemName, updateItemPrice, updateQuantity, updateSurfaceMeasurements,
     clientName, setClientName, clientAddress, setClientAddress,
     applyTax, setApplyTax, discount, setDiscount
   } = useJobCalculator([]);
   
   // --- ESTADOS LOCALES ---
   const [isSaving, setIsSaving] = useState(false); 
-  const [isSelectorOpen, setSelectorOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<'labor' | 'material'>('labor');
+  const [isSelectorOpen, setSelectorOpen] = useState(Boolean(catalogEntry));
+  const [focusedCatalogItem, setFocusedCatalogItem] = useState(catalogEntry?.itemId);
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<'labor' | 'material'>(collectorDraft ? 'material' : 'labor');
   const [location, setLocation] = useState({ lat: 0, lng: 0 }); 
-  const [laborToolOpen, setLaborToolOpen] = useState(false);
-  const [calculatorUnit, setCalculatorUnit] = useState<CalculatorUnit>('m2');
-  const [calculatorSearch, setCalculatorSearch] = useState('');
-  const [selectedLaborTool, setSelectedLaborTool] = useState<string>('');
-  const [toolQuantity, setToolQuantity] = useState('');
-  const [toolRate, setToolRate] = useState('');
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<QuoteAttachmentItem[]>([]);
   const [attachmentsUploading, setAttachmentsUploading] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
-  const [showCalculator, setShowCalculator] = useState(false);
   const [offerEtaHours, setOfferEtaHours] = useState('');
-  const isHeaderCompact = true;
-  const { data: masterItems, isLoading: masterItemsLoading } = useMasterItems();
+  const [taxRate, setTaxRate] = useState(0.21);
+  const [titleField, setTitleField] = useState<{ scope: string; value: string; edited: boolean }>();
+  const [showRequired, setShowRequired] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [projectQuoteId, setProjectQuoteId] = useState<string>();
+  const [commercialFields, setCommercialFields] = useState<{
+    key: string; initial: QuoteCommercialTerms; values: QuoteCommercialTerms;
+  }>();
+  const [measurementEdit, setMeasurementEdit] = useState<{ scope: string; itemId: string }>();
+  const [formReady, setFormReady] = useState(false);
+  const [recovered, setRecovered] = useState(false);
+  const [initialError, setInitialError] = useState('');
+  const [storageError, setStorageError] = useState('');
+  const [conflict, setConflict] = useState<SavedQuoteEditorDraft>();
+  const [attempt, setAttempt] = useState(0);
+  const [formReset, setFormReset] = useState(0);
+  const initialForm = useRef<{ baseline: string; form: QuoteEditorForm } | undefined>(undefined);
+  const leavePending = useRef(false);
+  const allowExit = useRef(false);
   
   const hasLoadedData = useRef<string | null>(null);
   const isEditMode = !!(quote && quote.id);
@@ -114,205 +159,253 @@ export default function JobConfigScreen() {
   const canUploadAttachments = isEditMode && !!quote?.id;
   const initKey = isEditMode && quote?.id
     ? `quote:${quote.id}`
-    : offerRequest?.id
-      ? `offer:${offerRequest.id}`
-    : blueprint?.id
-      ? `blueprint:${blueprint.id}`
-      : `new:${route.key}`;
+    : duplicateQuoteId
+      ? `duplicate:${duplicateQuoteId}`
+      : offerRequest?.id
+        ? `offer:${offerRequest.id}`
+        : blueprint?.id
+          ? `blueprint:${blueprint.id}`
+          : projectQuote ? `project:${projectQuote.tool}:${projectQuote.projectKey}` : `new:${route.key}`;
+  const draftScope = constructionQuote?.draftScope ?? (
+    isEditMode || isOfferFlow || duplicateQuoteId || projectQuote || blueprint?.id && blueprint.id !== 'custom' ? initKey : 'new'
+  );
+  const workTitle = titleField?.scope === initKey ? titleField.value : String(quote?.title ?? '');
+  const savedCommercial = commercialFields?.key === initKey ? commercialFields : undefined;
+  const commercial = savedCommercial?.values ?? emptyCommercialTerms;
+  const commercialInitial = savedCommercial?.initial ?? emptyCommercialTerms;
+  const form = { clientName, clientAddress, location, workTitle, items, priceDrafts, discount, applyTax, taxRate, commercial, offerEtaHours, projectQuoteId };
+  const draft = useQuoteAutosave(owner, draftScope, form, formReady && !storageError);
+  const terms = writeQuoteCommercialTerms(commercial);
+  const termsChanged = terms !== writeQuoteCommercialTerms(commercialInitial);
+  const validityChanged = commercial.validity !== commercialInitial.validity;
+  const validUntil = quoteValidityToIso(commercial.validity);
+  const commercialError = validityChanged && validUntil === undefined ? 'Ingresá una fecha válida en formato DD/MM/AAAA.'
+    : termsChanged && terms.length > 2500 ? 'Acortá el detalle de las condiciones comerciales.' : '';
+  const requestedMeasurementId = params?.measurementItemId;
+  const measurementItem = measurementEdit?.scope === initKey
+    ? items.find(item => item.id === measurementEdit.itemId) : undefined;
+  const saveLabel = isOfferFlow ? 'Enviar presupuesto' : isEditMode ? 'Guardar cambios' : 'Guardar borrador';
+  const missingDetail = !clientName.trim() ? 'Ingresá el nombre del cliente.'
+    : !clientAddress?.trim() ? 'Ingresá la dirección de la obra.'
+    : !items.length ? 'Agregá al menos una partida.'
+    : '';
 
-  // --- CARGA DE DATOS ---
+  usePreventRemove(isSaving || draft.status === 'saving' || draft.status === 'error', ({ data }) => {
+    if (allowExit.current) { navigation.dispatch(data.action); return; }
+    if (isSaving || leavePending.current) return;
+    leavePending.current = true;
+    void draft.flush().then(ok => {
+      leavePending.current = false;
+      const leave = () => navigation.dispatch(data.action);
+      if (ok) { leave(); return; }
+      const message = 'No se pudieron guardar los últimos cambios en este dispositivo. ¿Querés salir igual?';
+      if (IS_WEB) {
+        if (window.confirm(message)) leave();
+      } else {
+        Alert.alert('Cambios sin guardar', message, [
+          { text: 'Seguir editando', style: 'cancel' },
+          { text: 'Salir', style: 'destructive', onPress: leave },
+        ]);
+      }
+    });
+  });
+
+  const applyForm = (value: QuoteEditorForm, initial: QuoteEditorForm) => {
+    setClientName(value.clientName);
+    setClientAddress(value.clientAddress);
+    setLocation(value.location);
+    setTitleField({ scope: initKey, value: value.workTitle, edited: value.workTitle !== initial.workTitle });
+    setItems(value.items);
+    setPriceDrafts(value.priceDrafts);
+    setDiscount(value.discount);
+    setApplyTax(value.applyTax);
+    setTaxRate(value.taxRate ?? 0.21);
+    setCommercialFields({ key: initKey, initial: initial.commercial, values: value.commercial });
+    setOfferEtaHours(value.offerEtaHours);
+    setProjectQuoteId(value.projectQuoteId ?? initial.projectQuoteId);
+  };
+
+  const chooseTemplate = (template: PreparedQuoteTemplate) => {
+    const initial = initialForm.current?.form;
+    if (!initial) return;
+    const apply = () => {
+      applyForm(applyQuoteTemplate(form, template), initial);
+      setTemplateOpen(false);
+    };
+    const replacesEdits = items.length || workTitle.trim() || termsChanged || discount !== initial.discount || applyTax !== initial.applyTax;
+    if (!replacesEdits) { apply(); return; }
+    const message = 'La plantilla reemplaza el título, las partidas y las condiciones del borrador. Los datos del cliente se conservan.';
+    if (IS_WEB) {
+      if (window.confirm(message)) apply();
+    } else {
+      Alert.alert('Usar plantilla', message, [
+        { text: 'Cancelar', style: 'cancel' }, { text: 'Usar plantilla', onPress: apply },
+      ]);
+    }
+  };
+
+  const restoreDraft = (entry: SavedQuoteEditorDraft) => {
+    const initial = initialForm.current;
+    if (!initial) return;
+    const value = { ...entry.form, commercial: { ...entry.form.commercial, existingTerms: initial.form.commercial.existingTerms } };
+    applyForm(value, initial.form);
+    draft.start(initial.baseline, initial.form, entry.form, entry.baseline !== initial.baseline);
+    setConflict(undefined);
+    setRecovered(true);
+    setFormReady(true);
+  };
+
+  const discardDraft = () => {
+    const remove = async () => {
+      const initial = initialForm.current;
+      if (!initial) return;
+      try {
+        await draft.clear();
+        applyForm(initial.form, initial.form);
+        draft.start(initial.baseline, initial.form);
+        setFormReset(value => value + 1);
+        setAttachments(current => current.filter(item => item.url));
+        setStorageError('');
+        setConflict(undefined);
+        setRecovered(false);
+        setFormReady(true);
+      } catch {
+        setStorageError('No pudimos descartar la copia local. Volvé a intentar.');
+      }
+    };
+    const message = 'Se perderán los cambios de esta copia local.';
+    if (IS_WEB) {
+      if (window.confirm(message)) void remove();
+    } else {
+      Alert.alert('Descartar borrador', message, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Descartar', style: 'destructive', onPress: () => void remove() },
+      ]);
+    }
+  };
+
+  // Load the form before accepting input so the saved copy cannot overwrite fresh typing.
   useEffect(() => {
     if (hasLoadedData.current === initKey) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    setInitialError('');
     const initData = async () => {
-        try {
-            let defaultDiscount = 0;
-            try {
-                const { data: { user } } = await supabase.auth.getUser();
-                if (user) {
-                    const { data: profileData } = await supabase
-                        .from('profiles')
-                        .select('default_discount')
-                        .eq('id', user.id)
-                        .single();
-                    defaultDiscount = Math.min(100, Math.max(0, Number(profileData?.default_discount || 0)));
-                }
-            } catch (_error) {
-                defaultDiscount = 0;
-            }
+      try {
+        const local = quoteEditorDrafts.read(owner, draftScope).then(entry => ({ entry, error: '' }))
+          .catch(() => ({ entry: null, error: 'No pudimos leer la copia local. Reintentá o descartala para continuar.' }));
+        const profileResult = withStartupDeadline(signal => supabase.from('profiles')
+          .select('default_discount').eq('id', owner).abortSignal(signal).single(), { ...options, timeout: 3000 })
+          .then(({ data }) => Math.min(100, Math.max(0, Number(data?.default_discount || 0))) || 0)
+          .catch(() => 0);
+        let initial: QuoteEditorForm = {
+          clientName: '', clientAddress: '', location: { lat: 0, lng: 0 }, workTitle: '',
+          applyTax: false, discount: 0, items: [], priceDrafts: {}, commercial: emptyCommercialTerms, offerEtaHours: '',
+        };
+        let existingAttachments: QuoteAttachmentItem[] = [];
+        let remoteRevision: unknown[] = [];
 
-            if (isEditMode && quote?.id) {
-                const { data, error } = await supabase.from('quotes').select('*').eq('id', quote.id).single();
-                if (error) throw error;
-
-                if (data) {
-                    setClientName(data.client_name || '');
-                    setClientAddress(data.client_address || ''); 
-                    if (data.location_lat && data.location_lng) {
-                        setLocation({ lat: data.location_lat, lng: data.location_lng });
-                    }
-                    setApplyTax(data.tax_rate > 0);
-                    const resolvedDiscount = data.discount_percent ?? defaultDiscount;
-                    setDiscount(Math.min(100, Math.max(0, Number(resolvedDiscount || 0))));
-                    setSelectedLaborTool('');
-                    setLaborToolOpen(false);
-                    setCalculatorUnit('m2');
-                    setCalculatorSearch('');
-                    setToolQuantity('');
-                    setToolRate('');
-                    
-                    const { data: itemsData } = await supabase.from('quote_items').select('*').eq('quote_id', quote.id);
-                    if (itemsData) {
-                        const mappedItems = itemsData.map((item: any) => ({
-                            id: item.id?.toString(),
-                            name: item.description || 'Item',
-                            price: Number(item.unit_price || 0),
-                            quantity: Number(item.quantity || 1),
-                            isActive: true,
-                            type: item?.metadata?.type || 'labor',
-                            category: item?.metadata?.category || item?.metadata?.type || 'labor',
-                            unit: item?.metadata?.unit || null,
-                            technicalNotes:
-                              item?.metadata?.technicalNotes ||
-                              item?.metadata?.technical_notes ||
-                              null,
-                            sourceRef:
-                              item?.metadata?.sourceRef ||
-                              item?.metadata?.source_ref ||
-                              null,
-                            masterItemId:
-                              item?.metadata?.masterItemId ||
-                              item?.metadata?.master_item_id ||
-                              null,
-                        }));
-                        setItems(mappedItems);
-                        setPriceDrafts({});
-
-                        // Compat: si el presupuesto viene de versiones viejas (sin discount_percent),
-                        // inferimos el descuento desde total_amount para que coincida con el visor web.
-                        const subtotal = mappedItems.reduce((acc: number, item: any) => acc + (item.price * item.quantity), 0);
-                        const taxRate = Number(data.tax_rate || 0);
-                        const expectedNoDiscountTotal = subtotal * (1 + taxRate);
-                        const storedTotal = Number(data.total_amount || 0);
-                        const hasExplicitDiscount =
-                          data.discount_percent !== null &&
-                          data.discount_percent !== undefined &&
-                          Number(data.discount_percent || 0) > 0;
-                        if (!hasExplicitDiscount && expectedNoDiscountTotal > 0) {
-                          const inferred = 100 * (1 - storedTotal / expectedNoDiscountTotal);
-                          const inferredClamped = Math.min(100, Math.max(0, inferred));
-                          if (inferredClamped > 0.01) {
-                            setDiscount(inferredClamped);
-                          }
-                        }
-                    }
-
-                    const { data: attachmentsData } = await supabase
-                        .from('quote_attachments')
-                        .select('*')
-                        .eq('quote_id', quote.id)
-                        .order('created_at', { ascending: false });
-                    if (attachmentsData) {
-                        const mappedAttachments = attachmentsData.map((item: any) => ({
-                            id: item.id?.toString() || `remote-${Date.now()}`,
-                            name: item.file_name || 'Imagen',
-                            url: item.file_url,
-                        }));
-                        setAttachments(mappedAttachments);
-                    } else {
-                        setAttachments([]);
-                    }
-                    const defaultEta = Number(offerRequest?.my_eta_hours || 0);
-                    setOfferEtaHours(defaultEta > 0 ? String(Math.round(defaultEta)) : '24');
-                }
-            } else if (offerRequest?.id) {
-                const fullAddress = [offerRequest.address, offerRequest.city].filter(Boolean).join(', ');
-                const lat = Number(offerRequest.location_lat || 0);
-                const lng = Number(offerRequest.location_lng || 0);
-                const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
-
-                setClientName(offerRequest.title || 'Cliente UrbanFix');
-                setClientAddress(fullAddress);
-                setLocation(hasCoords ? { lat, lng } : { lat: 0, lng: 0 });
-                setApplyTax(false);
-                setDiscount(defaultDiscount);
-                setSelectedLaborTool('');
-                setLaborToolOpen(false);
-                setCalculatorUnit('m2');
-                setCalculatorSearch('');
-                setToolQuantity('');
-                setToolRate('');
-                setItems([]);
-                setPriceDrafts({});
-                setAttachments([]);
-                const defaultEta = Number(offerRequest.my_eta_hours || 0);
-                setOfferEtaHours(defaultEta > 0 ? String(Math.round(defaultEta)) : '24');
-            } else if (blueprint) {
-                // Lógica para cargar desde blueprint (sin cambios)
-                const mapped = blueprint.blueprint_components?.map((comp: any) => {
-                    const base = comp.master_items || {};
-                    const itemType = base.type || 'material';
-                    const technicalSummary = compactTechnicalNotesText(base.technical_notes);
-                    const inferredUnit = inferCalculatorUnit(base);
-                    return {
-                        id: (base.id || comp.item_id || `new-${Date.now()}-${Math.random()}`).toString(),
-                        name: base.name || 'Item',
-                        price: Number(base.suggested_price || 0),
-                        quantity: Number(comp.quantity || 1),
-                        isActive: true,
-                        type: itemType,
-                        category: itemType,
-                        unit: inferredUnit,
-                        technicalNotes: technicalSummary || null,
-                        sourceRef: base.source_ref || null,
-                        masterItemId: base.id || null,
-                    };
-                });
-                setClientName('');
-                setClientAddress('');
-                setLocation({ lat: 0, lng: 0 });
-                setApplyTax(false);
-                setDiscount(defaultDiscount);
-                setSelectedLaborTool('');
-                setLaborToolOpen(false);
-                setCalculatorUnit('m2');
-                setCalculatorSearch('');
-                setToolQuantity('');
-                setToolRate('');
-                setItems(mapped || []);
-                setPriceDrafts({});
-                setAttachments([]);
-                setOfferEtaHours('');
-            } else {
-                setClientName('');
-                setClientAddress('');
-                setLocation({ lat: 0, lng: 0 });
-                setApplyTax(false);
-                setDiscount(defaultDiscount);
-                setSelectedLaborTool('');
-                setLaborToolOpen(false);
-                setCalculatorUnit('m2');
-                setCalculatorSearch('');
-                setToolQuantity('');
-                setToolRate('');
-                setItems([]);
-                setPriceDrafts({});
-                setAttachments([]);
-                setOfferEtaHours('');
-            }
-            hasLoadedData.current = initKey;
-        } catch (err) {
-            console.error("Error cargando datos:", err);
+        if (isEditMode && quote?.id) {
+          const [header, lineItems, media, defaultDiscount] = await Promise.all([
+            withStartupDeadline(signal => supabase.from('quotes').select('*').eq('id', quote.id)
+              .eq('user_id', owner).abortSignal(signal).single(), options),
+            withStartupDeadline(signal => supabase.from('quote_items').select('*').eq('quote_id', quote.id).abortSignal(signal), options),
+            withStartupDeadline(signal => supabase.from('quote_attachments').select('*').eq('quote_id', quote.id)
+              .order('created_at', { ascending: false }).abortSignal(signal), options).catch(() => ({ data: null })),
+            profileResult,
+          ]);
+          if (header.error || !header.data || lineItems.error) throw header.error || lineItems.error || new Error();
+          const data = header.data;
+          if (data.user_id !== owner) throw new Error('El presupuesto pertenece a otra cuenta.');
+          const mappedItems = quoteEditorItems(lineItems.data || []);
+          const rate = quoteTaxRate(data);
+          initial = {
+            ...initial, clientName: data.client_name || '', clientAddress: data.client_address || '',
+            location: { lat: Number(data.location_lat) || 0, lng: Number(data.location_lng) || 0 },
+            workTitle: data.title ?? '', applyTax: rate > 0, taxRate: rate || 0.21,
+            discount: quoteEditorDiscount(data, mappedItems, defaultDiscount),
+            commercial: readQuoteCommercialTerms(data.valid_until, data.terms ?? ''), items: mappedItems,
+          };
+          remoteRevision = [data.updated_at ?? null, data.status];
+          existingAttachments = (media.data || []).map((item: any) => ({
+            id: String(item.id), name: item.file_name || 'Imagen', url: item.file_url,
+          }));
+        } else if (duplicateQuoteId) {
+          const source = await fetchOwnedQuote(owner, duplicateQuoteId, controller.signal);
+          const copiedItems = quoteEditorItems(source.quote_items).map(({ metadata, ...item }) => item);
+          const rate = quoteTaxRate(source);
+          initial = {
+            ...initial, clientName: source.client_name || '', clientAddress: source.client_address || '',
+            location: { lat: Number(source.location_lat) || 0, lng: Number(source.location_lng) || 0 },
+            workTitle: `${String(source.title || 'Presupuesto').slice(0, 150).trimEnd()} (copia)`,
+            items: copiedItems, applyTax: rate > 0, taxRate: rate || 0.21,
+            discount: quoteEditorDiscount(source, copiedItems), commercial: readQuoteCommercialTerms(null, source.terms ?? ''),
+          };
+        } else {
+          initial.discount = await profileResult;
+          if (offerRequest?.id) {
+            const lat = Number(offerRequest.location_lat || 0);
+            const lng = Number(offerRequest.location_lng || 0);
+            initial.clientName = offerRequest.title || 'Cliente UrbanFix';
+            initial.clientAddress = [offerRequest.address, offerRequest.city].filter(Boolean).join(', ');
+            initial.location = Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : initial.location;
+            const eta = Number(offerRequest.my_eta_hours || 0);
+            initial.offerEtaHours = eta > 0 ? String(Math.round(eta)) : '24';
+          } else if (projectQuote) {
+            initial.workTitle = projectQuote.title;
+            initial.clientName = projectQuote.clientName;
+            initial.clientAddress = projectQuote.address;
+            initial.location = projectQuote.location;
+          } else if (blueprint) {
+            initial.items = (blueprint.blueprint_components || []).map((comp: any, index: number) => {
+              const base = comp.master_items || {};
+              const type = base.type || 'material';
+              return {
+                id: String(base.id || comp.item_id || 'blueprint-item-' + index),
+                name: base.name || 'Item', price: Number(base.suggested_price || 0),
+                quantity: Number(comp.quantity || 1), isActive: true, type, category: type,
+                unit: inferCalculatorUnit(base), technicalNotes: formatMasterItemTechnicalNotes(base.technical_notes) || null,
+                sourceRef: base.source_ref || null, masterItemId: base.id || null,
+              };
+            });
+          }
         }
+        const { entry, error } = await local;
+        if (controller.signal.aborted) return;
+        if (constructionQuote) {
+          initial.workTitle = constructionQuote.title || initial.workTitle;
+          initial.items = quoteEditorItems(constructionQuote.items);
+          initial.commercial = readQuoteCommercialTerms(null, constructionQuote.notes);
+        }
+        if (projectQuote) initial.projectQuoteId = entry?.form.projectQuoteId ?? randomUUID();
+        const baseline = isEditMode ? JSON.stringify([remoteRevision, initial]) : '';
+        initialForm.current = { baseline, form: initial };
+        hasLoadedData.current = initKey;
+        setAttachments(existingAttachments);
+        setStorageError(error);
+        if (entry && entry.baseline !== baseline) {
+          setConflict(entry);
+          return;
+        }
+        applyForm(entry?.form ?? initial, initial);
+        draft.start(baseline, initial, entry?.form);
+        setRecovered(Boolean(entry));
+        setFormReady(true);
+      } catch {
+        if (!controller.signal.aborted) setInitialError('No pudimos abrir el presupuesto. Revisá la conexión y reintentá.');
+      }
     };
-    initData();
-  }, [initKey, quote?.id, blueprint, offerRequest, isEditMode]);
-
+    void initData();
+    return () => controller.abort();
+  }, [initKey, draftScope, owner, attempt, quote?.id, blueprint, offerRequest, isEditMode, duplicateQuoteId, projectQuote, constructionQuote]);
   useEffect(() => {
-    if (activeCategory !== 'labor') {
-      setLaborToolOpen(false);
-      setShowCalculator(false);
-    }
-  }, [activeCategory]);
+    if (!requestedMeasurementId) return;
+    const item = items.find(row => row.id === requestedMeasurementId && row.surfaceMeasurements);
+    if (!item) return;
+    setActiveCategory(item.type === 'material' ? 'material' : 'labor');
+    setMeasurementEdit({ scope: initKey, itemId: item.id });
+    navigation.setParams({ measurementItemId: undefined });
+  }, [initKey, items, navigation, requestedMeasurementId]);
 
   // --- HANDLERS ---
   const handleSmartInteraction = (type: 'light' | 'medium' | 'heavy' = 'light') => {
@@ -323,27 +416,39 @@ export default function JobConfigScreen() {
     }
   };
 
-  const handleAddItem = (item: any) => {
+  const closeItemSelector = () => {
+    setSelectorOpen(false);
+    setFocusedCatalogItem(undefined);
+  };
+
+  const handleAddItem = (selection: QuoteItemSelection, surfaceMeasurements?: SurfaceMeasurement[]) => {
     handleSmartInteraction('medium');
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    const normalizedType = activeCategory;
-    const technicalSummary = compactTechnicalNotesText(item.technical_notes || item.technicalNotes, {
-      maxLength: 180,
-    });
-    const inferredUnit = inferCalculatorUnit(item);
-    addItem({ 
-      ...item, 
-      category: normalizedType, 
-      type: normalizedType, 
-      price: Number(item.price ?? item.suggested_price ?? 0),
-      quantity: item.quantity > 0 ? item.quantity : 1,
-      isActive: true,
-      unit: item.unit || inferredUnit || null,
-      technicalNotes: technicalSummary || null,
-      sourceRef: item.sourceRef || item.source_ref || null,
-      masterItemId: item.masterItemId || item.id || null,
-    });
-    setSelectorOpen(false);
+    const reference = selection.source === 'catalog' ? selection.item : selection.reference;
+    const catalogFields = reference ? {
+      ...('materialReference' in reference ? {} : { id: reference.id, masterItemId: reference.id }),
+      unit: reference.unit || inferCalculatorUnit(reference) || null,
+      technicalNotes: formatMasterItemTechnicalNotes(reference.technical_notes) || null,
+      sourceRef: reference.source_ref || null,
+    } : { sourceRef: 'Manual' };
+    const classification = { category: activeCategory, type: activeCategory, ...catalogFields };
+    if (selection.source === 'manual') {
+      addItem({
+        ...classification,
+        name: selection.name,
+        quantity: selection.quantity,
+        price: selection.price,
+        surfaceMeasurements,
+      });
+    } else {
+      const item = selection.item;
+      addItem({
+        ...classification,
+        name: item.name,
+        price: Number(item.suggested_price),
+      });
+    }
+    closeItemSelector();
   };
 
   const handleUpdateQty = (id: string, delta: number) => {
@@ -399,106 +504,6 @@ export default function JobConfigScreen() {
       return parseNumber(cleaned);
     }
     return 0;
-  };
-
-  const calculatorCatalog = React.useMemo<CalculatorCatalogItem[]>(
-    () =>
-      (masterItems || [])
-        .filter((item) => item.type === 'labor' && Number(item.suggested_price || 0) > 0)
-        .map((item) => {
-          const unit = inferCalculatorUnit(item);
-          if (!unit) return null;
-
-          return {
-            ...item,
-            calculatorUnit: unit,
-            technicalSummary: compactTechnicalNotesText(item.technical_notes, { maxLength: 180 }),
-            searchIndex: buildMasterItemSearchIndex(item),
-            sourceLabel: formatMasterItemSourceLabel(item),
-          };
-        })
-        .filter((item): item is CalculatorCatalogItem => Boolean(item))
-        .sort((left, right) => {
-          const byName = String(left.name || '').localeCompare(String(right.name || ''), 'es');
-          if (byName !== 0) return byName;
-          return Number(right.suggested_price || 0) - Number(left.suggested_price || 0);
-        }),
-    [masterItems]
-  );
-  const normalizedCalculatorSearch = buildMasterItemSearchIndex({ name: calculatorSearch });
-  const calculatorItems = React.useMemo(
-    () => calculatorCatalog.filter((item) => item.calculatorUnit === calculatorUnit),
-    [calculatorCatalog, calculatorUnit]
-  );
-  const filteredCalculatorItems = React.useMemo(() => {
-    if (!normalizedCalculatorSearch) return calculatorItems;
-    return calculatorItems.filter((item) => item.searchIndex.includes(normalizedCalculatorSearch));
-  }, [calculatorItems, normalizedCalculatorSearch]);
-  const selectedTool =
-    calculatorItems.find((item) => item.id === selectedLaborTool) ||
-    filteredCalculatorItems.find((item) => item.id === selectedLaborTool) ||
-    null;
-  const laborToolDisplay = selectedTool?.name || (masterItemsLoading ? 'Cargando catalogo...' : 'Selecciona un articulo');
-  const toolQuantityValue = parseNumber(toolQuantity);
-  const toolRateValue = parseNumber(toolRate);
-  const toolTotal = toolQuantityValue * toolRateValue;
-
-  useEffect(() => {
-    if (!calculatorItems.length) {
-      setSelectedLaborTool('');
-      setLaborToolOpen(false);
-      return;
-    }
-
-    const stillExists = calculatorItems.some((item) => item.id === selectedLaborTool);
-    if (!stillExists) {
-      setSelectedLaborTool(calculatorItems[0].id);
-    }
-  }, [calculatorItems, selectedLaborTool]);
-
-  useEffect(() => {
-    if (!selectedTool) {
-      setToolRate('');
-      return;
-    }
-
-    const suggestedRate = Number(selectedTool.suggested_price || 0);
-    setToolRate(suggestedRate > 0 ? String(Math.round(suggestedRate)) : '');
-  }, [selectedTool?.id]);
-
-  const handleAddLaborCalculator = () => {
-    if (!selectedTool) {
-      Alert.alert('Falta informacion', 'Selecciona un articulo del catalogo.');
-      return;
-    }
-    if (toolQuantityValue <= 0 || toolRateValue <= 0) {
-      Alert.alert('Falta informacion', 'Ingresa la cantidad y el precio por unidad.');
-      return;
-    }
-
-    addItem({
-      name: selectedTool.technicalSummary
-        ? `${selectedTool.name} | ${selectedTool.technicalSummary}`
-        : selectedTool.name,
-      price: toolRateValue,
-      quantity: toolQuantityValue,
-      category: 'labor',
-      type: 'labor',
-      isActive: true,
-      unit: selectedTool.calculatorUnit,
-      technicalNotes: selectedTool.technicalSummary || null,
-      sourceRef: selectedTool.source_ref || selectedTool.category || null,
-      masterItemId: selectedTool.id,
-    });
-
-    setToolQuantity('');
-    setToolRate(
-      selectedTool.suggested_price && Number(selectedTool.suggested_price) > 0
-        ? String(Math.round(Number(selectedTool.suggested_price)))
-        : ''
-    );
-    setCalculatorSearch('');
-    setLaborToolOpen(false);
   };
 
   const updateAttachment = (id: string, patch: Partial<QuoteAttachmentItem>) => {
@@ -605,10 +610,21 @@ export default function JobConfigScreen() {
   };
 
   const handleSave = async () => {
-      // Validaciones
-      if (!clientName.trim()) return Alert.alert("Falta información", "Ingresa el nombre del cliente.");
-      if (!clientAddress?.trim()) return Alert.alert("Falta información", "Ingresa la dirección.");
-      if (items.length === 0) return Alert.alert("Atención", "Agrega al menos un item.");
+      if (!formReady || isSaving) return;
+      setSaveError('');
+      if (isEditMode && hasLoadedData.current !== initKey) {
+        Alert.alert('Cargá el presupuesto completo', 'Volvé al detalle y abrí el presupuesto de nuevo antes de guardar.');
+        return;
+      }
+      if (missingDetail || commercialError) {
+        setShowRequired(true);
+        return;
+      }
+      if (constructionQuote && normalizedItems.some(item => item.isActive && item.price <= 0)) {
+        setSaveError('Completá los precios de las partidas del cómputo antes de guardar.');
+        return;
+      }
+      setShowRequired(false);
       if (isOfferFlow) {
         const etaValue = Math.max(1, Math.round(parseNumber(offerEtaHours)));
         if (!Number.isFinite(etaValue) || etaValue <= 0) {
@@ -618,8 +634,10 @@ export default function JobConfigScreen() {
 
       try {
         setIsSaving(true);
+        const draftSaved = await draft.flush();
+        if (projectQuote && (!draftSaved || !projectQuoteId)) throw new Error('No se pudo guardar el borrador local. Reintentá antes de continuar.');
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error("Sesión expirada");
+        if (user?.id !== owner) throw new Error("La sesión cambió. Volvé a iniciar sesión.");
 
         const isRequestLinkColumnError = (error: unknown) => {
           const message = String((error as any)?.message || '').toLowerCase();
@@ -627,14 +645,22 @@ export default function JobConfigScreen() {
         };
 
         // Datos listos para guardar
+        const titleUpdated = !isOfferFlow && (!isEditMode || titleField?.scope === initKey && titleField.edited);
+        const trimmedTitle = workTitle.trim();
         const quoteData = {
+            ...(titleUpdated && (isEditMode || trimmedTitle) ? { title: trimmedTitle } : {}),
+            ...(validityChanged ? { valid_until: validUntil } : {}),
+            ...(termsChanged || !isEditMode && terms ? { terms: terms || null } : {}),
             client_name: clientName,
             client_address: clientAddress,
             location_lat: location.lat || null,
             location_lng: location.lng || null,
+            subtotal_amount: subtotal,
+            discount_amount: discountAmount,
+            tax_amount: taxAmount,
             total_amount: totalWithTax,
             discount_percent: discountPercent,
-            tax_rate: applyTax ? 0.21 : 0,
+            tax_rate: applyTax ? taxRate : 0,
             status: quote?.status || 'draft',
             user_id: user.id,
             scheduled_date: params?.quote?.scheduled_date || null,
@@ -644,9 +670,10 @@ export default function JobConfigScreen() {
 
         const saveQuoteHeader = async (payload: Record<string, unknown>) => {
           if (isEditMode && quote?.id) {
-            const { error } = await supabase.from('quotes').update(payload).eq('id', quote.id);
+            const { error } = await supabase.from('quotes').update(payload).eq('id', quote.id).eq('user_id', owner);
             if (error) throw error;
-            await supabase.from('quote_items').delete().eq('quote_id', quote.id);
+            const { error: deleteError } = await supabase.from('quote_items').delete().eq('quote_id', quote.id);
+            if (deleteError) throw deleteError;
             return quote.id as string;
           }
 
@@ -655,36 +682,53 @@ export default function JobConfigScreen() {
           return newQuote.id as string;
         };
 
-        let targetId = quote?.id;
-
-        // Lógica de Upsert
-        try {
-            targetId = await saveQuoteHeader(quoteData);
-        } catch (headerError) {
-            if (!isOfferFlow || !isRequestLinkColumnError(headerError)) throw headerError;
-
-            const { client_request_id: _requestId, client_request_match_id: _matchId, ...legacyQuoteData } = quoteData;
-            targetId = await saveQuoteHeader(legacyQuoteData);
-        }
-
-        // Guardar items
-        if (items.length > 0) {
-            const itemsPayload = items.map(i => ({
-                quote_id: targetId,
+        const itemsPayload = items.map((i, position) => ({
                 description: i.name,
+                position,
+                item_type: i.type,
+                unit: i.unit || 'unidad',
+                technical_notes: i.technicalNotes || null,
                 unit_price: i.price,
                 quantity: i.quantity,
                 metadata: {
+                  ...i.metadata,
                   type: i.type,
                   category: i.category,
                   unit: i.unit || null,
                   technicalNotes: i.technicalNotes || null,
                   sourceRef: i.sourceRef || null,
                   masterItemId: i.masterItemId || null,
+                  ...(i.surfaceMeasurements ? { surfaceMeasurements: i.surfaceMeasurements } : {}),
                 }
-            }));
-            const { error: itemsError } = await supabase.from('quote_items').insert(itemsPayload);
-            if (itemsError) throw itemsError;
+        }));
+
+        let targetId: string;
+        if (projectQuote) {
+          const { data, error } = await supabase.rpc('create_project_quote', {
+            p_quote_id: projectQuoteId,
+            p_country_code: projectQuote.countryCode,
+            p_tool: projectQuote.tool,
+            p_project_key: projectQuote.projectKey,
+            p_quote: quoteData,
+            p_items: itemsPayload,
+          });
+          if (error || data?.id !== projectQuoteId) {
+            if (error?.code === 'PT402') throw error;
+            throw new Error('No se confirmó el presupuesto del proyecto. Tu borrador sigue guardado. Podés reintentar.');
+          }
+          targetId = data.id;
+        } else {
+          try {
+            targetId = await saveQuoteHeader(quoteData);
+          } catch (headerError) {
+            if (!isOfferFlow || !isRequestLinkColumnError(headerError)) throw headerError;
+            const { client_request_id: _requestId, client_request_match_id: _matchId, ...legacyQuoteData } = quoteData;
+            targetId = await saveQuoteHeader(legacyQuoteData);
+          }
+          if (itemsPayload.length) {
+            const { error } = await supabase.from('quote_items').insert(itemsPayload.map(item => ({ ...item, quote_id: targetId })));
+            if (error) throw error;
+          }
         }
 
         const pendingAttachments = attachments.filter((item) => item.localUri && !item.url);
@@ -692,7 +736,12 @@ export default function JobConfigScreen() {
           await uploadAttachmentItems(targetId, user.id, pendingAttachments);
         }
 
-        const roundedTotal = Math.round(totalWithTax * 100) / 100;
+        try {
+          await draft.clear();
+        } catch {
+          Alert.alert('Presupuesto guardado', 'La copia local todavía está en este dispositivo.');
+        }
+        allowExit.current = true;
 
         if (isOfferFlow && offerRequest?.id && targetId) {
           const etaHours = Math.max(1, Math.round(parseNumber(offerEtaHours)));
@@ -706,7 +755,7 @@ export default function JobConfigScreen() {
           }
 
           try {
-            const payload = await submitOffer(offerRequest.id, roundedTotal, etaHours, targetId);
+            const payload = await submitOffer(offerRequest.id, totalWithTax, etaHours, targetId);
 
             if (targetId && payload?.match?.id) {
               await supabase
@@ -752,11 +801,15 @@ export default function JobConfigScreen() {
         }
 
         handleSmartInteraction('heavy');
-        await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
-        navigation.navigate('JobDetail', { jobId: targetId });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ['quotes-list'] }),
+          queryClient.invalidateQueries({ queryKey: ['quote', targetId] }),
+        ]);
+        if (isEditMode) navigation.popTo('JobDetail', { jobId: targetId });
+        else navigation.replace('JobDetail', { jobId: targetId });
 
       } catch (e: any) {
-        Alert.alert("Error", e.message);
+        setSaveError(e?.message || 'No pudimos guardar el presupuesto. Volvé a intentar.');
       } finally {
         setIsSaving(false);
       }
@@ -792,337 +845,412 @@ export default function JobConfigScreen() {
     [items, priceDrafts]
   );
   const activeItems = normalizedItems.filter((item) => item.isActive);
-  const laborItems = activeItems.filter((item) => item.type !== 'material');
-  const materialItems = activeItems.filter((item) => item.type === 'material');
-  const laborTotal = laborItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const materialTotal = materialItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-  const subtotal = laborTotal + materialTotal;
+  const collectorPricesPending = collectorDraft && activeItems.some(item => item.price <= 0);
+  const isMaterial = (type: string) => type === 'material' || type === 'consumable';
+  const laborItems = activeItems.filter((item) => !isMaterial(item.type));
+  const materialItems = activeItems.filter((item) => isMaterial(item.type));
+  const sumLineCents = (lines: typeof activeItems) =>
+    lines.reduce((acc, item) => acc + Math.round(item.price * item.quantity * 100), 0);
+  const laborCents = sumLineCents(laborItems);
+  const materialCents = sumLineCents(materialItems);
+  const subtotalCents = laborCents + materialCents;
   const discountPercent = Math.min(100, Math.max(0, discount));
-  const discountAmount = subtotal * (discountPercent / 100);
-  const subtotalAfterDiscount = Math.max(0, subtotal - discountAmount);
-  const taxAmount = applyTax ? subtotalAfterDiscount * 0.21 : 0;
-  const totalWithTax = subtotalAfterDiscount + taxAmount;
+  const discountCents = Math.round(subtotalCents * discountPercent / 100);
+  const discountedCents = subtotalCents - discountCents;
+  const taxCents = applyTax ? Math.round(discountedCents * taxRate) : 0;
+  const laborTotal = laborCents / 100;
+  const materialTotal = materialCents / 100;
+  const subtotal = subtotalCents / 100;
+  const discountAmount = discountCents / 100;
+  const taxAmount = taxCents / 100;
+  const totalWithTax = (discountedCents + taxCents) / 100;
   const laborCount = laborItems.length;
   const materialCount = materialItems.length;
-  const hasClientInfo = clientName.trim().length > 0 && !!clientAddress?.trim();
-  const hasItems = normalizedItems.length > 0;
-  const calculatorUnitLabel = calculatorUnit === 'm3' ? 'm3' : 'm2';
-  const selectedToolRate = Number(selectedTool?.suggested_price || 0);
-  const calculatorEmptyText = masterItemsLoading
-    ? 'Cargando articulos del catalogo...'
-    : normalizedCalculatorSearch
-      ? `No encontramos articulos por ${calculatorUnitLabel} para "${calculatorSearch.trim()}".`
-      : `No encontramos articulos con unidad ${calculatorUnitLabel} en el catalogo activo.`;
-
-  // --- RENDERIZADO DE ITEMS ---
   const renderItemList = (category: 'labor' | 'material') => {
-    const filteredItems = normalizedItems.filter((item) => {
-        const type = item.type || 'labor';
-        return type === category || (!type && category === 'labor');
-    });
-    
+    const filteredItems = normalizedItems.filter((item) => category === 'material' ? isMaterial(item.type) : item.type === 'labor');
     if (filteredItems.length === 0) {
-        return (
-            <View style={styles.emptyContainer}>
-                <Ionicons name={category === 'labor' ? "hammer-outline" : "cube-outline"} size={48} color="#CBD5E1" />
-                <Text style={styles.emptyText}>No hay {category === 'labor' ? 'mano de obra' : 'materiales'}</Text>
-            </View>
-        );
+      return (
+        <View style={styles.emptyContainer}>
+          <Ionicons name={category === 'labor' ? 'hammer-outline' : 'cube-outline'} size={20} color={COLORS.textLight} />
+          <Text style={styles.emptyText}>
+            {category === 'labor' ? 'Sin partidas de mano de obra' : 'Sin partidas de materiales'}
+          </Text>
+        </View>
+      );
     }
 
     return filteredItems.map((item, index) => {
-        const unitPrice = item.price;
-        const quantity = item.quantity;
-        const totalPrice = unitPrice * quantity;
-        const itemId = item.id ? item.id.toString() : '';
-        const itemName = item.name || '';
-        const itemUnit = formatMasterItemUnitLabel(item.unit);
-        const unitLabel = itemUnit ? `Precio por ${itemUnit}` : 'Precio unitario';
-        const quantityLabel = itemUnit ? `${quantity} ${itemUnit}` : `${quantity}`;
-        const technicalSummary = compactTechnicalNotesText(item.technicalNotes, { maxLength: 180 });
-        const hasEmbeddedTechnical = !!technicalSummary && itemName.includes(technicalSummary);
-        const accentColor = item.type === 'material' ? '#38BDF8' : COLORS.primary;
-        const priceDraft = itemId ? priceDrafts[itemId] : undefined;
-        const displayPrice = priceDraft ?? (unitPrice ? unitPrice.toString() : '');
+      const itemId = item.id ? item.id.toString() : '';
+      const itemName = item.name || '';
+      const unit = item.surfaceMeasurements ? 'm²' : formatMasterItemUnitLabel(item.unit);
+      const displayPrice = priceDrafts[itemId] ?? (item.price ? item.price.toString() : '');
 
-        return (
-            <View key={item.id || index} style={[styles.itemCard, { borderLeftColor: accentColor }]}>
-                <View style={styles.itemInfo}>
-                    <TextInput
-                        style={styles.itemNameInput}
-                        value={itemName}
-                        placeholder="Nombre del item"
-                        placeholderTextColor="#94A3B8"
-                        onChangeText={(text) => {
-                          if (!itemId) return;
-                          updateItemName(itemId, text);
-                        }}
-                    />
-                    <Text style={styles.itemMeta}>
-                        {unitLabel}: ${formatCurrency(unitPrice)} · Cantidad: {quantityLabel} · Total: ${formatCurrency(totalPrice)}
-                    </Text>
-                    {!!technicalSummary && !hasEmbeddedTechnical && (
-                        <Text style={styles.itemTechnicalNote}>{technicalSummary}</Text>
-                    )}
-                    <View style={styles.quantityControls}>
-                        <TouchableOpacity style={[styles.qtyBtn, { borderColor: accentColor }]} onPress={() => handleUpdateQty(item.id, -1)}>
-                            <Ionicons name="remove" size={16} color={accentColor} />
-                        </TouchableOpacity>
-                        <Text style={styles.qtyText}>{item.quantity}</Text>
-                        <TouchableOpacity style={[styles.qtyBtn, { borderColor: accentColor }]} onPress={() => handleUpdateQty(item.id, 1)}>
-                            <Ionicons name="add" size={16} color={accentColor} />
-                        </TouchableOpacity>
-                    </View>
+      return (
+        <View key={item.id || index} style={styles.itemCard}>
+          <View style={styles.itemRow}>
+            <Text style={styles.fieldLabel}>Descripción</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Quitar partida ${index + 1}`}
+              onPress={() => handleRemoveItem(item.id)}
+              style={styles.iconButton}
+            >
+              <Ionicons name="trash-outline" size={18} color="#A83E33" />
+            </TouchableOpacity>
+          </View>
+          <TextInput
+            style={styles.itemNameInput}
+            accessibilityLabel={`Descripción de la partida ${index + 1}`}
+            value={itemName}
+            multiline
+            placeholder="Nombre de la partida"
+            placeholderTextColor={COLORS.textLight}
+            onChangeText={(text) => { if (itemId) updateItemName(itemId, text); }}
+          />
+          <ItemSpecifications itemName={itemName} notes={item.technicalNotes} collapsible />
+          {item.surfaceMeasurements ? (
+            <QuoteItemMeasurements measurements={item.surfaceMeasurements} position={index + 1}
+              onEdit={() => setMeasurementEdit({ scope: initKey, itemId })} />
+          ) : null}
+          <View style={styles.itemFields}>
+            <View style={styles.quantityField}>
+              <Text style={styles.fieldLabel}>{item.surfaceMeasurements ? 'Cantidad neta' : unit ? `Cantidad (${unit})` : 'Cantidad'}</Text>
+              {item.surfaceMeasurements ? (
+                <View style={[styles.quantityControls, styles.measuredQuantity]}>
+                  <Text style={styles.qtyText} accessibilityLiveRegion="polite">{formatSurfaceArea(item.quantity)}</Text>
                 </View>
-                <View style={styles.itemActions}>
-                    <View style={styles.priceInputWrapper}>
-                        <Text style={styles.currencySymbol}>$</Text>
-                        <TextInput 
-                            style={styles.priceInput}
-                            keyboardType="numeric"
-                            selectTextOnFocus
-                            value={displayPrice}
-                            onChangeText={(text) => {
-                              if (!itemId) return;
-                              setPriceDrafts((prev) => ({ ...prev, [itemId]: text }));
-                              updateItemPrice(itemId, parseNumber(text));
-                            }}
-                            onBlur={() => {
-                              if (!itemId) return;
-                              setPriceDrafts((prev) => ({
-                                ...prev,
-                                [itemId]: unitPrice ? unitPrice.toString() : '',
-                              }));
-                            }}
-                        />
-                    </View>
-                    <TouchableOpacity onPress={() => handleRemoveItem(item.id)} style={styles.deleteBtn}>
-                        <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
-                    </TouchableOpacity>
-                </View>
+              ) : <View style={styles.quantityControls}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Reducir cantidad de la partida ${index + 1}`}
+                  style={styles.iconButton}
+                  onPress={() => handleUpdateQty(item.id, -1)}
+                >
+                  <Ionicons name="remove" size={18} color={COLORS.secondary} />
+                </TouchableOpacity>
+                <Text style={styles.qtyText}>{item.quantity.toLocaleString('es-AR', { maximumFractionDigits: 20 })}</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Aumentar cantidad de la partida ${index + 1}`}
+                  style={styles.iconButton}
+                  onPress={() => handleUpdateQty(item.id, 1)}
+                >
+                  <Ionicons name="add" size={18} color={COLORS.secondary} />
+                </TouchableOpacity>
+              </View>}
             </View>
-        );
+            <View style={styles.priceField}>
+              <Text style={styles.fieldLabel}>{unit ? `Precio por ${unit}` : 'Precio unitario'}</Text>
+              <View style={styles.priceInputWrapper}>
+                <Text style={styles.fieldLabel}>$</Text>
+                <TextInput
+                  style={styles.priceInput}
+                  accessibilityLabel={`Precio unitario de la partida ${index + 1}`}
+                  keyboardType="numeric"
+                  selectTextOnFocus
+                  placeholder={collectorDraft ? 'Pendiente' : '0'}
+                  value={displayPrice}
+                  onChangeText={(text) => {
+                    if (!itemId) return;
+                    setPriceDrafts((prev) => ({ ...prev, [itemId]: text }));
+                    updateItemPrice(itemId, parseNumber(text));
+                  }}
+                  onBlur={() => {
+                    if (!itemId) return;
+                    setPriceDrafts((prev) => ({
+                      ...prev,
+                      [itemId]: item.price ? item.price.toString() : '',
+                    }));
+                  }}
+                />
+              </View>
+            </View>
+          </View>
+          <View style={[styles.itemRow, styles.itemTotal]}>
+            <Text style={styles.fieldLabel}>Total de la partida</Text>
+            <Text style={styles.itemTotalValue}>{collectorDraft && item.price <= 0 ? 'Pendiente' : operationMoney(item.price * item.quantity)}</Text>
+          </View>
+        </View>
+      );
     });
   };
 
-  const renderSummary = (variant: 'stack' | 'side') => (
-    <View style={[styles.summaryBox, variant === 'side' && styles.summaryBoxSide]}>
-        <View style={styles.summaryTop}>
-            <View>
-                <Text style={styles.summaryTitle}>Ticket</Text>
-                <Text style={styles.summarySubtitle}>Resumen del presupuesto</Text>
-            </View>
-            <View style={[styles.summaryStatus, hasClientInfo && hasItems && styles.summaryStatusActive]}>
-                <Ionicons
-                    name={hasClientInfo && hasItems ? 'checkmark-circle' : 'time-outline'}
-                    size={14}
-                    color={hasClientInfo && hasItems ? '#16A34A' : '#94A3B8'}
-                />
-                <Text style={[styles.summaryStatusText, hasClientInfo && hasItems && styles.summaryStatusTextActive]}>
-                    {hasClientInfo && hasItems ? 'Listo' : 'En curso'}
-                </Text>
-            </View>
+  const renderSummary = () => (
+    <View style={[styles.panel, styles.summaryBox]}>
+      <Text accessibilityRole="header" style={styles.panelTitle}>Resumen del importe</Text>
+      <View style={styles.itemRow}>
+        <Text style={styles.fieldLabel}>Mano de obra</Text>
+        <Text style={styles.itemTotalValue}>{operationMoney(laborTotal)}</Text>
+      </View>
+      <View style={styles.itemRow}>
+        <Text style={styles.fieldLabel}>Materiales</Text>
+        <Text style={styles.itemTotalValue}>{collectorPricesPending ? 'Pendiente' : operationMoney(materialTotal)}</Text>
+      </View>
+      <View style={[styles.itemRow, styles.subtotalRow]}>
+        <Text style={styles.secondaryLabel}>Subtotal</Text>
+        <Text style={styles.itemTotalValue}>{collectorPricesPending ? 'Pendiente' : operationMoney(subtotal)}</Text>
+      </View>
+      <View style={styles.itemRow}>
+        <View style={styles.adjustmentCopy}>
+          <Text style={styles.secondaryLabel}>Descuento</Text>
+          {discountAmount > 0 ? <Text style={styles.fieldLabel}>− {operationMoney(discountAmount)}</Text> : null}
         </View>
-
-        <View style={styles.summaryLine}>
-            <Text style={styles.summaryLineLabel}>Mano de obra</Text>
-            <Text style={styles.summaryLineValue}>${formatCurrency(laborTotal)}</Text>
+        <View style={styles.discountInputContainer}>
+          <TextInput
+            accessibilityLabel="Descuento en porcentaje"
+            style={styles.discountInput}
+            keyboardType="numeric"
+            selectTextOnFocus
+            value={discount.toString()}
+            onChangeText={(text) => setDiscount(Math.min(100, Math.max(0, parseNumber(text))))}
+          />
+          <Text style={styles.fieldLabel}>%</Text>
         </View>
-        <View style={styles.summaryLine}>
-            <Text style={styles.summaryLineLabel}>Materiales</Text>
-            <Text style={styles.summaryLineValue}>${formatCurrency(materialTotal)}</Text>
-        </View>
-        <View style={styles.summaryLine}>
-            <Text style={styles.summaryLineLabel}>Descuento (%)</Text>
-            <View style={styles.discountInputContainer}>
-                <TextInput
-                    style={styles.discountInput}
-                    keyboardType="numeric"
-                    placeholder="0"
-                    selectTextOnFocus
-                    value={discount.toString()}
-                    onChangeText={(t) => setDiscount(Math.min(100, Math.max(0, parseNumber(t))))}
-                />
-                <Text style={styles.percentSuffix}>%</Text>
-            </View>
-        </View>
-        {isOfferFlow && (
-          <View style={styles.summaryLine}>
-            <Text style={styles.summaryLineLabel}>Tiempo estimado</Text>
-            <View style={styles.discountInputContainer}>
-              <TextInput
-                style={styles.discountInput}
-                keyboardType="numeric"
-                placeholder="24"
-                selectTextOnFocus
-                value={offerEtaHours}
-                onChangeText={setOfferEtaHours}
-              />
-              <Text style={styles.percentSuffix}>hs</Text>
-            </View>
-          </View>
-        )}
-        <View style={styles.summaryLine}>
-            <View>
-                <Text style={styles.summaryLineLabel}>IVA 21%</Text>
-                <Text style={styles.summaryLineHint}>{applyTax ? 'Aplicado' : 'No aplicado'}</Text>
-            </View>
-            <Text style={styles.summaryLineValue}>${formatCurrency(taxAmount)}</Text>
-        </View>
-        <View style={styles.summaryToggleRow}>
-            <Text style={styles.summaryToggleLabel}>Aplicar IVA</Text>
-            <Switch 
-                value={applyTax} 
-                onValueChange={(v) => {
-                    handleSmartInteraction('light');
-                    setApplyTax(v);
-                }} 
-                trackColor={{ false: "#E2E8F0", true: COLORS.primary + "50" }}
-                thumbColor={applyTax ? COLORS.primary : '#f4f3f4'} 
+      </View>
+      {isOfferFlow && (
+        <View style={styles.itemRow}>
+          <Text style={styles.fieldLabel}>Tiempo estimado</Text>
+          <View style={styles.discountInputContainer}>
+            <TextInput
+              accessibilityLabel="Tiempo estimado en horas"
+              style={styles.discountInput}
+              keyboardType="numeric"
+              placeholder="24"
+              selectTextOnFocus
+              value={offerEtaHours}
+              onChangeText={setOfferEtaHours}
             />
+            <Text style={styles.fieldLabel}>hs</Text>
+          </View>
         </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryTotalRow}>
-            <Text style={styles.summaryTotalLabel}>Total estimado</Text>
-            <Text style={styles.summaryTotalValue}>${formatCurrency(totalWithTax)}</Text>
+      )}
+      <View style={styles.itemRow}>
+        <View style={styles.adjustmentCopy}>
+          <Text style={styles.secondaryLabel}>IVA {taxRate.toLocaleString('es-AR', { style: 'percent', maximumFractionDigits: 2 })}</Text>
+          {applyTax ? <Text style={styles.fieldLabel}>+ {operationMoney(taxAmount)}</Text> : null}
         </View>
-        <View style={styles.summaryFootnote}>
-            <Ionicons name="shield-checkmark-outline" size={16} color="#94A3B8" />
-            <Text style={styles.summaryFootnoteText}>
-              {isOfferFlow ? 'Al enviar, esta oferta llega al cliente desde Operativo.' : 'Guarda para confirmar el presupuesto.'}
-            </Text>
-        </View>
+        <Switch
+          accessibilityLabel="Aplicar IVA"
+          value={applyTax}
+          onValueChange={(value) => {
+            handleSmartInteraction('light');
+            setApplyTax(value);
+          }}
+          trackColor={{ false: COLORS.border, true: COLORS.primary }}
+          thumbColor={COLORS.white}
+        />
+      </View>
     </View>
   );
 
   // --- UI PRINCIPAL ---
+  const screenTitle = isOfferFlow ? 'Presupuesto para oferta' : isEditMode ? 'Editar presupuesto'
+    : duplicateQuoteId ? 'Duplicar presupuesto' : 'Nuevo presupuesto';
+  const retryLoad = () => {
+    hasLoadedData.current = null;
+    setFormReady(false);
+    setStorageError('');
+    setAttempt(value => value + 1);
+  };
+  if (!formReady || storageError) {
+    return <View style={styles.mainContainer}>
+      <ScreenHeader showBack />
+      <BrandScrollView contentContainerStyle={styles.scrollContent}>
+        <ScreenTitle title={screenTitle} />
+        <View style={styles.panel}>
+          {conflict ? <>
+            <Text accessibilityRole="header" style={styles.panelTitle}>Hay cambios en el presupuesto</Text>
+            <Text style={styles.draftNote}>El presupuesto cambió desde que guardaste esta copia. Podés recuperar tus datos y revisarlos antes de guardar.</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.draftButton} onPress={() => restoreDraft(conflict)}>
+              <Text style={styles.draftButtonLabel}>Recuperar mi borrador</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" style={styles.draftButton} onPress={discardDraft}>
+              <Text style={styles.draftButtonLabel}>Descartar copia local</Text>
+            </TouchableOpacity>
+          </> : initialError || storageError ? <>
+            <Text accessibilityRole="alert" style={styles.draftNote}>{storageError || initialError}</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.draftButton} onPress={retryLoad}>
+              <Text style={styles.draftButtonLabel}>Reintentar</Text>
+            </TouchableOpacity>
+            {storageError && initialForm.current ? <TouchableOpacity accessibilityRole="button" style={styles.draftButton} onPress={discardDraft}>
+              <Text style={styles.draftButtonLabel}>Descartar copia local</Text>
+            </TouchableOpacity> : null}
+          </> : <ActivityIndicator accessibilityLabel="Cargando el borrador" color={COLORS.brand} />}
+        </View>
+      </BrandScrollView>
+    </View>;
+  }
+  const autoSaveMessage = draft.status === 'saved' ? 'Guardado en este dispositivo'
+    : draft.status === 'saving' ? 'Guardando borrador…'
+    : draft.status === 'error' ? 'No pudimos guardar el borrador en este dispositivo.' : '';
+  const surfaceCalculator = <SurfaceCalculator key={initKey} visible={activeCategory === 'labor'} initialUnit={calculatorUnit}
+    projectCatalog={projectQuote} onAdd={(reference, quantity, price, measurements) => handleAddItem({
+      source: 'manual', name: reference.name, quantity, price, reference,
+    }, measurements)} />;
+
   return (
     <View style={styles.mainContainer}>
         <ScreenHeader
-          title={isOfferFlow ? "Enviar Presupuesto" : isEditMode ? "Editar Trabajo" : "Nuevo Presupuesto"}
           showBack
         />
         
         <View style={[styles.centerWebContainer, IS_WEB && contentMaxWidth ? { maxWidth: contentMaxWidth } : null]}>
             <KeyboardAvoidingView 
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+                behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
                 style={{ flex: 1 }}
                 // Ajuste fino para que el teclado no tape el input de Google
                 keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}
             >
-                <ScrollView 
+                <BrandScrollView
                     contentContainerStyle={[styles.scrollContent, IS_WEB && styles.scrollContentWeb]} 
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="always"
+                    pointerEvents={isSaving ? 'none' : 'auto'}
                 >
+                    <ScreenTitle title={screenTitle} subtitle={projectQuote?.trade.label} />
+                    {calculatorUnit ? surfaceCalculator : null}
+                    {autoSaveMessage ? (
+                      <View style={styles.draftBar}>
+                        <Ionicons name={draft.status === 'saved' ? 'checkmark-circle-outline' : 'save-outline'} size={19} color={COLORS.brand} />
+                        <View style={styles.draftStatus}>
+                          {recovered && draft.status === 'saved' ? <Text style={styles.draftButtonLabel}>Borrador recuperado</Text> : null}
+                          <Text accessibilityLiveRegion="polite" style={styles.draftNote}>{autoSaveMessage}</Text>
+                        </View>
+                        {draft.status === 'error' ? <TouchableOpacity accessibilityRole="button" style={styles.draftButton}
+                          onPress={() => { void draft.flush(); }}>
+                          <Text style={styles.draftButtonLabel}>Reintentar</Text>
+                        </TouchableOpacity> : draft.hasDraft ? <TouchableOpacity accessibilityRole="button" accessibilityLabel="Descartar borrador local"
+                          style={styles.draftButton} onPress={discardDraft}>
+                          <Text style={styles.draftButtonLabel}>Descartar</Text>
+                        </TouchableOpacity> : null}
+                      </View>
+                    ) : null}
+                    {!isEditMode && !isOfferFlow ? (
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Usar plantilla"
+                        style={styles.templateButton} onPress={() => setTemplateOpen(true)}>
+                        <Ionicons name="layers-outline" size={20} color={COLORS.brand} />
+                        <Text style={styles.templateLabel}>Usar plantilla</Text>
+                        <Ionicons name="chevron-forward" size={16} color={COLORS.brand} />
+                      </TouchableOpacity>
+                    ) : null}
                     <View style={styles.addressWrapper}>
-                        <LinearGradient
-                            colors={['#0F172A', '#1F2937']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={[
-                                styles.hero,
-                                !isWideLayout && styles.heroCompact,
-                            ]}
-                        >
-                            <View style={styles.heroGlow} />
-                            <View style={[styles.heroContent, isWideLayout && styles.heroContentWide]}>
-                                <View style={styles.heroLeft}>
-                                    <Text style={styles.heroEyebrow}>COTIZADOR URBANFIX</Text>
-                                    <Text style={styles.heroTitle}>
-                                        {isOfferFlow ? 'Presupuesto para oferta' : isEditMode ? 'Editar presupuesto' : 'Nuevo presupuesto'}
-                                    </Text>
-                                    <Text style={styles.heroSubtitle}>
-                                        Crea una propuesta clara, con totales al instante.
-                                    </Text>
-                                </View>
-                                <View style={styles.heroTotalCard}>
-                                    <Text style={styles.heroTotalLabel}>Total estimado</Text>
-                                    <Text style={styles.heroTotalValue}>${formatCurrency(totalWithTax)}</Text>
-                                    <Text style={styles.heroTotalMeta}>{applyTax ? 'IVA incluido' : 'Sin IVA'}</Text>
-                                </View>
-                            </View>
-                        {!isHeaderCompact && (
-                            <View style={styles.heroSteps}>
-                                <View style={[styles.stepChip, hasClientInfo && styles.stepChipActive]}>
-                                    <Ionicons
-                                        name="person-outline"
-                                        size={14}
-                                        color={hasClientInfo ? '#0F172A' : '#E2E8F0'}
-                                    />
-                                    <Text style={[styles.stepChipText, hasClientInfo && styles.stepChipTextActive]}>
-                                        Cliente
-                                    </Text>
-                                </View>
-                                <View style={[styles.stepChip, hasItems && styles.stepChipActive]}>
-                                    <Ionicons
-                                        name="hammer-outline"
-                                        size={14}
-                                        color={hasItems ? '#0F172A' : '#E2E8F0'}
-                                    />
-                                    <Text style={[styles.stepChipText, hasItems && styles.stepChipTextActive]}>
-                                        Items
-                                    </Text>
-                                </View>
-                                <View style={[styles.stepChip, hasItems && hasClientInfo && styles.stepChipActive]}>
-                                    <Ionicons
-                                        name="document-text-outline"
-                                        size={14}
-                                        color={hasItems && hasClientInfo ? '#0F172A' : '#E2E8F0'}
-                                    />
-                                    <Text
-                                        style={[
-                                            styles.stepChipText,
-                                            hasItems && hasClientInfo && styles.stepChipTextActive,
-                                        ]}
-                                    >
-                                        Total
-                                    </Text>
-                                </View>
-                            </View>
-                        )}
-                        </LinearGradient>
-
                         <View style={styles.panel}>
-                            <View style={styles.panelHeader}>
-                                <View style={styles.panelHeaderLeft}>
-                                    <Text style={styles.panelTitle}>Datos del cliente</Text>
-                                    <Text style={styles.panelHint}>Agrega nombre y direccion para iniciar.</Text>
-                                </View>
-                                <View style={[styles.statusBadge, hasClientInfo && styles.statusBadgeActive]}>
-                                    <Ionicons
-                                        name={hasClientInfo ? 'checkmark-circle' : 'time-outline'}
-                                        size={14}
-                                        color={hasClientInfo ? '#16A34A' : '#94A3B8'}
-                                    />
-                                    <Text style={[styles.statusBadgeText, hasClientInfo && styles.statusBadgeTextActive]}>
-                                        {hasClientInfo ? 'Listo' : 'Pendiente'}
-                                    </Text>
-                                </View>
-                            </View>
+                            <Text accessibilityRole="header" style={[styles.panelTitle, styles.clientHeading]}>Cliente y obra</Text>
                             <ClientAddressForm 
+                                key={formReset}
                                 variant="inline"
                                 initialName={clientName}
                                 initialAddress={clientAddress}
                                 initialLocation={location}
                                 onClientNameChange={setClientName}
+                                onAddressInput={text => {
+                                    if (text === clientAddress) return;
+                                    setClientAddress(text);
+                                    setLocation({ lat: 0, lng: 0 });
+                                }}
                                 onLocationChange={(addr, lat, lng) => {
                                     setClientAddress(addr);
                                     setLocation({ lat, lng });
                                 }}
                             />
+                            {!isOfferFlow ? <View style={styles.workTitleField}>
+                                <Text style={styles.secondaryLabel}>Título del trabajo <Text style={styles.fieldLabel}>· Opcional</Text></Text>
+                                <TextInput accessibilityLabel="Título del trabajo"
+                                    placeholder="Ej. Refacción de cocina" placeholderTextColor={COLORS.textLight}
+                                    value={workTitle} maxLength={220}
+                                    onChangeText={value => setTitleField({ scope: initKey, value, edited: true })}
+                                    style={styles.workTitleInput} />
+                            </View> : null}
                         </View>
                     </View>
 
-                    {/* ZIndex bajo para el resto */}
-                    <View style={{ zIndex: 1, marginTop: 12 }}>
+                    <View style={styles.sections}>
                         <View style={[styles.contentGrid, isWideLayout && styles.contentGridWide]}>
                             <View style={styles.mainColumn}>
                                 <View style={styles.panel}>
                                     <View style={styles.panelHeader}>
+                                        <Text accessibilityRole="header" style={styles.panelTitle}>Partidas</Text>
+                                        {activeItems.length > 0 ? <Text style={styles.fieldLabel}>
+                                            {activeItems.length} {activeItems.length === 1 ? 'partida' : 'partidas'}
+                                        </Text> : null}
+                                    </View>
+                                    <View style={styles.costsCard}>
+                                        <View style={styles.tabsWrapper}>
+                                            <View style={styles.tabsContainer} accessibilityRole="tablist">
+                                                <TouchableOpacity
+                                                    accessibilityRole="tab"
+                                                    accessibilityLabel="Mano de obra"
+                                                    accessibilityState={{ selected: activeCategory === 'labor' }}
+                                                    onPress={() => {
+                                                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                                                        setActiveCategory('labor');
+                                                    }}
+                                                    style={[styles.tab, activeCategory === 'labor' && styles.activeTab]}
+                                                >
+                                                    <Text style={[styles.tabText, activeCategory === 'labor' && styles.activeTabText]}>
+                                                        Mano de obra
+                                                    </Text>
+                                                    <View style={[styles.tabBadge, activeCategory === 'labor' && styles.tabBadgeActive]}>
+                                                        <Text style={[styles.tabBadgeText, activeCategory === 'labor' && styles.tabBadgeTextActive]}>
+                                                            {laborCount}
+                                                        </Text>
+                                                    </View>
+                                                </TouchableOpacity>
+                                                <TouchableOpacity
+                                                    accessibilityRole="tab"
+                                                    accessibilityLabel="Materiales"
+                                                    accessibilityState={{ selected: activeCategory === 'material' }}
+                                                    onPress={() => {
+                                                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+                                                        setActiveCategory('material');
+                                                    }}
+                                                    style={[styles.tab, activeCategory === 'material' && styles.activeTab]}
+                                                >
+                                                    <Text style={[styles.tabText, activeCategory === 'material' && styles.activeTabText]}>
+                                                        Materiales
+                                                    </Text>
+                                                    <View style={[styles.tabBadge, activeCategory === 'material' && styles.tabBadgeActive]}>
+                                                        <Text style={[styles.tabBadgeText, activeCategory === 'material' && styles.tabBadgeTextActive]}>
+                                                            {materialCount}
+                                                        </Text>
+                                                    </View>
+                                                </TouchableOpacity>
+                                            </View>
+                                        </View>
+
+                                        <TouchableOpacity
+                                            accessibilityRole="button"
+                                            accessibilityLabel="Agregar partida"
+                                            style={styles.addBlockBtn}
+                                            onPress={() => {
+                                                handleSmartInteraction('light');
+                                                setSelectorOpen(true);
+                                            }}
+                                        >
+                                            <Ionicons name="add-circle-outline" size={20} color={COLORS.text} />
+                                            <Text style={styles.addBlockText}>Agregar partida</Text>
+                                        </TouchableOpacity>
+                                        <View style={styles.listContainer}>
+                                            {renderItemList(activeCategory)}
+                                        </View>
+
+                                        {!calculatorUnit ? surfaceCalculator : null}
+
+                                    </View>
+                                </View>
+                                {!isWideLayout && renderSummary()}
+                                {!isOfferFlow && (!isEditMode || savedCommercial) ? (
+                                    <QuoteCommercialFields values={commercial} error={showRequired ? commercialError : ''}
+                                        onChange={(field, value) => setCommercialFields(current => ({
+                                            key: initKey,
+                                            initial: current?.key === initKey ? current.initial : emptyCommercialTerms,
+                                            values: { ...(current?.key === initKey ? current.values : emptyCommercialTerms), [field]: value },
+                                        }))} />
+                                ) : null}
+                                <View style={styles.panel}>
+                                    <View style={styles.panelHeader}>
                                         <View style={styles.panelHeaderLeft}>
-                                            <Text style={styles.panelTitle}>Adjuntos (opcional)</Text>
-                                            <Text style={styles.panelHint}>Subi fotos solo si lo necesitas.</Text>
+                                            <Text accessibilityRole="header" style={styles.panelTitle}>Adjuntos</Text>
                                         </View>
                                         <View style={styles.panelHeaderRight}>
                                             {showAttachments && (
@@ -1185,332 +1313,68 @@ export default function JobConfigScreen() {
                                                 )}
                                             </View>
                                             <Text style={styles.attachmentsNote}>
-                                                {canUploadAttachments
-                                                  ? 'Se suben al instante.'
-                                                  : 'Se suben al guardar el presupuesto.'}
+                                                {attachments.some(item => item.localUri && !item.url && !item.isUploading)
+                                                  ? 'Guardá el presupuesto para conservar las fotos pendientes.'
+                                                  : canUploadAttachments ? 'Se suben al instante.' : 'Se suben al guardar el presupuesto.'}
                                             </Text>
                                         </>
                                     )}
                                 </View>
-                                <View style={styles.panel}>
-                                    <View style={styles.panelHeader}>
-                                        <View style={styles.panelHeaderLeft}>
-                                            <Text style={styles.panelTitle}>Armar presupuesto</Text>
-                                            <Text style={styles.panelHint}>Combina catalogo real, calculadora por m2/m3 y edicion manual.</Text>
-                                        </View>
-                                        <View style={styles.panelCounter}>
-                                            <Text style={styles.panelCounterLabel}>Items</Text>
-                                            <Text style={styles.panelCounterValue}>{laborCount + materialCount}</Text>
-                                        </View>
-                                    </View>
-                                    <View style={styles.costsCard}>
-                                        <View style={styles.tabsWrapper}>
-                                            <View style={styles.tabsContainer}>
-                                                <TouchableOpacity 
-                                                    onPress={() => {
-                                                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                                                        setActiveCategory('labor');
-                                                    }} 
-                                                    style={[styles.tab, activeCategory === 'labor' && styles.activeTab]}
-                                                >
-                                                    <Text style={[styles.tabText, activeCategory === 'labor' && styles.activeTabText]}>
-                                                        Mano de obra
-                                                    </Text>
-                                                    <View style={[styles.tabBadge, activeCategory === 'labor' && styles.tabBadgeActive]}>
-                                                        <Text style={[styles.tabBadgeText, activeCategory === 'labor' && styles.tabBadgeTextActive]}>
-                                                            {laborCount}
-                                                        </Text>
-                                                    </View>
-                                                </TouchableOpacity>
-                                                <TouchableOpacity 
-                                                    onPress={() => {
-                                                        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                                                        setActiveCategory('material');
-                                                    }} 
-                                                    style={[styles.tab, activeCategory === 'material' && styles.activeTab]}
-                                                >
-                                                    <Text style={[styles.tabText, activeCategory === 'material' && styles.activeTabText]}>
-                                                        Materiales
-                                                    </Text>
-                                                    <View style={[styles.tabBadge, activeCategory === 'material' && styles.tabBadgeActive]}>
-                                                        <Text style={[styles.tabBadgeText, activeCategory === 'material' && styles.tabBadgeTextActive]}>
-                                                            {materialCount}
-                                                        </Text>
-                                                    </View>
-                                                </TouchableOpacity>
-                                            </View>
-                                        </View>
-
-                                        {activeCategory === 'labor' && (
-                                            <View style={styles.optionalBlock}>
-                                                <TouchableOpacity
-                                                    style={styles.optionalHeader}
-                                                    onPress={() => setShowCalculator((prev) => !prev)}
-                                                    activeOpacity={0.85}
-                                                >
-                                                    <View style={styles.optionalHeaderCopy}>
-                                                        <Text style={styles.optionalTitle}>Calculadora de superficies</Text>
-                                                        <Text style={styles.optionalHint}>
-                                                            Trabaja por m2 y m3 con articulos reales de mano de obra.
-                                                        </Text>
-                                                    </View>
-                                                    <View style={styles.optionalHeaderRight}>
-                                                        <View style={styles.optionalPill}>
-                                                            <Text style={styles.optionalPillText}>{calculatorItems.length} items</Text>
-                                                        </View>
-                                                        <Ionicons
-                                                            name={showCalculator ? 'chevron-up' : 'chevron-down'}
-                                                            size={18}
-                                                            color="#64748B"
-                                                        />
-                                                    </View>
-                                                </TouchableOpacity>
-
-                                                {showCalculator && (
-                                                    <>
-                                                        <View style={styles.calculatorCard}>
-                                                            <View style={styles.calculatorHeader}>
-                                                                <View>
-                                                                    <Text style={styles.calculatorTitle}>Calculadora por superficie</Text>
-                                                                    <Text style={styles.calculatorSubtitle}>
-                                                                        Elige la unidad y despues el articulo exacto del catalogo.
-                                                                    </Text>
-                                                                </View>
-                                                                <View style={styles.unitChips}>
-                                                                    {(['m2', 'm3'] as CalculatorUnit[]).map((unit) => {
-                                                                        const active = calculatorUnit === unit;
-                                                                        return (
-                                                                            <TouchableOpacity
-                                                                                key={unit}
-                                                                                style={[styles.unitChip, active && styles.unitChipActive]}
-                                                                                onPress={() => {
-                                                                                    setCalculatorUnit(unit);
-                                                                                    setCalculatorSearch('');
-                                                                                    setLaborToolOpen(false);
-                                                                                    setToolQuantity('');
-                                                                                }}
-                                                                            >
-                                                                                <Text
-                                                                                    style={[
-                                                                                        styles.unitChipText,
-                                                                                        active && styles.unitChipTextActive,
-                                                                                    ]}
-                                                                                >
-                                                                                    {unit}
-                                                                                </Text>
-                                                                            </TouchableOpacity>
-                                                                        );
-                                                                    })}
-                                                                </View>
-                                                            </View>
-
-                                                            <View style={styles.calculatorSearchBox}>
-                                                                <Ionicons name="search-outline" size={18} color="#64748B" />
-                                                                <TextInput
-                                                                    style={styles.calculatorSearchInput}
-                                                                    placeholder={`Buscar articulo por ${calculatorUnitLabel}`}
-                                                                    placeholderTextColor="#94A3B8"
-                                                                    value={calculatorSearch}
-                                                                    onChangeText={setCalculatorSearch}
-                                                                />
-                                                                <Text style={styles.calculatorSearchCount}>{filteredCalculatorItems.length}</Text>
-                                                            </View>
-
-                                                            <View style={styles.laborTools}>
-                                                                <TouchableOpacity
-                                                                    style={styles.laborToolsHeader}
-                                                                    onPress={() => {
-                                                                        if (!filteredCalculatorItems.length) return;
-                                                                        setLaborToolOpen((prev) => !prev);
-                                                                    }}
-                                                                    activeOpacity={0.85}
-                                                                >
-                                                                    <View style={styles.laborToolsHeaderCopy}>
-                                                                        <Text style={styles.laborToolsLabel}>Articulo calculado</Text>
-                                                                        <Text style={styles.laborToolsHint}>
-                                                                            {selectedTool
-                                                                              ? `${selectedTool.sourceLabel} · sugerido $${formatCurrency(selectedToolRate)}`
-                                                                              : 'Selecciona un articulo de la base activa'}
-                                                                        </Text>
-                                                                        {!!selectedTool?.technicalSummary && (
-                                                                            <Text style={styles.laborToolsDetail}>
-                                                                                {selectedTool.technicalSummary}
-                                                                            </Text>
-                                                                        )}
-                                                                    </View>
-                                                                    <View style={styles.laborToolsValue}>
-                                                                        <Text style={styles.laborToolsValueText} numberOfLines={2}>
-                                                                            {laborToolDisplay}
-                                                                        </Text>
-                                                                        <Ionicons
-                                                                            name={laborToolOpen ? 'chevron-up' : 'chevron-down'}
-                                                                            size={18}
-                                                                            color="#64748B"
-                                                                        />
-                                                                    </View>
-                                                                </TouchableOpacity>
-
-                                                                {laborToolOpen && (
-                                                                    <ScrollView
-                                                                        style={styles.laborToolsMenu}
-                                                                        nestedScrollEnabled
-                                                                        keyboardShouldPersistTaps="handled"
-                                                                    >
-                                                                        {filteredCalculatorItems.map((tool) => (
-                                                                            <TouchableOpacity
-                                                                                key={tool.id}
-                                                                                style={[
-                                                                                    styles.laborToolsOption,
-                                                                                    selectedLaborTool === tool.id && styles.laborToolsOptionActive,
-                                                                                ]}
-                                                                                onPress={() => {
-                                                                                    setSelectedLaborTool(tool.id);
-                                                                                    setLaborToolOpen(false);
-                                                                                    setToolQuantity('');
-                                                                                }}
-                                                                            >
-                                                                                <View style={styles.laborToolsOptionBody}>
-                                                                                    <Text style={styles.laborToolsOptionText}>{tool.name}</Text>
-                                                                                    <Text style={styles.laborToolsOptionMeta}>
-                                                                                        {tool.sourceLabel} · $ {formatCurrency(Number(tool.suggested_price || 0))} / {tool.calculatorUnit}
-                                                                                    </Text>
-                                                                                    {!!tool.technicalSummary && (
-                                                                                        <Text style={styles.laborToolsOptionNote}>
-                                                                                            {tool.technicalSummary}
-                                                                                        </Text>
-                                                                                    )}
-                                                                                </View>
-                                                                            </TouchableOpacity>
-                                                                        ))}
-                                                                    </ScrollView>
-                                                                )}
-                                                            </View>
-
-                                                            <View style={styles.calculatorRow}>
-                                                                <View style={styles.calculatorField}>
-                                                                    <Text style={styles.calculatorLabel}>
-                                                                        {calculatorUnit === 'm3' ? 'Metros cubicos' : 'Metros cuadrados'}
-                                                                    </Text>
-                                                                    <TextInput
-                                                                        style={styles.calculatorInput}
-                                                                        placeholder="Ej: 24"
-                                                                        keyboardType="decimal-pad"
-                                                                        value={toolQuantity}
-                                                                        onChangeText={setToolQuantity}
-                                                                    />
-                                                                </View>
-                                                                <View style={styles.calculatorField}>
-                                                                    <Text style={styles.calculatorLabel}>Precio por {calculatorUnitLabel}</Text>
-                                                                    <TextInput
-                                                                        style={styles.calculatorInput}
-                                                                        placeholder="Ej: 4500"
-                                                                        keyboardType="decimal-pad"
-                                                                        value={toolRate}
-                                                                        onChangeText={setToolRate}
-                                                                    />
-                                                                </View>
-                                                            </View>
-
-                                                            {selectedTool ? (
-                                                                <View style={styles.calculatorSelectedFoot}>
-                                                                    <Text style={styles.calculatorSelectedFootText}>{selectedTool.name}</Text>
-                                                                    <Text style={styles.calculatorSelectedFootMeta}>
-                                                                        Base actual: ${formatCurrency(selectedToolRate)} / {selectedTool.calculatorUnit}
-                                                                    </Text>
-                                                                </View>
-                                                            ) : (
-                                                                <View style={styles.calculatorEmptyState}>
-                                                                    <Ionicons name="alert-circle-outline" size={18} color="#94A3B8" />
-                                                                    <Text style={styles.calculatorEmptyStateText}>{calculatorEmptyText}</Text>
-                                                                </View>
-                                                            )}
-
-                                                            <View style={styles.calculatorTotalRow}>
-                                                                <Text style={styles.calculatorTotalLabel}>Total estimado</Text>
-                                                                <Text style={styles.calculatorTotalValue}>${formatCurrency(toolTotal)}</Text>
-                                                            </View>
-
-                                                            <TouchableOpacity
-                                                                style={[
-                                                                    styles.calculatorAddBtn,
-                                                                    !selectedTool && styles.calculatorAddBtnDisabled,
-                                                                ]}
-                                                                onPress={handleAddLaborCalculator}
-                                                                activeOpacity={0.9}
-                                                                disabled={!selectedTool}
-                                                            >
-                                                                <Ionicons name="add-circle" size={20} color="#FFF" />
-                                                                <Text style={styles.calculatorAddText}>Agregar a Mano de Obra</Text>
-                                                            </TouchableOpacity>
-                                                        </View>
-                                                    </>
-                                                )}
-                                            </View>
-                                        )}
-
-                                        <View style={styles.listHeader}>
-                                            <Text style={styles.listTitle}>
-                                                {activeCategory === 'labor' ? 'Items de mano de obra' : 'Items de materiales'}
-                                            </Text>
-                                            <Text style={styles.listCount}>
-                                                {(activeCategory === 'labor' ? laborCount : materialCount)} items
-                                            </Text>
-                                        </View>
-
-                                        <View style={styles.listContainer}>
-                                            {renderItemList(activeCategory)}
-                                        </View>
-
-                                        <TouchableOpacity 
-                                            style={styles.addBlockBtn} 
-                                            onPress={() => {
-                                                handleSmartInteraction('light');
-                                                setSelectorOpen(true);
-                                            }}
-                                        >
-                                            <Ionicons name="add-circle" size={24} color={COLORS.primary} />
-                                            <Text style={styles.addBlockText}>Agregar {activeCategory === 'labor' ? 'Item' : 'Material'}</Text>
-                                        </TouchableOpacity>
-                                    </View>
-                                </View>
-                                {!isWideLayout && renderSummary('stack')}
                             </View>
                             {isWideLayout && (
                                 <View style={styles.sideColumn}>
-                                    {renderSummary('side')}
+                                    {renderSummary()}
                                 </View>
                             )}
                         </View>
                         
-                        <View style={{ height: 120 }} /> 
                     </View>
-                </ScrollView>
-            </KeyboardAvoidingView>
+                </BrandScrollView>
 
-            <View style={styles.footerOverlay}>
-                <View style={[styles.footerContent, IS_WEB && contentMaxWidth ? { maxWidth: contentMaxWidth } : null]}>
-                    <View style={styles.footerInfo}>
-                        <Text style={styles.footerTotalLabel}>Total</Text>
-                        <Text style={styles.footerTotalValue}>${formatCurrency(totalWithTax)}</Text>
+                <OfixBottomControls safeArea="include" style={styles.footer}>
+                    {saveError ? <Text accessibilityRole="alert" style={styles.requiredNote}>{saveError}</Text> : null}
+                    {showRequired && (missingDetail || commercialError) ? (
+                      <Text accessibilityRole="alert" style={styles.requiredNote}>{missingDetail || commercialError}</Text>
+                    ) : null}
+                    <View style={styles.footerContent} testID="quote-editor-footer">
+                        <View style={styles.footerInfo}>
+                            <Text style={styles.fieldLabel}>Total del presupuesto</Text>
+                            <Text accessibilityLiveRegion="polite" style={styles.footerTotalValue}>{collectorPricesPending ? 'Pendiente' : operationMoney(totalWithTax)}</Text>
+                        </View>
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            accessibilityLabel={saveLabel}
+                            accessibilityState={{ disabled: isSaving, busy: isSaving }}
+                            style={styles.mainBtn}
+                            onPress={handleSave}
+                            disabled={isSaving}
+                        >
+                            {isSaving ? <ActivityIndicator color={COLORS.text} /> : (
+                                <Text style={styles.mainBtnText}>{saveLabel}</Text>
+                            )}
+                        </TouchableOpacity>
                     </View>
-                    <TouchableOpacity style={styles.mainBtn} onPress={handleSave} disabled={isSaving}>
-                        {isSaving ? <ActivityIndicator color="#FFF" /> : (
-                            <>
-                                <Text style={styles.mainBtnText}>{isOfferFlow ? 'ENVIAR PRESUPUESTO' : 'GUARDAR'}</Text>
-                                <Ionicons name="arrow-forward" size={20} color="#FFF" />
-                            </>
-                        )}
-                    </TouchableOpacity>
-                </View>
-            </View>
+                </OfixBottomControls>
+            </KeyboardAvoidingView>
         </View>
 
-        <ItemSelector 
-            visible={isSelectorOpen} 
-            onClose={() => setSelectorOpen(false)} 
+        {isSelectorOpen ? <ItemSelector
+            visible
+            onClose={closeItemSelector}
             onSelect={handleAddItem}
-            filterType={activeCategory} 
-        />
+            filterType={activeCategory}
+            projectCatalog={activeCategory === 'labor' ? projectQuote : undefined}
+            initialItemId={focusedCatalogItem}
+        /> : null}
+        {templateOpen ? <ServiceSelector owner={owner} onClose={() => setTemplateOpen(false)} onSelect={chooseTemplate} /> : null}
+        {measurementItem?.surfaceMeasurements ? (
+          <QuoteItemMeasurementEditor key={measurementItem.id} itemName={measurementItem.name} unitPrice={measurementItem.price}
+            measurements={measurementItem.surfaceMeasurements} onClose={() => setMeasurementEdit(undefined)}
+            onApply={measurements => {
+              updateSurfaceMeasurements(measurementItem.id, measurements);
+              setMeasurementEdit(undefined);
+            }} />
+        ) : null}
     </View>
   );
 }
@@ -1522,10 +1386,10 @@ const styles = StyleSheet.create({
     width: '100%', 
     alignSelf: 'center',
   },
-  scrollContent: { paddingHorizontal: 16, paddingBottom: 24 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
   scrollContentWeb: { paddingHorizontal: 16 },
   addressWrapper: {
-    paddingTop: 16,
+    paddingTop: 4,
     paddingBottom: 4,
     zIndex: 9999,
     elevation: 30,
@@ -1533,107 +1397,48 @@ const styles = StyleSheet.create({
     overflow: 'visible',
     gap: 16,
   },
-  hero: {
-    borderRadius: 20,
-    padding: 18,
-    minHeight: 170,
-    justifyContent: 'space-between',
-    overflow: 'hidden',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 6,
-  },
-  heroCompact: { padding: 14, minHeight: 150 },
-  heroCollapsed: { paddingVertical: 12, minHeight: 120 },
-  heroGlow: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: '#F59E0B',
-    opacity: 0.18,
-    top: -80,
-    right: -40,
-  },
-  heroContent: { gap: 12 },
-  heroContentWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroLeft: { flex: 1, paddingRight: 16 },
-  heroEyebrow: { color: '#FDBA74', fontSize: 11, letterSpacing: 2, fontWeight: '800' },
-  heroTitle: { color: '#F8FAFC', fontSize: 22, fontWeight: '800', fontFamily: FONTS.title || 'System', marginTop: 6 },
-  heroSubtitle: { color: '#E2E8F0', fontSize: 13, lineHeight: 18, marginTop: 6, fontFamily: FONTS.body || 'System' },
-  heroTotalCard: {
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderRadius: 16,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    alignSelf: 'flex-start',
-  },
-  heroTotalLabel: { color: '#E2E8F0', fontSize: 11, fontWeight: '600' },
-  heroTotalValue: { color: '#FCD34D', fontSize: 20, fontWeight: '800', marginTop: 4 },
-  heroTotalMeta: { color: '#E2E8F0', fontSize: 11, marginTop: 4 },
-  heroSteps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  stepChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    backgroundColor: 'rgba(15,23,42,0.3)',
-  },
-  stepChipActive: { backgroundColor: '#FCD34D', borderColor: '#FCD34D' },
-  stepChipText: { fontSize: 11, color: '#E2E8F0', fontWeight: '600' },
-  stepChipTextActive: { color: '#0F172A' },
-
   panel: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 16,
+    backgroundColor: COLORS.card,
+    borderRadius: LAYOUT.cardRadius,
+    padding: 14,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 3,
+    borderColor: COLORS.border,
   },
-  panelHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
-  panelHeaderLeft: { flex: 1 },
+  draftBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12,
+    paddingVertical: 4, marginBottom: 12, backgroundColor: COLORS.card, borderWidth: 1,
+    borderColor: COLORS.border, borderRadius: 12, minHeight: LAYOUT.touchTarget },
+  draftStatus: { flex: 1, minWidth: 0, gap: 2 },
+  draftNote: { fontFamily: FONTS.body, color: COLORS.textSecondary, fontSize: 12, lineHeight: 17 },
+  draftButton: { minHeight: LAYOUT.touchTarget, justifyContent: 'center', paddingHorizontal: 6 },
+  draftButtonLabel: { fontFamily: FONTS.subtitle, color: COLORS.brand, fontSize: 12 },
+  templateButton: { minHeight: LAYOUT.touchTarget, flexDirection: 'row', alignItems: 'center', gap: 9,
+    borderRadius: 12, paddingHorizontal: 12, marginBottom: 12, backgroundColor: COLORS.accentSoft },
+  templateLabel: { flex: 1, minWidth: 0, fontFamily: FONTS.title, color: COLORS.brand, fontSize: 13 },
+  clientHeading: { marginBottom: 14 },
+  workTitleField: { gap: 7, marginTop: 14 },
+  workTitleInput: { ...FORM.input, backgroundColor: COLORS.background },
+  sections: { zIndex: 1, marginTop: 12 },
+  panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
+  panelHeaderLeft: { flexGrow: 1 },
   panelHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  panelEyebrow: { fontSize: 11, letterSpacing: 1.6, color: '#94A3B8', fontWeight: '700' },
-  panelTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 4, fontFamily: FONTS.title || 'System' },
-  panelHint: { fontSize: 12, color: '#64748B', marginTop: 4, fontFamily: FONTS.body || 'System' },
+  panelTitle: { fontSize: 17, color: COLORS.text, fontFamily: FONTS.title },
   collapsePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 6,
+    minHeight: LAYOUT.touchTarget,
     paddingHorizontal: 10,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceMuted,
   },
-  collapseText: { fontSize: 11, color: '#475569', fontWeight: '700' },
-  statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
-  statusBadgeActive: { backgroundColor: '#DCFCE7', borderColor: '#86EFAC' },
-  statusBadgeText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
-  statusBadgeTextActive: { color: '#15803D' },
-  panelCounter: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#FFF7ED', borderWidth: 1, borderColor: '#FCD34D' },
-  panelCounterLabel: { fontSize: 11, color: '#9A3412', fontWeight: '700' },
-  panelCounterValue: { fontSize: 18, color: '#9A3412', fontWeight: '800', marginTop: 2 },
+  collapseText: { fontSize: 12, color: COLORS.text, fontFamily: FONTS.subtitle },
 
   contentGrid: { gap: 18 },
   contentGridWide: { flexDirection: 'row', alignItems: 'flex-start' },
   mainColumn: { flex: 1, minWidth: 0, gap: 16 },
   sideColumn: { width: 340, flexShrink: 0, gap: 16 },
   
-  costsCard: { backgroundColor: '#F8FAFC', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#E2E8F0' },
+  costsCard: { gap: 10 },
 
   attachmentsAction: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   attachmentsActionDisabled: { opacity: 0.6 },
@@ -1647,183 +1452,96 @@ const styles = StyleSheet.create({
   attachmentsEmptyText: { fontSize: 12, color: '#94A3B8', fontWeight: '600' },
   attachmentsNote: { marginTop: 8, fontSize: 11, color: '#94A3B8', fontWeight: '600' },
   
-  tabsWrapper: { marginBottom: 12 },
-  tabsContainer: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 14, padding: 4, borderWidth: 1, borderColor: '#E2E8F0' },
-  tab: { flex: 1, flexDirection: 'row', gap: 8, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  activeTab: { backgroundColor: '#0F172A' },
-  tabText: { fontSize: 13, color: '#64748B', fontWeight: '700' },
-  activeTabText: { color: '#F8FAFC', fontWeight: '800' },
-  tabBadge: { minWidth: 22, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
-  tabBadgeActive: { backgroundColor: '#FCD34D' },
-  tabBadgeText: { fontSize: 11, fontWeight: '800', color: '#475569' },
-  tabBadgeTextActive: { color: '#0F172A' },
+  tabsWrapper: { minWidth: 0 },
+  tabsContainer: { flexDirection: 'row', backgroundColor: COLORS.surfaceMuted, borderRadius: 12, padding: 3, gap: 3 },
+  tab: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, minHeight: LAYOUT.touchTarget, padding: 5, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  activeTab: { backgroundColor: COLORS.secondary },
+  tabText: { fontSize: 13, color: COLORS.textLight, textAlign: 'center', fontFamily: FONTS.subtitle, flexShrink: 1 },
+  activeTabText: { color: COLORS.white },
+  tabBadge: { minWidth: 22, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 999, backgroundColor: COLORS.white, alignItems: 'center', justifyContent: 'center' },
+  tabBadgeActive: { backgroundColor: COLORS.accentSoft },
+  tabBadgeText: { fontSize: 11, fontFamily: FONTS.title, color: COLORS.textLight },
+  tabBadgeTextActive: { color: COLORS.text },
 
-  optionalBlock: {
-    backgroundColor: '#F8FAFC',
+  listContainer: { gap: 10 },
+  itemCard: {
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 14,
-  },
-  optionalHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-  optionalHeaderCopy: { flex: 1, minWidth: 0 },
-  optionalHeaderRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  optionalPill: {
-    paddingVertical: 6,
     paddingHorizontal: 10,
-    borderRadius: 999,
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FDBA74',
+    paddingBottom: 10,
+    gap: 8,
   },
-  optionalPillText: { fontSize: 11, fontWeight: '700', color: '#9A3412' },
-  optionalTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  optionalHint: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
-
-  laborTools: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 14, overflow: 'hidden' },
-  laborToolsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 12, gap: 12 },
-  laborToolsHeaderCopy: { flex: 1, minWidth: 0 },
-  laborToolsLabel: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  laborToolsHint: { fontSize: 11, color: '#94A3B8', marginTop: 2 },
-  laborToolsDetail: { fontSize: 11, color: '#475569', marginTop: 6, lineHeight: 16 },
-  laborToolsValue: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F8FAFC', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', maxWidth: 190 },
-  laborToolsValueText: { fontSize: 12, color: '#334155', fontWeight: '600', maxWidth: 150 },
-  laborToolsMenu: { borderTopWidth: 1, borderTopColor: '#E2E8F0', backgroundColor: '#FFFFFF', maxHeight: 260 },
-  laborToolsOption: { paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  laborToolsOptionActive: { backgroundColor: '#FFF7ED' },
-  laborToolsOptionBody: { gap: 4 },
-  laborToolsOptionText: { fontSize: 13, color: '#1E293B', fontWeight: '600' },
-  laborToolsOptionMeta: { fontSize: 11, color: '#64748B', fontWeight: '600' },
-  laborToolsOptionNote: { fontSize: 11, color: '#475569', lineHeight: 15 },
-
-  calculatorCard: { backgroundColor: '#FFF', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 16 },
-  calculatorHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
-  calculatorTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  calculatorSubtitle: { fontSize: 11, color: '#64748B', marginTop: 4, lineHeight: 16 },
-  calculatorSearchBox: {
+  itemRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  fieldLabel: { fontSize: 12, color: COLORS.textLight, fontFamily: FONTS.subtitle },
+  itemNameInput: { ...FORM.input, fontFamily: FONTS.subtitle, fontSize: 15, textAlignVertical: 'top', backgroundColor: COLORS.background },
+  itemFields: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  quantityField: { flexGrow: 1, flexBasis: 126, gap: 5 },
+  priceField: { flexGrow: 1, flexBasis: 104, gap: 5 },
+  quantityControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    borderRadius: 12,
+    justifyContent: 'space-between',
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 12,
-    height: 46,
-    marginBottom: 12,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceMuted,
   },
-  calculatorSearchInput: { flex: 1, height: '100%', color: '#0F172A', fontSize: 14, fontWeight: '600' },
-  calculatorSearchCount: { fontSize: 11, color: '#64748B', fontWeight: '700' },
-  customToolRow: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', marginBottom: 12 },
-  customToolField: { flex: 1, minWidth: 200 },
-  customToolInput: { height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', paddingHorizontal: 10, fontWeight: '700', color: '#0F172A' },
-  customUnitGroup: { minWidth: 120 },
-  unitChips: { flexDirection: 'row', gap: 8 },
-  unitChip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  unitChipActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  unitChipText: { fontSize: 12, fontWeight: '700', color: '#475569' },
-  unitChipTextActive: { color: '#F8FAFC' },
-  calculatorRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  calculatorField: { flex: 1 },
-  calculatorLabel: { fontSize: 11, color: '#64748B', marginBottom: 6 },
-  calculatorInput: { height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', paddingHorizontal: 10, fontWeight: '700', color: '#0F172A' },
-  calculatorSelectedFoot: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    marginBottom: 12,
-  },
-  calculatorSelectedFootText: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  calculatorSelectedFootMeta: { fontSize: 11, color: '#64748B', marginTop: 4, fontWeight: '600' },
-  calculatorEmptyState: {
+  iconButton: { width: LAYOUT.touchTarget, minHeight: LAYOUT.touchTarget, alignItems: 'center', justifyContent: 'center' },
+  qtyText: { flex: 1, textAlign: 'center', fontSize: 14, fontFamily: FONTS.title, color: COLORS.text },
+  measuredQuantity: { minHeight: LAYOUT.touchTarget + 2 },
+  priceInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
+    minHeight: LAYOUT.touchTarget + 2,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    marginBottom: 12,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    gap: 4,
+    backgroundColor: COLORS.background,
   },
-  calculatorEmptyStateText: { flex: 1, fontSize: 11, color: '#64748B', lineHeight: 16 },
-  calculatorTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  calculatorTotalLabel: { fontSize: 12, color: '#64748B' },
-  calculatorTotalValue: { fontSize: 16, fontWeight: '800', color: COLORS.primary },
-  calculatorAddBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 10, backgroundColor: COLORS.primary },
-  calculatorAddBtnDisabled: { opacity: 0.55 },
-  calculatorAddText: { color: '#FFF', fontWeight: '700' },
+  priceInput: { flex: 1, minWidth: 0, minHeight: LAYOUT.touchTarget, color: COLORS.text, fontSize: 16, fontFamily: FONTS.title, textAlign: 'right' },
+  itemTotal: { padding: 9, borderRadius: 9, backgroundColor: COLORS.accentSoft },
+  itemTotalValue: { color: COLORS.text, fontFamily: FONTS.title, fontSize: 14, flexShrink: 1 },
+  emptyContainer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: COLORS.surfaceMuted },
+  emptyText: { flex: 1, color: COLORS.textLight, fontSize: 13, fontFamily: FONTS.subtitle },
+  addBlockBtn: { ...FORM.button, flexDirection: 'row', gap: 8, backgroundColor: COLORS.accentSoft },
+  addBlockText: { ...FORM.buttonText, fontFamily: FONTS.title },
 
-  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, marginTop: 4 },
-  listTitle: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  listCount: { fontSize: 12, color: '#94A3B8', fontWeight: '600' },
-  listContainer: { marginBottom: 12 },
-  itemCard: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderLeftWidth: 4, borderLeftColor: '#F59E0B', borderRadius: 12, padding: 12, marginBottom: 12, shadowColor: '#0F172A', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: {width:0, height:2}, elevation: 2 },
-  itemInfo: { flex: 1, paddingRight: 8 },
-  itemName: { fontSize: 15, color: '#0F172A', fontWeight: '700', marginBottom: 6 },
-  itemNameInput: {
-    fontSize: 15,
-    color: '#0F172A',
-    fontWeight: '700',
-    marginBottom: 6,
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    outlineStyle: 'solid',
-    outlineWidth: 0,
-    outlineColor: 'transparent',
+  summaryBox: { gap: 10 },
+  subtotalRow: { paddingTop: 10, borderTopWidth: 1, borderTopColor: COLORS.border },
+  secondaryLabel: { color: COLORS.text, fontFamily: FONTS.subtitle, fontSize: 13 },
+  adjustmentCopy: { flex: 1, minWidth: 0, gap: 3 },
+  discountInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: 96,
+    flexShrink: 0,
+    minHeight: LAYOUT.touchTarget,
+    gap: 6,
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 10,
   },
-  itemMeta: { fontSize: 12, color: '#64748B', fontWeight: '600', marginBottom: 6 },
-  itemTechnicalNote: { fontSize: 11, color: '#475569', lineHeight: 16, marginBottom: 8 },
-  quantityControls: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F8FAFC', alignSelf: 'flex-start', padding: 4, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0' },
-  qtyBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF', borderRadius: 6, borderWidth: 1 },
-  qtyText: { fontSize: 14, fontWeight: '700', color: '#1E293B', minWidth: 20, textAlign: 'center' },
+  discountInput: { flex: 1, minWidth: 0, minHeight: LAYOUT.touchTarget - 2, textAlign: 'right', fontFamily: FONTS.title, fontSize: 16, color: COLORS.text },
 
-  itemActions: { alignItems: 'flex-end', gap: 8 },
-  priceInputWrapper: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 8, paddingHorizontal: 10, height: 42, borderWidth: 1, borderColor: '#E2E8F0', width: 120, gap: 6 },
-  currencySymbol: { color: '#94A3B8', fontWeight: '600' },
-  priceInput: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '700', color: '#1E293B', textAlign: 'right', padding: 0, paddingVertical: 0, height: '100%', textAlignVertical: 'center', backgroundColor: 'transparent', outlineStyle: 'solid', outlineWidth: 0, outlineColor: 'transparent', borderWidth: 0, lineHeight: 18 },
-  deleteBtn: { padding: 6 },
-  
-  emptyContainer: { padding: 40, alignItems: 'center', justifyContent: 'center', borderStyle: 'dashed', borderWidth: 2, borderColor: '#E2E8F0', borderRadius: 12, backgroundColor: '#FAFAFA', marginVertical: 10 },
-  emptyText: { color: '#64748B', fontSize: 15, marginTop: 12, fontWeight: '600' },
-  
-  addBlockBtn: { flexDirection: 'row', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 14, justifyContent: 'center', alignItems: 'center', marginTop: 12, borderWidth: 1, borderColor: '#FDBA74', borderStyle: 'dashed' },
-  addBlockText: { marginLeft: 8, color: '#B45309', fontWeight: '700', fontSize: 14 },
-
-  summaryBox: { marginTop: 16, backgroundColor: '#FFFFFF', padding: 16, borderRadius: 18, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
-  summaryBoxSide: { marginTop: 0 },
-  summaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  summaryTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', fontFamily: FONTS.title || 'System' },
-  summarySubtitle: { fontSize: 12, color: '#64748B', marginTop: 4, fontFamily: FONTS.body || 'System' },
-  summaryStatus: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 999, backgroundColor: '#F1F5F9' },
-  summaryStatusActive: { backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#86EFAC' },
-  summaryStatusText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
-  summaryStatusTextActive: { color: '#15803D' },
-  summaryLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  summaryLineLabel: { fontSize: 12, color: '#64748B', fontWeight: '600' },
-  summaryLineValue: { fontSize: 13, color: '#0F172A', fontWeight: '700' },
-  summaryLineHint: { fontSize: 10, color: '#94A3B8', marginTop: 2 },
-  summaryToggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
-  summaryToggleLabel: { fontSize: 12, color: '#475569', fontWeight: '600' },
-  discountInputContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, paddingHorizontal: 8, height: 34 },
-  discountInput: { minWidth: 60, textAlign: 'right', fontWeight: '700', color: COLORS.danger },
-  percentSuffix: { color: COLORS.danger, fontWeight: '700', fontSize: 12, marginLeft: 4 },
-  summaryDivider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 12 },
-  summaryTotalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#0F172A', borderRadius: 12, padding: 12 },
-  summaryTotalLabel: { fontSize: 12, fontWeight: '800', color: '#E2E8F0', letterSpacing: 1 },
-  summaryTotalValue: { fontSize: 20, fontWeight: '800', color: '#FCD34D' },
-  summaryFootnote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
-  summaryFootnoteText: { fontSize: 11, color: '#94A3B8', flex: 1 },
-
-  footerOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: '#0F172A', borderTopWidth: 1, borderTopColor: '#1F2937', padding: 16, paddingBottom: Platform.OS === 'ios' ? 24 : 16, elevation: 20, shadowColor: "#000", shadowOffset: {width:0, height:-4}, shadowOpacity: 0.2 },
-  footerContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'center', width: '100%' },
-  footerInfo: { flexDirection: 'column' },
-  footerTotalLabel: { fontSize: 12, color: '#94A3B8', fontWeight: '600' },
-  footerTotalValue: { fontSize: 20, color: '#F8FAFC', fontWeight: '800' },
-  mainBtn: { flexDirection: 'row', backgroundColor: COLORS.primary, paddingVertical: 14, paddingHorizontal: 24, borderRadius: 999, alignItems: 'center', gap: 8, shadowColor: COLORS.primary, shadowOffset: {width:0, height:4}, shadowOpacity: 0.3, elevation: 4 },
-  mainBtnText: { color: '#FFF', fontSize: 16, fontWeight: '700' }
+  footer: { backgroundColor: COLORS.card, borderTopWidth: 1, borderTopColor: COLORS.border },
+  requiredNote: { color: '#8E2833', fontFamily: FONTS.subtitle, fontSize: 13, lineHeight: 18, paddingHorizontal: 14, paddingTop: 8 },
+  footerContent: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  footerInfo: { flexGrow: 1, minWidth: 0, gap: 2 },
+  footerTotalValue: { fontSize: 19, lineHeight: 24, color: COLORS.brand, fontFamily: FONTS.title, fontVariant: ['tabular-nums'] },
+  mainBtn: { ...FORM.button, minWidth: 132 },
+  mainBtnText: { ...FORM.buttonText, fontFamily: FONTS.title, textAlign: 'center' },
 });

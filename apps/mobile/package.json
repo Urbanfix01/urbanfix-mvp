@@ -2,7 +2,19 @@
   "name": "urbanfix",
   "version": "1.0.0",
   "main": "index.js",
+  "expo": {
+    "autolinking": {
+      "android": {
+        "exclude": ["expo-iap"]
+      }
+    }
+  },
   "scripts": {
+    "check:android-delivery": "node scripts/check-native-delivery.cjs",
+    "check:ios-delivery": "node scripts/check-native-delivery.cjs --platform ios --variant production",
+    "verify:ios-config": "node scripts/verify-ios-config.cjs",
+    "verify:android-config": "node scripts/verify-android-config.cjs",
+    "eas-build-post-install": "node scripts/check-native-delivery.cjs",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -14,7 +26,11 @@
     "build:work-renders": "node ../../scripts/generate-work-previews.mjs",
     "test:catalog-renders": "node --test tests/catalogRenders.test.mjs",
     "test:readiness": "node --test tests/mobileReadiness.test.mjs",
-    "test:navigation": "node --test tests/navigationStartup.test.mjs tests/navigationShell.test.mjs",
+    "test:navigation": "node --test tests/navigationStartup.test.mjs tests/navigationShell.test.mjs tests/navigationForms.test.mjs tests/clientProfileDraft.test.mjs",
+    "test:access": "node --test tests/androidLogin.test.mjs tests/mobileOAuth.test.mjs tests/browserOAuth.test.mjs tests/passwordRecovery.test.mjs tests/passwordRecoveryDialog.test.mjs tests/authNetwork.test.mjs tests/sessionDevices.test.mjs tests/authSessionRace.test.mjs tests/registrationMedia.test.mjs tests/professionalSession.test.mjs tests/navigationStartup.test.mjs tests/navigationShell.test.mjs",
+    "test:profile": "node --test tests/professionalSession.test.mjs tests/professionalProfileFields.test.mjs tests/profileImages.test.mjs tests/publicProfessionalProfile.test.mjs",
+    "test:client": "node --test tests/clientOperations.test.mjs tests/clientReceipts.test.mjs tests/clientScreens.test.mjs",
+    "test:operations": "node --test tests/professionalOperations.test.mjs tests/professionalDraftsFinance.test.mjs tests/professionalScreens.test.mjs tests/professionalQuoteDetail.test.mjs tests/offlineReads.test.mjs tests/offlineScreens.test.mjs",
     "typecheck": "tsc --noEmit",
     "check:bundles": "expo export --platform android --platform ios --output-dir dist/native-check"
   },
@@ -39,9 +55,11 @@
     "expo-auth-session": "~7.0.11",
     "expo-constants": "~18.0.14",
     "expo-crypto": "~15.0.9",
+    "expo-document-picker": "14.0.8",
     "expo-file-system": "~19.0.24",
     "expo-font": "~14.0.12",
     "expo-haptics": "~15.0.8",
+    "expo-iap": "6.7.0",
     "expo-image-picker": "~17.0.11",
     "expo-linear-gradient": "~15.0.7",
     "expo-linking": "~8.0.12",

@@ -1,3 +1,14 @@
+export function parseDecimalInput(text: string) {
+  const value = text.trim();
+  return /^(?:\d+(?:[,.]\d+)?|[,.]\d+)$/.test(value) ? Number(value.replace(',', '.')) : NaN;
+}
+
+export function parsePriceInput(text: string) {
+  const value = text.trim();
+  const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(value);
+  return parseDecimalInput(grouped ? value.replace(/\./g, '') : value);
+}
+
 const parseLocaleNumber = (value: string) => {
   const trimmed = value.replace(/\s+/g, '').trim();
   if (!trimmed) return 0;

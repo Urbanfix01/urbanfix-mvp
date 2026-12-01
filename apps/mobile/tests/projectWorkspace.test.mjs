@@ -1,15 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
-import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { loadMobile } from './helpers/loadMobile.mjs';
 
-const require = createRequire(import.meta.url), ts = require('typescript');
-const source = await readFile(new URL('../src/projects/projectWorkspace.ts', import.meta.url), 'utf8');
-const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } }).outputText;
-const core = await import(`data:text/javascript;base64,${Buffer.from(output).toString('base64')}`);
+const core = await loadMobile('src/projects/projectWorkspace.ts');
+const { projectTradeOptions, matchesProjectTrade } = await loadMobile('src/projects/projectWorkType.ts');
 const owner = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 const scope = { owner, countryCode: 'AR' }, form = { ...core.EMPTY_PROJECT_FORM, name: 'Casa de prueba', width: '22', depth: '33' };
 const digest = async (value) => createHash('sha256').update(value).digest('hex');
@@ -34,6 +31,42 @@ test('invalid dimensions and another account client are rejected', async () => {
   await assert.rejects(f.repo.create(scope, { ...form, width: '0' }));
   await assert.rejects(f.repo.create(scope, { ...form, clientReference: { contactId: randomUUID(), owner: other } }));
   assert.equal(f.storage.size, 0);
+});
+test('the project picker groups plumbing specialties under one labor trade', () => {
+  const options = projectTradeOptions([
+    { type: 'labor', name: 'Colocación de artefacto', rubro: 'SANITARIOS' },
+    { type: 'labor', name: 'Tendido de cañería', rubro: 'GAS' },
+    { type: 'labor', name: 'Colocación de boca', rubro: 'ELECTRICIDAD' },
+    { type: 'labor', name: 'Bajada pluvial exterior', rubro: 'CLOACA, PLUVIAL, VENTILACION' },
+    { type: 'labor', name: 'Parquización (césped)', rubro: 'VARIOS' },
+    { type: 'material', name: 'Tarro de pintura', rubro: 'PINTURAS' },
+  ]);
+  assert.deepEqual(options.slice(0, 4).map(option => option.label), ['Plomería', 'Gas', 'Electricidad', 'Jardinería y poda']);
+  assert.ok(!options.some(option => ['sanitarios', 'pluvial', 'agua y cloaca'].includes(option.key)));
+  assert.ok(!options.some(option => option.key === 'pintura'));
+  assert.ok(!projectTradeOptions([]).some(option => option.key === 'pluvial'));
+});
+test('saving a trade preserves its label and does not persist unmeasured terrain', async () => {
+  const { repo } = fixture();
+  const workType = { kind: 'trade', key: 'pluvial', label: 'Pluvial' };
+  const row = await repo.create(scope, { ...form, workType, width: '', depth: '' });
+  await repo.sync(scope);
+  const { draft } = (await repo.get(scope, row.id)).document;
+  assert.deepEqual(draft.projectInfo.workType, workType);
+  assert.ok(!Object.hasOwn(draft.settings, 'lotWidth'));
+  assert.ok(!Object.hasOwn(draft.settings, 'lotDepth'));
+  await assert.rejects(repo.create(scope, { ...form, workType: { ...workType, key: '../../' } }), /tipo o rubro válido/);
+});
+test('pluvial combines matching labor across rubros without including unrelated devices or material prices', () => {
+  const rows = [
+    { type: 'labor', name: 'Bajada pluvial exterior', rubro: 'SANITARIOS' },
+    { type: 'labor', name: 'Destranque de pluviales', rubro: 'VARIOS' },
+    { type: 'labor', name: 'Cámara de inspección', category: 'Cloaca, Pluvial, Ventilación', rubro: 'SANITARIOS' },
+    { type: 'material', name: 'Caño pluvial' },
+  ];
+  assert.deepEqual(rows.filter(item => matchesProjectTrade(item, 'pluvial')), rows.slice(0, 2));
+  assert.deepEqual(rows.filter(item => matchesProjectTrade(item, 'sanitarios')), [rows[0], rows[2]]);
+  assert.deepEqual(rows.filter(item => matchesProjectTrade(item, 'plomeria')), rows.slice(0, 3));
 });
 test('GPS and manual coordinates retain their source and precision, without inferring cadastral data', () => {
   assert.deepEqual(core.normalizePoint({ lat: -34.12345678, lng: -58.3, source: 'gps', accuracy: 12 }), { lat: -34.123457, lng: -58.3, source: 'gps', accuracy: 12 });
@@ -133,8 +166,62 @@ test('the canonical web normalizer accepts the native plan and history contract'
   const row = await f.repo.create(scope, { ...form, clientName: 'Prueba', location: 'Pilar', siteLocation: { lat: -34.6, lng: -58.38, source: 'manual', accuracy: null }, clientReference: { contactId: randomUUID(), owner } });
   const draft = normalizeHouseDrawing(row.document.draft);
   assert.equal(draft.settings.lotDepth, 33); assert.deepEqual(draft.projectInfo, row.document.draft.projectInfo);
+  const trade = await f.repo.create(scope, { ...form, workType: { kind: 'trade', key: 'gas', label: 'Gas' }, width: '', depth: '' });
+  assert.deepEqual(normalizeHouseDrawing(trade.document.draft).projectInfo, trade.document.draft.projectInfo);
   validateHistoryRecord(row, scope);
   const next = await f.repo.revise(scope, row, { ...row.document, draft: { ...draft, name: 'Edición compartida' },
     auxiliary: { [`:${draft.id}:labor-selections`]: JSON.stringify({ version: 1, values: {} }) } });
   validateHistoryRecord(next, scope); normalizeHouseDrawing(next.document.draft);
+});
+
+test('restoring a historical version appends a private recoverable copy and keeps every previous snapshot intact', async () => {
+  const f = fixture(), first = await f.repo.create(scope, form);
+  const document = structuredClone(first.document); document.draft.name = 'Trabajo más reciente';
+  const second = await f.repo.revise(scope, first, document), before = new Map(f.storage);
+  const restored = await f.repo.restore(scope, core.metadata(first));
+  assert.notEqual(restored.id, first.id); assert.notEqual(restored.id, second.id); assert.equal(restored.projectKey, first.projectKey);
+  assert.deepEqual(restored.document, first.document); assert.equal(restored.synced, false); assert.match(restored.label, /Restaurado desde/);
+  for (const [key,value] of before) assert.equal(f.storage.get(key),value);
+  assert.equal((await f.repo.local(scope)).length,3); f.setOffline(true); await assert.rejects(f.repo.sync(scope));
+  assert.equal((await f.repo.get(scope,restored.id)).name,first.name);
+});
+
+test('restore rejects a mismatched project and a session that changes while copying the document',async()=>{
+ const f=fixture(), first=await f.repo.create(scope,form), count=f.storage.size;
+ await assert.rejects(f.repo.restore(scope,{...core.metadata(first),projectKey:'another-project'}));assert.equal(f.storage.size,count);
+ const originalDigest=f.ports.digest;f.ports.digest=async value=>{const result=await originalDigest(value);f.setSession(other);return result};
+ await assert.rejects(f.repo.restore(scope,core.metadata(first)),/sesión cambió/);assert.equal(f.storage.size,count);
+});
+
+test('an exported editable copy can be reopened as a new unsynced version without overwriting the original',async()=>{
+ const f=fixture(),first=await f.repo.create(scope,form),raw=await core.encodeProjectCopy(first,digest),before=new Map(f.storage);
+ const copy=await core.decodeProjectCopy(scope,raw,digest);assert.deepEqual(copy.document,first.document);assert.equal(copy.synced,false);
+ const imported=await f.repo.importCopy(scope,raw);assert.notEqual(imported.id,first.id);assert.equal(imported.projectKey,first.projectKey);assert.match(imported.label,/Importado desde copia/);assert.equal(imported.synced,false);
+ for(const [key,value] of before)assert.equal(f.storage.get(key),value);
+ assert.equal((await f.repo.local(scope)).length,2);
+});
+test('copy import rejects corruption, other accounts and countries, incompatible versions and conflicting embedded country data',async()=>{
+ const f=fixture(),first=await f.repo.create(scope,form),raw=await core.encodeProjectCopy(first,digest),count=f.storage.size;
+ const altered=JSON.parse(raw);altered.document.draft.name='Alterado';await assert.rejects(f.repo.importCopy(scope,JSON.stringify(altered)),/cambió|incompleto/);
+ await assert.rejects(f.repo.importCopy({owner:other,countryCode:'AR'},raw));
+ await assert.rejects(core.decodeProjectCopy({owner,countryCode:'UY'},raw,digest));
+ await assert.rejects(f.repo.importCopy(scope,JSON.stringify({...JSON.parse(raw),exportVersion:9})));
+ const conflicting=JSON.parse(raw);conflicting.document.draft.countryCode='UY';conflicting.documentDigest=await digest(JSON.stringify(conflicting.document));await assert.rejects(f.repo.importCopy(scope,JSON.stringify(conflicting)),/otra cuenta o país/);
+ await assert.rejects(f.repo.importCopy(scope,JSON.stringify({...JSON.parse(raw),projectKey:'another-project'})),/identificador/);
+ const unrelated=JSON.parse(raw);unrelated.document.auxiliary={':private-session':'unexpected'};unrelated.documentDigest=await digest(JSON.stringify(unrelated.document));await assert.rejects(f.repo.importCopy(scope,JSON.stringify(unrelated)),/selecciones/);
+ await assert.rejects(f.repo.importCopy(scope,'x'.repeat(4_500_001)));assert.equal(f.storage.size,count);
+});
+test('a cloud copy with reordered JSON keys exports an independent integrity digest that can be imported',async()=>{
+ const f=fixture(),first=await f.repo.create(scope,form);await f.repo.sync(scope);f.storage.clear();const remote=f.remote.get(first.id),doc=remote.document;
+ remote.document={auxiliary:doc.auxiliary,draft:doc.draft,version:1};const cloud=await f.repo.get(scope,first.id);
+ const copy=await core.encodeProjectCopy(cloud,digest);assert.notEqual(JSON.parse(copy).documentDigest,cloud.digest);
+ const imported=await f.repo.importCopy(scope,copy);assert.deepEqual(imported.document,cloud.document);assert.equal(imported.synced,false);
+});
+
+test('project quote locations use only the worksite and require a matching server acknowledgement',()=>{
+ const info={location:' Obra QA ',client_address_lat:-10,client_address_lng:-11,siteLocation:{lat:-34.6,lng:-58.38,source:'manual',accuracy:null}};
+ const location=core.projectWorkLocation(info);assert.deepEqual(location,{location_address:'Obra QA',location_lat:-34.6,location_lng:-58.38});
+ assert.equal(core.confirmedQuoteLocation({...location},location),true);assert.equal(core.confirmedQuoteLocation({client_address:'Obra QA'},location),false);
+ assert.equal(core.confirmedQuoteLocation({...location,location_lat:0},location),false);
+ assert.deepEqual(core.projectWorkLocation({location:'Obra sin GPS',client_lat:-10,client_lng:-11}),{location_address:'Obra sin GPS',location_lat:null,location_lng:null});
 });

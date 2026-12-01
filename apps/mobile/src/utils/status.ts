@@ -48,6 +48,9 @@ export const getStatusUiKey = (status?: string | null): QuoteStatusUiKey => {
 
 export const getStatusLabelEs = (status?: string | null) => {
   const normalized = normalizeStatusValue(status);
+  if (normalized === 'in_progress') return 'EN CURSO';
+  if (normalized === 'scheduled') return 'AGENDADO';
+  if (normalized === 'revision_requested') return 'REVISIÓN SOLICITADA';
   switch (getStatusUiKey(status)) {
     case 'draft':
       return 'BORRADOR';

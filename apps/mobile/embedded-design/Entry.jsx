@@ -19,7 +19,9 @@ import { getMaterialVisual } from '@/lib/materialVisuals.js';
 import { projectDocument } from '@/lib/projectHistory.js';
 import useDrawingProjectQuotation from '@/hooks/useDrawingProjectQuotation.js';
 import { memory, request, send, start } from './bridge.js';
-import { WORK_SCENE_IDS, buildWorkScene } from './workScenes.js';
+import { CollectorCalculator, WallMaterialsCalculator } from './ProjectCalculators.jsx';
+import ConstructionLibrary from './ConstructionLibrary.jsx';
+import WorkSceneViewer from './WorkSceneViewer.jsx';
 
 const measure = (value) => new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 }).format(value);
 function Button({ icon: Icon, label, action, active, disabled }) {
@@ -54,13 +56,10 @@ function Materials({ initialQuery = '', materialId = '' }) {
   const rows = MATERIALS_CATALOG.filter((entry) => `${entry.name} ${entry.rubroName || ''}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   return <div className="panel"><h2>Materiales y renders</h2><label className="field">Buscar material<input aria-label="Buscar material" value={search} onChange={(e) => setSearch(e.target.value)} /></label><p className="muted">{rows.length} materiales</p><div className="tiles">{rows.slice(0, 100).map((entry) => <button className="material" key={entry.id} onClick={() => { setItem(entry); void load(entry); }}><Box /><span>{entry.name}<small className="muted block">{entry.presentation || entry.unit}</small></span></button>)}</div>{rows.length > 100 && <p className="muted">Afiná la búsqueda para ver los demás materiales.</p>}</div>;
 }
-const buildWork = (result) => buildWorkScene(result.workId);
 function WorkRender({ init }) {
-  const result = useMemo(() => ({ workId: init.workId, system: { shortName: 'trabajo', viewerName: 'Trabajo' }, config: { excludedArea: 0 } }), [init.workId]);
-  if (!WORK_SCENE_IDS.includes(init.workId)) return <div role="alert" className="panel">No hay una escena definida para este trabajo.</div>;
-  return <div className="app mobile-original"><main className="surface"><div className="panel" data-work-scene={init.workId}>
+  return <div className="app mobile-original"><main className="surface"><div className="panel">
     <h2>{init.workName || 'Mano de obra'}</h2>
-    <Viewer result={result} modelBuilder={buildWork} hideBaseToggle hideLayerToggle dimensionLabel="Vista orientativa del trabajo" layerLabel="Escena de referencia, sin cantidades computadas" viewKey={init.workId} onDownload={() => {}} />
+    <WorkSceneViewer workId={init.workId} />
     <p className="muted">Representacion de la familia de trabajo. No define cantidades, dimensiones, materiales incluidos ni alcance exacto de la tarifa; no es un detalle aprobado para obra.</p>
     {['documentation', 'inspection', 'service-time'].includes(init.workId) && <p className="muted">Ilustracion del servicio. No acredita horas realizadas, ensayos ni certificados emitidos.</p>}
   </div></main></div>;
@@ -168,7 +167,14 @@ function Quotation({ project, result, changed, init, scopeKey, tab, save, saving
   </div>;
 }
 start((init) => {
+  const root = createRoot(document.getElementById('root'));
+  if (init.mode === 'collector' || init.mode === 'walls') {
+    root.render(init.mode === 'collector' ? <CollectorCalculator countryCode={init.countryCode} /> : <WallMaterialsCalculator />);
+    return;
+  }
   const scope = `urbanfix:house-drawing:${init.owner}:${init.countryCode}`;
   for (const [suffix, value] of Object.entries(init.document?.auxiliary || {})) memory.set(scope + suffix, value);
-  createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient()}>{init.mode === 'work' ? <WorkRender init={init} /> : <Editor init={init} />}</QueryClientProvider>);
+  root.render(<QueryClientProvider client={new QueryClient()}>
+    {init.mode === 'construction' ? <ConstructionLibrary /> : init.mode === 'work' ? <WorkRender init={init} /> : <Editor init={init} />}
+  </QueryClientProvider>);
 });

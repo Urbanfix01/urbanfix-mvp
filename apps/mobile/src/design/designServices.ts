@@ -1,13 +1,34 @@
+import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { ProjectScope } from '../projects/projectWorkspace';
 import { workflowRequest as designRequest } from '../api/workflows';
 export { designRequest };
 
+type CatalogPage = {
+  country_code: ProjectScope['countryCode'];
+  type?: 'material' | 'labor';
+  rubro?: string;
+  query?: string;
+  page: number;
+  page_size: number;
+};
+
+export function loadCatalogPricePage(scope: ProjectScope, data: CatalogPage, signal?: AbortSignal) {
+  return designRequest(scope, 'pricing-workflow-v2', {
+    action: Platform.OS === 'android' ? 'list_quote_catalog' : 'list_active',
+    data: { ...data, user_id: scope.owner },
+  }, signal);
+}
+
 export async function loadDesignPrices(scope: ProjectScope, type: unknown) {
-  if (!['material', 'labor'].includes(String(type))) throw new Error('Catálogo no disponible.');
+  if (type !== 'material' && type !== 'labor') throw new Error('Catálogo no disponible.');
+  return loadCatalogPrices(scope, { type });
+}
+
+export async function loadCatalogPrices(scope: ProjectScope, filter: { type?: 'material' | 'labor'; rubro?: 'MEDIANERAS' } = {}, signal?: AbortSignal) {
   const items: unknown[] = [];
   for (let page = 1; page <= 100; page++) {
-    const result = await designRequest(scope, 'pricing-workflow-v2', { action: 'list_active', data: { type, country_code: scope.countryCode, user_id: scope.owner, page, page_size: 100 } });
+    const result = await loadCatalogPricePage(scope, { ...filter, country_code: scope.countryCode, page, page_size: 100 }, signal);
     if (!Array.isArray(result.items)) throw new Error('Respuesta de precios no compatible.');
     items.push(...result.items);
     const pages = result.pagination?.pages ?? 1;

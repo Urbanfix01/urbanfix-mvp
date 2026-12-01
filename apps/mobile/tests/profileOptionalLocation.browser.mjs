@@ -36,7 +36,8 @@ try {
     const instagramUrl = 'https://www.instagram.com/urbanfix_prueba/';
     const facebookUrl = 'https://www.facebook.com/urbanfix.prueba';
     let profile = {
-      id: owner, full_name: 'Prueba', access_granted: !scenario.unpublished,
+      id: owner, full_name: 'Prueba', avatar_url: null, company_logo_url: null,
+      specialties: 'Plomería', access_granted: !scenario.unpublished,
       email: scenario.seedMetadata ? null : user.email, phone: scenario.onboarding ? '' : '00000000',
       business_name: scenario.onboarding ? '' : 'Empresa de prueba',
       company_address: scenario.address, service_location_name: scenario.address,
@@ -52,7 +53,7 @@ try {
     const writableColumns = new Set([
       'email', 'full_name', 'business_name', 'phone', 'city', 'company_address',
       'service_city', 'service_province', 'service_location_name', 'service_location_precision',
-      'service_lat', 'service_lng', 'instagram_url', 'facebook_url', 'default_discount', 'working_hours', 'updated_at',
+      'service_lat', 'service_lng', 'specialties', 'instagram_url', 'facebook_url', 'default_discount', 'working_hours', 'updated_at',
       ...(scenario.legacy ? ['location_lat', 'location_lng', 'instagram_profile_url', 'facebook_profile_url', 'instagram_post_url', 'facebook_post_url', 'work_photo_urls'] : []),
     ]);
     await context.addInitScript(({ host, token, exp, user }) => {
@@ -115,26 +116,34 @@ try {
     });
     await page.goto(process.env.MOBILE_TEST_URL || 'http://127.0.0.1:8082', { waitUntil: 'domcontentloaded', timeout: 180000 });
     if (scenario.onboarding) {
-      await page.getByText('Completa tu perfil', { exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Completá tu perfil', exact: true }).waitFor();
       const validation = page.waitForEvent('dialog');
-      await page.getByText('GUARDAR DATOS', { exact: true }).click();
-      assert.ok((await validation).message().includes('Completa telefono y nombre comercial'));
+      await page.getByRole('button', { name: 'Guardar y continuar', exact: true }).click();
+      assert.match((await validation).message(), /Ingresá el nombre comercial/);
       assert.equal(saves.length, 0);
       await page.getByPlaceholder('Ej: FixIt Soluciones', { exact: true }).fill('Empresa de prueba');
       await page.getByPlaceholder('+54 9 11...', { exact: true }).fill('00000000');
+      await page.getByRole('button', { name: 'Datos opcionales', exact: true }).click();
     } else {
       // Access must not require a confirmed map point, including approximate profiles.
-      await page.getByText('Mis proyectos', { exact: true }).waitFor();
-      await page.getByText('Más', { exact: true }).click();
+      await page.getByRole('tab', { name: 'Más', exact: true }).click();
+      await page.getByRole('button', { name: 'Cuenta y seguridad', exact: true }).click();
       await page.getByRole('button', { name: 'Mi perfil', exact: true }).click();
-      await page.getByText('Editar perfil', { exact: true }).click();
+      await page.getByRole('button', { name: 'Editar perfil', exact: true }).click();
       if (scenario.seedMetadata) {
         assert.equal(await page.getByPlaceholder('Ej: FixIt Soluciones', { exact: true }).inputValue(), 'Empresa de prueba');
         assert.equal(await page.getByPlaceholder('+54 9 11...', { exact: true }).inputValue(), '00000000');
       }
       await page.getByPlaceholder('Ej: FixIt Soluciones', { exact: true }).fill('Empresa de prueba editada');
     }
+    const openEditorTab = async (name) => {
+      if (!scenario.onboarding) await page.getByRole('tab', { name, exact: true }).click();
+    };
+    await openEditorTab('Zona');
     if (scenario.changeAddress) await page.getByPlaceholder('Calle, altura, localidad y provincia', { exact: true }).fill('Otra dirección sin confirmar');
+    await page.getByText('BASE OPERATIVA (OPCIONAL)', { exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: fileURLToPath(new URL(`profile-${scenario.name}.png`, artifacts)), fullPage: true });
+    await openEditorTab('Imagen');
     const instagramInput = page.getByPlaceholder('https://www.instagram.com/tu_cuenta/', { exact: true });
     const facebookInput = page.getByPlaceholder('https://www.facebook.com/tu.pagina', { exact: true });
     await page.getByText('PERFIL DE INSTAGRAM (OPCIONAL)', { exact: true }).waitFor();
@@ -145,21 +154,19 @@ try {
       await instagramInput.fill(scenario.clearSocials ? '' : instagramUrl.replace('https://', ''));
       await facebookInput.fill(scenario.clearSocials ? '' : facebookUrl);
     }
-    await page.getByText('BASE OPERATIVA (OPCIONAL)', { exact: true }).waitFor();
-    await page.getByText('BASE OPERATIVA (OPCIONAL)', { exact: true }).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: fileURLToPath(new URL(`profile-${scenario.name}.png`, artifacts)), fullPage: true });
     if (scenario.addSocials && !scenario.failSave) {
       await instagramInput.scrollIntoViewIfNeeded();
       await page.screenshot({ path: fileURLToPath(new URL('profile-optional-socials.png', artifacts)), fullPage: true });
     }
     const savedResponse = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/profiles') && response.request().method() === 'PATCH' && 'working_hours' in response.request().postDataJSON());
-    const successDialog = page.waitForEvent('dialog', { predicate: (dialog) => scenario.failSave
-      ? dialog.message() === 'No se pudo guardar el perfil de prueba.'
-      : scenario.zeroRows ? dialog.message().startsWith('No se pudo confirmar el guardado')
-      : dialog.message().startsWith('Perfil ') });
-    await page.getByText('GUARDAR DATOS', { exact: true }).click();
+    const rejected = scenario.failSave || scenario.zeroRows;
+    const feedback = rejected
+      ? page.getByRole('alert').filter({ hasText: /No se pudo (guardar|confirmar el guardado)/ }).waitFor()
+      : page.waitForEvent('dialog', { predicate: (dialog) => dialog.message().startsWith('Perfil ') });
+    const saveButton = page.getByRole('button', { name: scenario.onboarding ? 'Guardar y continuar' : 'Guardar perfil', exact: true });
+    await saveButton.click();
     await savedResponse;
-    await successDialog;
+    await feedback;
     await Promise.all(dialogTasks);
     assert.equal(saves.length, 1, `Profile should save in ${scenario.name}`);
     const saved = saves[0], clear = scenario.changeAddress || scenario.precision === null;
@@ -189,13 +196,13 @@ try {
     assert.equal(saved.company_address, scenario.changeAddress ? 'Otra dirección sin confirmar' : scenario.address);
     assert.ok(!dialogs.some((message) => message.includes('Elige y confirma')));
     if (scenario.onboarding) {
-      assert.ok(dialogs.some((message) => message.includes('Completa telefono y nombre comercial')));
-      await page.getByText('Mis proyectos', { exact: true }).waitFor();
+      assert.ok(dialogs.some((message) => /Ingresá el nombre comercial/.test(message)));
+      await page.getByRole('tab', { name: 'Más', exact: true }).waitFor();
     }
     if (scenario.failSave || scenario.zeroRows) {
       assert.ok(!dialogs.some((message) => message.startsWith('Perfil ')));
       assert.equal(await instagramInput.inputValue(), instagramUrl.replace('https://', ''));
-      await page.getByText('GUARDAR DATOS', { exact: true }).waitFor();
+      await saveButton.waitFor();
     }
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ scenario: scenario.name, passed: true, saves: saves.length }));

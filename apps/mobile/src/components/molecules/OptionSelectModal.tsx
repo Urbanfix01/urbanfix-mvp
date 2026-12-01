@@ -14,7 +14,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader, HeaderIconButton } from './ScreenHeader';
+import { BrandScreenScrollProvider, useBrandScrollProps } from '../../navigation/BrandScreenScroll';
 import type { GeoOption } from '../../utils/argentinaGeo';
+import { ScreenTitle } from './ScreenTitle';
 
 type Props = {
   visible: boolean;
@@ -33,7 +35,11 @@ const normalize = (value: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-export function OptionSelectModal({
+export function OptionSelectModal(props: Props) {
+  return <BrandScreenScrollProvider><OptionSelectContent {...props} /></BrandScreenScrollProvider>;
+}
+
+function OptionSelectContent({
   visible,
   title,
   options,
@@ -43,6 +49,7 @@ export function OptionSelectModal({
   onClose,
   onSelect,
 }: Props) {
+  const brandScroll = useBrandScrollProps();
   const [search, setSearch] = useState('');
   const inputRef = useRef<TextInput>(null);
 
@@ -65,7 +72,8 @@ export function OptionSelectModal({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView edges={['bottom']} style={styles.container}>
-        <ScreenHeader title={title} rightAction={<HeaderIconButton name="close" label="Cerrar" onPress={onClose} />} />
+        <ScreenHeader rightAction={<HeaderIconButton name="close" label="Cerrar" onPress={onClose} />} />
+        <ScreenTitle title={title} inset />
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color="#7F8792" />
@@ -95,7 +103,7 @@ export function OptionSelectModal({
             data={filteredOptions}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={filteredOptions.length ? styles.listContent : styles.emptyContent}
+            {...brandScroll({ contentContainerStyle: filteredOptions.length ? styles.listContent : styles.emptyContent, belowControls: true })}
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.optionRow} onPress={() => onSelect(item)} activeOpacity={0.85}>
                 <Text style={styles.optionText}>{item.label}</Text>

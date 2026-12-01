@@ -5,7 +5,10 @@
 El trabajo corresponde a MNAV-01 a MNAV-06, con revisión independiente en
 Android e iOS. Las pruebas de código no completan una comprobación física.
 MNAV-01 y MNAV-02 en iOS se cerraron después con las confirmaciones del titular
-detalladas abajo.
+detalladas abajo. MNAV-01 Android también se cerró el 24/11/2026, por las cuatro
+pruebas informadas en UrbanFix Prueba 1.5.1 y Galaxy A06 SM-A065M/DS; ver
+[evidencia y alcance](mnav-01-android-2026-11-24.md). Este cierre corresponde al
+APK existente y no verifica las correcciones locales posteriores aún sin entregar.
 
 ## Cambios
 
@@ -30,6 +33,10 @@ detalladas abajo.
   navegación. No se agregan dominios universales ni asociaciones de enlaces web.
 
 ## Comprobaciones de código
+
+Las cifras de esta seccion corresponden a la primera preparacion del bloque.
+La ampliacion local posterior y sus resultados actualizados estan en
+[pendientes de navegacion](mobile-navigation-pending-2026-11-24.md).
 
 `npm run test:navigation` cubre 17 casos de sesión, almacenamiento por usuario,
 cancelación, enlaces, historial y renderizado de los componentes reales de inicio
@@ -59,7 +66,7 @@ resultado parcial de iPhone se detallan más abajo.
 
 | Punto | Recorrido y estado de la comprobación física |
 | --- | --- |
-| MNAV-01 | iOS cerrado para arranque, segundo plano, reinicio y recuperación; consulta de datos sin red pendiente en MSEG-03. Android pendiente. |
+| MNAV-01 | iOS cerrado para arranque, segundo plano, reinicio y recuperación; consulta de datos sin red pendiente en MSEG-03. Android cerrado despues sobre el APK 1.5.1 confirmado por el titular; el lote local posterior requiere nueva prueba. |
 | MNAV-02 | iOS cerrado para las cinco entradas profesionales, pestaña activa y regreso desde un proyecto. Android pendiente. |
 | MNAV-03 | iOS pendiente por falta de cuenta cliente; cuatro entradas, regreso y separación de espacios sin probar. Android pendiente. |
 | MNAV-04 | Abrir todos los accesos de Más y cerrar el navegador; comprobar explícitamente la cuenta web. |

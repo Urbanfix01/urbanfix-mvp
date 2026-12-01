@@ -4,16 +4,55 @@ import { TabRouter, StackRouter, CommonActions } from '@react-navigation/routers
 import { loadMobile } from './helpers/loadMobile.mjs';
 
 const { observeSession, withStartupDeadline, resolveAccountShell } = await loadMobile('src/navigation/accountBoot.ts');
+const { observeAppResume } = await loadMobile('src/lib/authLifecycle.ts');
 const { parseMobileLink, createMobileLinkQueue } = await loadMobile('src/navigation/mobileLinks.ts');
+const { initialOfixPosition, nearestOfixPosition, ofixClearance, ofixDrift, ofixFits, ofixPoint, ofixSize } =
+  await loadMobile('src/navigation/ofixDockPosition.ts');
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const tick = () => new Promise(resolve => setImmediate(resolve));
-const account = (id, audience = 'tecnico') => ({ user: { id, user_metadata: { app_audience: audience } }, access_token: 'synthetic-unit-session' });
+const account = (id, audience = 'tecnico') => ({ user: { id, user_metadata: { app_audience: audience } }, access_token: 'synthetic-unit-session', expires_at: Math.floor(Date.now()/1000) + 3600 });
 const authFixture = () => {
   const initial = deferred(); let callback, removed = 0;
   return { initial, event: (...args) => callback(...args), get removed() { return removed; }, auth: {
     getSession: () => initial.promise, onAuthStateChange: listener => { callback = listener; return { data: { subscription: { unsubscribe() { removed++; } } } }; },
   } };
 };
+
+test('OFI-X fits above the navigation or fixed footer with room for the full drift', () => {
+  const frame = { width: 320, height: 660, safeTop: 24, safeBottom: 86, safeLeft: 8, safeRight: 12 };
+  assert.equal(ofixFits(frame), true);
+  for (const offset of [0, 0.5, 1]) {
+    const { x, y } = ofixPoint(frame, offset);
+    assert.ok(y - ofixDrift >= frame.safeTop && y + ofixSize + ofixDrift <= frame.height - frame.safeBottom);
+    assert.ok(x >= frame.safeLeft && x + ofixSize <= frame.width - frame.safeRight);
+    assert.ok(y - ofixDrift > frame.height - frame.safeBottom - ofixClearance);
+  }
+  assert.equal(ofixFits({ ...frame, height: 185 }), false);
+  assert.equal(ofixFits({ ...frame, width: 80 }), false);
+});
+
+test('OFI-X clamps horizontal dragging and preserves the chosen offset across screens', () => {
+  const frame = { width: 360, height: 750, safeTop: 0, safeBottom: 86, safeLeft: 0, safeRight: 0 };
+  const { y } = ofixPoint(frame, initialOfixPosition);
+  assert.equal(nearestOfixPosition(frame, -10), 0);
+  assert.equal(nearestOfixPosition(frame, 500), 1);
+  const offset = nearestOfixPosition(frame, 147);
+  assert.equal(offset, 0.5);
+  assert.deepEqual(ofixPoint(frame, offset), { x: 147, y });
+  assert.deepEqual(ofixPoint({ ...frame, width: 320, safeBottom: 116 }, offset), { x: 127, y: y - 30 });
+});
+
+test('Android resume observes change transitions once, ignores initial active and stops after disposal', () => {
+  let listener, resumed = 0, removed = 0;
+  const dispose = observeAppResume({ currentState: null, addEventListener(event, callback) {
+    assert.equal(event, 'change'); listener = callback; return { remove() { removed++; } };
+  } }, () => resumed++);
+  listener('active'); listener('active'); assert.equal(resumed, 0);
+  listener('background'); listener('active'); listener('active'); assert.equal(resumed, 1);
+  listener('inactive'); listener('active'); assert.equal(resumed, 2);
+  dispose(); listener('background'); listener('active');
+  assert.equal(resumed, 2); assert.equal(removed, 1);
+});
 
 test('new sign-in and sign-out events win over a late cached session', async () => {
   const f = authFixture(), states = [], claims = [];
@@ -122,4 +161,27 @@ test('real navigation routers preserve tab history and a return path from intern
   state = router.getStateForAction(state, CommonActions.navigate('ProjectLink', { projectId: 'synthetic' }), options);
   state = router.getStateForAction(state, CommonActions.goBack(), options);
   assert.equal(state.routes[state.index].name, 'NewProject', 'An incoming internal link must not reset an open form.');
+});
+
+test('expired or malformed SDK sessions do not arm workspace selection and a later renewal can recover', async () => {
+  for (const expires_at of [1, undefined, NaN]) {
+    const f=authFixture(),states=[],claims=[];
+    const dispose=observeSession(f.auth,state=>states.push(state),owner=>claims.push(owner));
+    const expired={...account('owner-A'),expires_at};
+    f.event('SIGNED_IN',expired);
+    f.initial.resolve({data:{session:expired},error:null});await tick();
+    assert.equal(states.at(-1).status,'error');assert.equal(states.at(-1).session,null);assert.deepEqual(claims,[]);
+    f.event('TOKEN_REFRESHED',account('owner-A'));assert.equal(states.at(-1).status,'ready');dispose();
+  }
+});
+
+test('an email-bound login preference cannot be claimed by a different account sign-in', async()=>{
+  globalThis.__audienceStorage=new Map();
+  const mod=await loadMobile('src/utils/audience.ts',{'@react-native-async-storage/async-storage':`export default{getItem:async k=>globalThis.__audienceStorage.get(k)||null,setItem:async(k,v)=>{globalThis.__audienceStorage.set(k,v)}};`});
+  try{
+    await mod.beginAudienceSignIn('cliente','person-A@example.invalid');mod.claimAudienceSignIn('owner-B','person-B@example.invalid');
+    assert.equal(await mod.getStoredAudience('owner-B'),null);
+    await mod.beginAudienceSignIn('cliente','PERSON-A@example.invalid');mod.claimAudienceSignIn('owner-A','person-a@example.invalid');
+    assert.equal(await mod.getStoredAudience('owner-A'),'cliente');
+  }finally{delete globalThis.__audienceStorage}
 });

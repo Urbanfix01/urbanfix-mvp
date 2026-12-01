@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 
 export async function loadMobile(file, mocks = {}, extraResolve) {
-  const result = await build({ entryPoints: [fileURLToPath(new URL(file, new URL('../../', import.meta.url)))], bundle: true, platform: 'node', format: 'esm', write: false, loader: { '.png': 'dataurl' },
+  const result = await build({ entryPoints: [fileURLToPath(new URL(file, new URL('../../', import.meta.url)))], bundle: true, platform: 'node', format: 'esm', write: false, loader: { '.png': 'dataurl', '.jpg': 'dataurl' },
     plugins: [{ name: 'isolated-mobile-module', setup(b) {
       b.onResolve({ filter: /.*/ }, (args) => {
         if (Object.hasOwn(mocks, args.path)) return { path: args.path, namespace: 'fixture' };

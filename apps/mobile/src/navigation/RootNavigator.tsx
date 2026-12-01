@@ -1,24 +1,35 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import { Animated, AppState, Easing, Platform, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { DefaultTheme, NavigationContainer, StackActions, useNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { OfixLayoutProvider, renderOfixClientTabLayout, renderOfixProfessionalTabLayout, renderOfixStackLayout } from './OfixScreenLayout';
+import { OfixChatProvider } from './OfixChatProvider';
+import { FIRST_STEPS_VERSION, FirstStepsContext, firstStepsScope, rememberProfileSetup } from './firstSteps';
+import { BrandHeaderRow, brandOverlay } from '../components/molecules/BrandHeaderRow';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { supabase } from '../lib/supabase';
+import { observeAppResume } from '../lib/authLifecycle';
 import { COLORS, FONTS } from '../utils/theme';
 import { claimAudienceSignIn, getStoredAudience, setStoredAudience } from '../utils/audience';
-import { hasRequiredValue, observeSession, resolveAccountShell, withStartupDeadline } from './accountBoot';
+import { hasRequiredValue, isSavedShell, observeSession, resolveAccountShell, withStartupDeadline } from './accountBoot';
+import { isConnectionFailure, ownedReadCache, sessionAllowsSavedRead } from '../offline/ownedReadCache';
+import { SavedAccountContext } from '../offline/SavedAccountContext';
 import type { AccountShell, SessionBoot } from './accountBoot';
 import AppRecoveryScreen from './AppRecoveryScreen';
 import useMobileLinks from './useMobileLinks';
+import useMobileOAuth from './useMobileOAuth';
 import SwipeableTabScreen from './SwipeableTabScreen';
-import { registerForPushNotificationsAsync, showLocalNotification } from '../utils/notifications';
+import { ProfessionalTabBar, ProfessionalTabBarProvider } from './ProfessionalTabBar';
+import { showLocalNotification } from '../utils/notifications';
+import useDeviceNotifications from './useDeviceNotifications';
 import ProjectsScreen from '../projects/ProjectsScreen';
 import NewProjectScreen from '../projects/NewProjectScreen';
+import ImportProjectScreen from '../projects/ImportProjectScreen';
 import ProjectDetailScreen from '../projects/ProjectDetailScreen';
 import ProjectLinkScreen from '../projects/ProjectLinkScreen';
 import DesignWorkspaceScreen from '../design/DesignWorkspaceScreen';
@@ -38,16 +49,25 @@ import ProfileScreen from '../screens/tabs/ProfileScreen';
 import NotificationsScreen from '../screens/tabs/NotificationsScreen';
 
 // Technician flow
-import JobConfigScreen from '../screens/flow/JobConfigScreen';
+import QuoteEntryScreen from '../screens/flow/QuoteEntryScreen';
 import RequestApplicationScreen from '../screens/flow/RequestApplicationScreen';
+import ProfessionalWorkScreen from '../screens/operations/ProfessionalWorkScreen';
+import CashScreen from '../screens/operations/CashScreen';
+import ClientsScreen from '../screens/operations/ClientsScreen';
+import FinanceScreen from '../screens/operations/FinanceScreen';
+import { ClientMessagesScreen, ProfessionalMessagesScreen } from '../screens/operations/MessageWorkspace';
 import JobDetailScreen from '../screens/flow/JobDetailScreen';
 import HistoryScreen from '../screens/flow/HistoryScreen';
 import MarcaScreen from '../screens/flow/MarcaScreen';
 import TechnicianPublicProfileScreen from '../screens/flow/TechnicianPublicProfileScreen';
+import CommunityProfileScreen, { CommunityScreen } from '../screens/flow/CommunityProfileScreen';
+import CommunityPublishScreen from '../screens/flow/CommunityPublishScreen';
 
 // Settings
 import ItemDetailScreen from '../screens/tabs/ItemDetailScreen';
 import EditProfileScreen from '../screens/settings/EditProfileScreen';
+import AccountSettingsScreen from '../screens/settings/AccountSettingsScreen';
+import BillingAccountScreen from '../screens/settings/BillingAccountScreen';
 import SupportScreen from '../screens/settings/SupportScreen';
 
 // Client tabs
@@ -59,7 +79,6 @@ import ClientProfileScreen from '../screens/client/ClientProfileScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
-const logo = require('../../assets/icon.png');
 const navigationTheme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, primary: COLORS.brand, background: COLORS.background, card: COLORS.white, text: COLORS.text, border: COLORS.border } };
 
 const withTabSwipe = (Component: React.ComponentType<any>) => {
@@ -110,14 +129,11 @@ function AccountLoadingScreen() {
 
   return (
     <LinearGradient colors={['#33003F', '#24002F', '#09000F']} style={styles.loadingRoot}>
+      <StatusBar barStyle="light-content" />
+      <SafeAreaView edges={['top']} pointerEvents="box-none" style={brandOverlay}>
+        <BrandHeaderRow heading="UrbanFix" onDark />
+      </SafeAreaView>
       <View style={styles.loadingCard}>
-        <View style={styles.loadingLogoWrap}>
-          <Image source={logo} style={styles.loadingLogo} />
-        </View>
-        <Text style={styles.loadingBrand}>
-          URBAN<Text style={styles.loadingBrandAccent}>FIX</Text>
-        </Text>
-        <Text style={styles.loadingAppTitle}>APP</Text>
         <Text style={styles.loadingLabel}>Preparando tu cuenta</Text>
         <View style={styles.loadingProgressTrack}>
           <Animated.View style={[styles.loadingProgressFill, { width: progressWidth }]} />
@@ -145,16 +161,12 @@ const getTabIconName = (routeName: string, focused: boolean) => {
   return focused ? 'ellipse' : 'ellipse-outline';
 };
 
-const useTabScreenOptions = (variant: 'tech' | 'client' = 'tech') => {
+const useClientTabScreenOptions = () => {
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   const barHeight = Math.ceil(70 + Math.max(0, fontScale - 1) * 32) + insets.bottom;
 
-  return ({ route }: any) => {
-    const isTechVariant = variant === 'tech';
-
-    if (!isTechVariant) {
-      return {
+  return ({ route }: any) => ({
         headerShown: false,
         tabBarHideOnKeyboard: true,
         tabBarAllowFontScaling: true,
@@ -173,50 +185,35 @@ const useTabScreenOptions = (variant: 'tech' | 'client' = 'tech') => {
         tabBarIcon: ({ focused, color, size }: any) => (
           <Ionicons name={getTabIconName(route.name, focused) as any} size={size} color={color} />
         ),
-      };
-    }
-
-    return {
-      headerShown: false,
-      tabBarShowLabel: true,
-      tabBarHideOnKeyboard: true,
-      tabBarAllowFontScaling: true,
-      tabBarLabelPosition: 'below-icon' as const,
-      tabBarActiveTintColor: COLORS.brand,
-      tabBarInactiveTintColor: COLORS.textSecondary,
-      tabBarStyle: {
-        height: barHeight,
-        paddingBottom: Math.max(8, insets.bottom),
-        paddingTop: 8,
-        backgroundColor: '#FFFFFF',
-        borderTopWidth: 1,
-        borderTopColor: COLORS.border,
-      },
-      tabBarLabel: ({ color, children }: any) => <Text style={{ color, fontFamily: FONTS.body, fontSize: 10, textAlign: 'center', flexShrink: 1 }}>{children}</Text>,
-      tabBarIcon: ({ focused, color }: any) => <Ionicons name={getTabIconName(route.name, focused) as any} size={22} color={color} />,
-    };
-  };
+  });
 };
 
 function TechTabs() {
-  const screenOptions = useTabScreenOptions('tech');
-
   return (
-    <Tab.Navigator initialRouteName="Proyectos" backBehavior="history" screenOptions={screenOptions}>
-      <Tab.Screen name="Proyectos" component={ProjectsScreen} />
-      <Tab.Screen name="Panel" component={JobsScreenWithSwipe} options={{ title: 'Dashboard' }} />
-      <Tab.Screen name="Agenda" component={AgendaScreenWithSwipe} options={{ title: 'Orden del día' }} />
-      <Tab.Screen name="Operativo" component={OperationalScreen} options={{ title: 'Mapa operativo' }} />
-      <Tab.Screen name="Más" component={MoreScreen} />
-    </Tab.Navigator>
+    <ProfessionalTabBarProvider>
+      <Tab.Navigator initialRouteName="Panel" backBehavior="history"
+        screenLayout={renderOfixProfessionalTabLayout}
+        screenOptions={{ headerShown: false, tabBarStyle: { position: 'absolute' } }}
+        tabBar={renderProfessionalTabBar}>
+        <Tab.Screen name="Panel" component={JobsScreenWithSwipe} options={{ title: 'Dashboard' }} />
+        <Tab.Screen name="Proyectos" component={ProjectsScreen} />
+        <Tab.Screen name="Agenda" component={AgendaScreenWithSwipe} options={{ title: 'Orden del día', tabBarAccessibilityLabel: 'Orden del día' }} />
+        <Tab.Screen name="Operativo" component={OperationalScreen} options={{ title: 'Mapa operativo', tabBarAccessibilityLabel: 'Mapa operativo' }} />
+        <Tab.Screen name="Más" component={MoreScreen} />
+      </Tab.Navigator>
+    </ProfessionalTabBarProvider>
   );
 }
 
+function renderProfessionalTabBar(props: React.ComponentProps<typeof ProfessionalTabBar>) {
+  return <ProfessionalTabBar {...props} />;
+}
+
 function ClientTabs() {
-  const screenOptions = useTabScreenOptions('client');
+  const screenOptions = useClientTabScreenOptions();
 
   return (
-    <Tab.Navigator initialRouteName="MiPerfil" backBehavior="history" screenOptions={screenOptions}>
+    <Tab.Navigator initialRouteName="MiPerfil" backBehavior="history" screenLayout={renderOfixClientTabLayout} screenOptions={screenOptions}>
       <Tab.Screen name="Solicitudes" component={ClientRequestsScreenWithSwipe} />
       <Tab.Screen name="Publicar" component={ClientPublishScreenWithSwipe} />
       <Tab.Screen name="Mapa" component={ClientMapScreen} />
@@ -227,10 +224,12 @@ function ClientTabs() {
 
 export default function RootNavigator() {
   const queryClient = useQueryClient();
+  const oauth = useMobileOAuth();
   const [auth, setAuth] = useState<SessionBoot>({ status: 'loading', session: null });
-  const [shell, setShell] = useState<{ status: 'loading' | 'ready' | 'error'; value: AccountShell | null }>({ status: 'loading', value: null });
+  const [shell, setShell] = useState<{ status: 'loading' | 'ready' | 'error'; value: AccountShell | null; saved?: boolean }>({ status: 'loading', value: null });
   const [bootAttempt, setBootAttempt] = useState(0);
   const [profileGateVersion, setProfileGateVersion] = useState(0);
+  const [completedSetupScope, setCompletedSetupScope] = useState('');
   const previousSessionUserIdRef = useRef<string | null>(null);
   const session = auth.session;
   const shellMatches = Boolean(session?.user.id && shell.value?.owner === session.user.id);
@@ -238,9 +237,21 @@ export default function RootNavigator() {
   const needsProfileCompletion = shellMatches && shell.value!.needsProfileCompletion;
   const navigationRef = useNavigationContainerRef<any>();
   const [navigationReady, setNavigationReady] = useState(false);
-  const accountReady = auth.status === 'ready' && shell.status === 'ready' && shellMatches && !needsProfileCompletion;
-  const navigateLink = useCallback((name: string, params?: Record<string, unknown>) => { if (navigationRef.isReady()) navigationRef.navigate(name, params); }, [navigationRef]);
+  const accountReady = auth.status === 'ready' && shell.status === 'ready' && shellMatches && !needsProfileCompletion && oauth.status !== 'processing';
+  const setupScope = session?.user.id ? firstStepsScope(session.user.id, audience) : '';
+  const showFirstSteps = accountReady && (
+    session?.user.user_metadata?.mobile_onboarding_version === FIRST_STEPS_VERSION ||
+    completedSetupScope === setupScope
+  );
+  const navigateLink = useCallback((name: string, params?: Record<string, unknown>) => {
+    if (!navigationRef.isReady()) return;
+    // A new intent must not change an open draft's country or reuse a catalog
+    // whose user-selected filter no longer matches the incoming link.
+    if (name === 'NewProject' || name === 'Catalogo') navigationRef.dispatch(StackActions.push(name, params));
+    else navigationRef.navigate(name, params);
+  }, [navigationRef]);
   const link = useMobileLinks({ owner: session?.user.id || null, audience, ready: Boolean(accountReady && navigationReady), navigate: navigateLink });
+  useDeviceNotifications({ owner: session?.user.id || null, audience, ready: Boolean(accountReady && navigationReady), navigate: navigateLink });
   useEffect(() => { if (auth.status !== 'ready' || shell.status !== 'ready') setNavigationReady(false); }, [auth.status, shell.status]);
 
   useEffect(() => {
@@ -249,6 +260,7 @@ export default function RootNavigator() {
       const previousUserId = previousSessionUserIdRef.current;
       if (state.status === 'ready' && previousUserId && previousUserId !== nextUserId) {
         queryClient.clear();
+        void ownedReadCache.clear(previousUserId).catch(() => undefined);
       }
       if (state.status === 'ready') previousSessionUserIdRef.current = nextUserId;
       if (state.event === 'USER_UPDATED') setProfileGateVersion(value => value + 1);
@@ -264,7 +276,8 @@ export default function RootNavigator() {
     const controller = new AbortController();
     let active = true;
     const owner = session.user.id;
-    setShell({ status: 'loading', value: null });
+    // A retry must not unmount an open local editor or discard its form.
+    setShell(previous => previous.value?.owner === owner && previous.status === 'ready' ? previous : { status: 'loading', value: null });
     void withStartupDeadline(async signal => {
       const [stored, response] = await Promise.all([
         getStoredAudience(owner),
@@ -273,12 +286,40 @@ export default function RootNavigator() {
       if (response.error) throw response.error;
       return resolveAccountShell(session, stored, response.data);
     }, { signal: controller.signal }).then(value => {
-      if (!active) return;
+      if (!active || previousSessionUserIdRef.current !== owner) return;
       setShell({ status: 'ready', value });
       void setStoredAudience(value.audience, owner);
-    }).catch(() => { if (active) setShell({ status: 'error', value: null }); });
+      void ownedReadCache.write({ owner, resource: 'account-shell', savedAt: Date.now(), data: value }).catch(() => undefined);
+    }).catch(async failure => {
+      if (!active || previousSessionUserIdRef.current !== owner) return;
+      if (isConnectionFailure(failure) && sessionAllowsSavedRead(session, owner)) {
+        const snapshot = await withStartupDeadline(() => ownedReadCache.read(owner, 'account-shell', isSavedShell), { signal: controller.signal }).catch(() => null);
+        if (!active || previousSessionUserIdRef.current !== owner) return;
+        if (snapshot && snapshot.data.owner === owner && !snapshot.data.needsProfileCompletion) {
+          setShell({ status: 'ready', value: snapshot.data, saved: true });
+          return;
+        }
+      } else {
+        void ownedReadCache.clear(owner).catch(() => undefined);
+      }
+      if (active) setShell({ status: 'error', value: null });
+    });
     return () => { active = false; controller.abort(); };
   }, [auth.status, session?.user.id, profileGateVersion]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || auth.status !== 'error' && shell.status !== 'error' && !shell.saved) return;
+    return observeAppResume(AppState, () => {
+      if (auth.status === 'error') setBootAttempt(value => value + 1);
+      else if (auth.status === 'ready' && session?.user.id) setProfileGateVersion(value => value + 1);
+    });
+  }, [auth.status, shell.status, shell.saved, session?.user.id]);
+
+  useEffect(() => {
+    if (auth.status !== 'ready' || !session?.expires_at) return;
+    const timer = setTimeout(() => setBootAttempt(value => value + 1), Math.max(0, session.expires_at * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [auth.status, session?.user.id, session?.expires_at]);
 
   useEffect(() => {
     if (!session?.user) return;
@@ -318,33 +359,18 @@ export default function RootNavigator() {
     setProfileGateVersion((current) => current + 1);
   };
 
-  useEffect(() => {
-    if (!session?.user || Platform.OS === 'web') return;
-
-    const upsertToken = async () => {
-      try {
-        const token = await registerForPushNotificationsAsync();
-        if (!token) return;
-
-        await supabase.from('device_tokens').upsert(
-          {
-            user_id: session.user.id,
-            expo_push_token: token,
-            platform: Platform.OS,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'expo_push_token' }
-        );
-      } catch (err) {
-        console.warn('Push token error', err);
-      }
-    };
-
-    upsertToken();
-  }, [session?.user?.id]);
+  const finishRequiredProfile = () => {
+    if (setupScope) {
+      setCompletedSetupScope(setupScope);
+      void rememberProfileSetup(setupScope).catch(() => {});
+    }
+    refreshProfileGate();
+  };
 
   useEffect(() => {
     if (!session?.user) return;
+
+    let active = true;
 
     const channel = supabase
       .channel('notifications-local')
@@ -352,19 +378,22 @@ export default function RootNavigator() {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${session.user.id}` },
         (payload) => {
-          const record = payload.new as { title?: string; body?: string };
-          if (record?.title && record?.body) {
-            showLocalNotification(record.title, record.body);
+          const record = payload.new as { id?: string; user_id?: string; title?: string; body?: string };
+          if (active && record?.title && record?.body) {
+            void showLocalNotification('UrbanFix', 'Tenés una novedad en tu cuenta. Abrí la app para verla.', () => active, { notification_id: record.id || '', user_id: session.user.id }).catch(() => undefined);
           }
         }
       )
       .subscribe();
 
     return () => {
+      active = false;
       supabase.removeChannel(channel);
     };
   }, [session?.user?.id]);
 
+  if (oauth.status === 'processing' && !session) return <AccountLoadingScreen />;
+  if (oauth.status === 'error' && !session) return <AppRecoveryScreen title="No pudimos completar el acceso con Google" message={oauth.message} onRetry={oauth.dismiss} />;
   if (auth.status === 'error' || shell.status === 'error') {
     return <AppRecoveryScreen title="No pudimos cargar tu cuenta" message="Revisá la conexión y volvé a intentar. Tus proyectos guardados se conservan." onRetry={() => setBootAttempt(value => value + 1)} />;
   }
@@ -379,22 +408,27 @@ export default function RootNavigator() {
   } else if (needsProfileCompletion) {
     rootContent =
       audience === 'cliente' ? (
-        <Stack.Screen name="ClientProfileRequired" options={{ animation: 'fade' }}>
-          {(props) => (
-            <ClientProfileScreen
-              {...props}
-              requiredCompletion
-              onProfileUpdated={refreshProfileGate}
-            />
-          )}
-        </Stack.Screen>
+        <>
+          <Stack.Screen name="ClientProfileRequired" options={{ animation: 'fade' }}>
+            {(props) => (
+              <ClientProfileScreen
+                {...props}
+                requiredCompletion
+                onProfileUpdated={finishRequiredProfile}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen name="AccountSettings">
+            {() => <AccountSettingsScreen audience="cliente" requiredCompletion />}
+          </Stack.Screen>
+        </>
       ) : (
         <Stack.Screen name="TechProfileRequired" options={{ animation: 'fade' }}>
           {(props) => (
             <ProfileScreen
               {...props}
               requiredCompletion
-              onProfileUpdated={refreshProfileGate}
+              onProfileUpdated={finishRequiredProfile}
             />
           )}
         </Stack.Screen>
@@ -403,6 +437,14 @@ export default function RootNavigator() {
     rootContent = (
       <>
         <Stack.Screen name="ClientMain" component={ClientTabs} />
+        <Stack.Screen name="AccountSettings">
+          {() => <AccountSettingsScreen audience="cliente" />}
+        </Stack.Screen>
+        <Stack.Screen name="Community" component={CommunityScreen} />
+        <Stack.Screen name="CommunityPublish" component={CommunityPublishScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="CommunityProfile" component={CommunityProfileScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="RequestMessages" component={ClientMessagesScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="Notificaciones" component={NotificationsScreen} />
         <Stack.Screen
           name="ClientTechnicianProfile"
           component={ClientTechnicianProfileScreen}
@@ -415,19 +457,37 @@ export default function RootNavigator() {
       <>
         <Stack.Screen name="Main" component={TechTabs} />
         <Stack.Screen name="NewProject" component={NewProjectScreen} />
+        <Stack.Screen name="ImportProject" component={ImportProjectScreen} />
         <Stack.Screen name="ProjectDetail" component={ProjectDetailScreen} />
         <Stack.Screen name="ProjectLink" component={ProjectLinkScreen} />
         <Stack.Screen name="DesignWorkspace" component={DesignWorkspaceScreen} />
-        <Stack.Screen name="Notificaciones" component={NotificationsScreen} />
+        <Stack.Screen name="Notificaciones">
+          {() => <NotificationsScreen showCashReview />}
+        </Stack.Screen>
         <Stack.Screen name="Perfil" component={ProfileScreen} />
+        {Platform.OS !== 'android' ? <Stack.Screen name="BillingAccount" component={BillingAccountScreen} /> : null}
+        <Stack.Screen name="AccountSettings">
+          {() => <AccountSettingsScreen audience="tecnico" />}
+        </Stack.Screen>
+        <Stack.Screen name="Community" component={CommunityScreen} />
+        <Stack.Screen name="CommunityPublish" component={CommunityPublishScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="CommunityProfile" component={CommunityProfileScreen} options={{ animation: 'slide_from_right' }} />
 
-        <Stack.Screen name="JobConfig" component={JobConfigScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="Quotes" options={{ animation: 'slide_from_right' }}>
+          {() => <JobsScreen quoteListOnly />}
+        </Stack.Screen>
+        <Stack.Screen name="JobConfig" component={QuoteEntryScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen
           name="RequestApplication"
           component={RequestApplicationScreen}
           options={{ animation: 'slide_from_right' }}
         />
         <Stack.Screen name="JobDetail" component={JobDetailScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="ProfessionalWork" component={ProfessionalWorkScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="RequestMessages" component={ProfessionalMessagesScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="CashWorkspace" component={CashScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="ProfessionalClients" component={ClientsScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="FinanceWorkspace" component={FinanceScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="History" component={HistoryScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Mapa" component={MapScreen} options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="Catalogo" component={CatalogScreen} options={{ animation: 'slide_from_right' }} />
@@ -459,12 +519,23 @@ export default function RootNavigator() {
   return (
     <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: COLORS.background }}>
     <ProjectOwnerContext.Provider value={session?.user?.id || null}>
-    {link.message ? <View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.accentSoft }}><Text accessibilityRole="alert" style={{ flex: 1, color: COLORS.text }}>{link.message}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar aviso del enlace" onPress={link.dismiss} style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}><Ionicons name="close" size={22} color={COLORS.brand} /></Pressable></View> : null}
-    <NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={() => setNavigationReady(true)}>
-      <Stack.Navigator key={`${session?.user?.id || 'signed-out'}:${audience}`} screenOptions={{ headerShown: false }}>
-        {rootContent}
-      </Stack.Navigator>
-    </NavigationContainer>
+    <SavedAccountContext.Provider value={Boolean(shell.saved)}>
+    {shell.saved ? <SafeAreaView edges={['top']} style={{ backgroundColor: COLORS.accentSoft }}><View style={{ padding: 12, backgroundColor: COLORS.accentSoft, flexDirection: 'row', gap: 8, alignItems: 'center' }}><Text accessibilityRole="alert" style={{ flex: 1, color: COLORS.text }}>Mostrando datos guardados. Conectate para actualizar y consultar lo que aún no descargaste.</Text><Pressable accessibilityRole="button" accessibilityLabel="Reintentar conexión de la cuenta" onPress={refreshProfileGate} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Text style={{ color: COLORS.brand }}>Reintentar</Text></Pressable></View></SafeAreaView> : null}
+    {link.message ? <SafeAreaView edges={shell.saved ? [] : ['top']} style={{ backgroundColor: COLORS.accentSoft }}><View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text accessibilityRole="alert" style={{ flex: 1, color: COLORS.text }}>{link.message}</Text><Pressable accessibilityRole="button" accessibilityLabel="Cerrar aviso del enlace" onPress={link.dismiss} style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' }}><Ionicons name="close" size={22} color={COLORS.brand} /></Pressable></View></SafeAreaView> : null}
+    <OfixLayoutProvider>
+      <FirstStepsContext.Provider value={showFirstSteps}>
+      <OfixChatProvider audience={session ? audience : 'cliente'} appActions={accountReady} onAction={action => {
+        if (accountReady && navigationRef.isReady()) navigationRef.navigate(action.screen, action.params, { pop: true });
+      }}>
+        <NavigationContainer ref={navigationRef} theme={navigationTheme} onReady={() => setNavigationReady(true)}>
+          <Stack.Navigator key={`${session?.user?.id || 'signed-out'}:${audience}`} screenLayout={renderOfixStackLayout} screenOptions={{ headerShown: false }}>
+            {rootContent}
+          </Stack.Navigator>
+        </NavigationContainer>
+      </OfixChatProvider>
+      </FirstStepsContext.Provider>
+    </OfixLayoutProvider>
+    </SavedAccountContext.Provider>
     </ProjectOwnerContext.Provider>
     </SafeAreaView>
   );
@@ -484,39 +555,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     paddingVertical: 26,
-  },
-  loadingLogoWrap: {
-    width: 76,
-    height: 76,
-    borderRadius: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    marginBottom: 18,
-  },
-  loadingLogo: {
-    width: 58,
-    height: 58,
-    borderRadius: 16,
-  },
-  loadingBrand: {
-    color: COLORS.white,
-    fontFamily: FONTS.title,
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: 0,
-  },
-  loadingBrandAccent: {
-    color: COLORS.primary,
-  },
-  loadingAppTitle: {
-    color: COLORS.white,
-    fontFamily: FONTS.title,
-    fontSize: 25,
-    lineHeight: 28,
-    letterSpacing: 0,
-    marginTop: -2,
   },
   loadingLabel: {
     marginTop: 10,

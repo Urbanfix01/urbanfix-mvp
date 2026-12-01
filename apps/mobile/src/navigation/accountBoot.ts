@@ -1,5 +1,6 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import type { MobileAudience } from '../utils/audience';
+import { confirmedAuthUser } from '../lib/authContracts';
 
 export const STARTUP_TIMEOUT_MS = 12000;
 const abortError = () => Object.assign(new Error('La carga se interrumpió.'), { name: 'AbortError' });
@@ -18,7 +19,7 @@ export function withStartupDeadline<T>(operation: (signal: AbortSignal) => Promi
       if (success) resolve(result as T); else reject(result);
     };
     const cancel = () => { finish(false, abortError()); controller.abort(); };
-    const timer = setTimeout(() => { finish(false, new Error('No pudimos terminar de cargar tu cuenta. Revisá la conexión y volvé a intentar.')); controller.abort(); }, timeout);
+    const timer = setTimeout(() => { finish(false, Object.assign(new Error('No pudimos terminar de cargar tu cuenta. Revisá la conexión y volvé a intentar.'), { code: 'STARTUP_TIMEOUT' })); controller.abort(); }, timeout);
     if (signal?.aborted) { cancel(); return; }
     signal?.addEventListener('abort', cancel, { once: true });
     Promise.resolve().then(() => { if (controller.signal.aborted) throw abortError(); return operation(controller.signal); }).then(value => finish(true, value), error => finish(false, error));
@@ -27,7 +28,7 @@ export function withStartupDeadline<T>(operation: (signal: AbortSignal) => Promi
 
 export type SessionBoot = { status: 'loading' | 'ready' | 'error'; session: Session | null; event?: string };
 
-export function observeSession(auth: Pick<SupabaseClient['auth'], 'getSession' | 'onAuthStateChange'>, onState: (state: SessionBoot) => void, onSignIn: (owner: string) => void, timeout = STARTUP_TIMEOUT_MS) {
+export function observeSession(auth: Pick<SupabaseClient['auth'], 'getSession' | 'onAuthStateChange'>, onState: (state: SessionBoot) => void, onSignIn: (owner: string, email?: string) => void, timeout = STARTUP_TIMEOUT_MS) {
   let active = true, events = 0;
   const controller = new AbortController();
   onState({ status: 'loading', session: null });
@@ -36,12 +37,17 @@ export function observeSession(auth: Pick<SupabaseClient['auth'], 'getSession' |
     if (!active) return;
     events++;
     // Keep the auth callback synchronous; never await another auth operation here.
-    if (event === 'SIGNED_IN' && session?.user.id) onSignIn(session.user.id);
+    if (session) {
+      try { confirmedAuthUser(session); }
+      catch { onState({ status: 'error', session: null, event }); return; }
+    }
+    if (event === 'SIGNED_IN' && session?.user.id) onSignIn(session.user.id, session.user.email);
     onState({ status: 'ready', session, event });
   });
   void withStartupDeadline(() => auth.getSession(), { signal: controller.signal, timeout }).then(({ data, error }) => {
     if (!active || events !== initialEvents) return;
     if (error) throw error;
+    if (data.session) confirmedAuthUser(data.session);
     onState({ status: 'ready', session: data.session });
   }).catch(() => {
     if (active && events === initialEvents) onState({ status: 'error', session: null });
@@ -51,6 +57,10 @@ export function observeSession(auth: Pick<SupabaseClient['auth'], 'getSession' |
 
 export type ShellProfile = { phone?: unknown; city?: unknown; business_name?: unknown; access_granted?: boolean | null };
 export type AccountShell = { owner: string; audience: MobileAudience; needsProfileCompletion: boolean };
+export const isSavedShell = (value: unknown): value is AccountShell => {
+  const shell = value as AccountShell | null;
+  return Boolean(shell && typeof shell.owner === 'string' && (shell.audience === 'tecnico' || shell.audience === 'cliente') && typeof shell.needsProfileCompletion === 'boolean');
+};
 export const hasRequiredValue = (value: unknown) => String(value || '').trim().length > 0;
 const audienceValue = (value: unknown): MobileAudience | null => {
   const text = String(value || '').trim().toLowerCase();

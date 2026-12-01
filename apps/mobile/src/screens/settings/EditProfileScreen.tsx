@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Image } from 'react-native';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, KeyboardAvoidingView, Platform, Image } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker'; 
 import { supabase } from '../../lib/supabase';
 import { COLORS, FONTS, FORM, LAYOUT } from '../../utils/theme';
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 export default function EditProfileScreen() {
   const navigation = useNavigation();
@@ -92,10 +94,11 @@ export default function EditProfileScreen() {
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title="Diseña tu Marca" showBack />
+      <ScreenHeader showBack />
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <BrandScrollView contentContainerStyle={styles.content}>
+          <ScreenTitle title="Diseña tu Marca" />
           
           {/* LOGO */}
           <Text style={styles.sectionLabel}>LOGO DE TU EMPRESA</Text>
@@ -161,7 +164,7 @@ export default function EditProfileScreen() {
             {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveText}>Guardar Identidad</Text>}
           </TouchableOpacity>
 
-        </ScrollView>
+        </BrandScrollView>
       </KeyboardAvoidingView>
     </View>
   );

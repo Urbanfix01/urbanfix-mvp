@@ -1,21 +1,17 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { MasterItem } from '../../types/database';
+import { isMaterialReference, type CatalogEntry } from '../../materials/materialReferences';
 import { FONTS } from '../../utils/theme';
+import { formatMasterItemTechnicalNotes, formatMasterItemUnitLabel } from '../../utils/masterItems';
 import MaterialRenderImage from '../../materials/MaterialRenderImage';
 import type { CatalogRenderPreview } from '../../materials/useCatalogRenders';
 
 interface CatalogItemProps {
-  item: MasterItem;
-  onPress: (item: MasterItem) => void;
+  item: CatalogEntry;
+  onPress: (item: CatalogEntry) => void;
   preview?: CatalogRenderPreview;
 }
-
-const formatSource = (source?: string | null) => {
-  const raw = source ? source.replace(/_/g, ' ') : 'General';
-  return raw.replace(/\b\w/g, (letter) => letter.toUpperCase());
-};
 
 const formatPrice = (value?: number | null) => {
   if (!value || value < 0) return 'Pendiente';
@@ -25,11 +21,13 @@ const formatPrice = (value?: number | null) => {
 export const CatalogItem = ({ item, onPress, preview }: CatalogItemProps) => {
   const isLabor = item.type === 'labor';
   const isConsumable = item.type === 'consumable';
-  const typeLabel = isLabor ? 'MANO DE OBRA' : isConsumable ? 'INSUMO' : 'MATERIAL';
-  const sourcePretty = formatSource(item.source_ref);
+  const isReference = isMaterialReference(item);
+  const typeLabel = isReference ? 'FICHA' : isLabor ? 'MANO DE OBRA' : isConsumable ? 'INSUMO' : 'MATERIAL';
+  const unit = formatMasterItemUnitLabel(item.unit);
+  const specifications = formatMasterItemTechnicalNotes(item.technical_notes);
 
   return (
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver detalle de ${item.name}`} style={styles.card} onPress={() => onPress(item)} activeOpacity={0.82}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${isReference ? 'ficha' : 'detalle'} de ${item.name}`} style={styles.card} onPress={() => onPress(item)} activeOpacity={0.82}>
       <View style={styles.accentBar} />
 
       {preview?.source ? <MaterialRenderImage preview={preview} name={item.name} style={styles.render} /> : <View style={styles.iconContainer}>
@@ -39,13 +37,12 @@ export const CatalogItem = ({ item, onPress, preview }: CatalogItemProps) => {
       <View style={styles.cardContent}>
         <View style={styles.metaRow}>
           <Text style={styles.typePill} numberOfLines={1}>{typeLabel}</Text>
-          <Text style={styles.sourcePill} numberOfLines={1}>
-            {sourcePretty}
-          </Text>
+          {unit ? <Text style={styles.unitPill} numberOfLines={1}>{unit}</Text> : null}
         </View>
         <Text style={styles.itemName} numberOfLines={3}>
           {item.name}
         </Text>
+        {specifications ? <Text style={styles.specPreview} numberOfLines={2}>{specifications}</Text> : null}
       </View>
 
       <View style={styles.actionColumn}>
@@ -130,7 +127,8 @@ const styles = StyleSheet.create({
     fontSize: 8,
     letterSpacing: 0,
   },
-  sourcePill: {
+  specPreview: { fontFamily: FONTS.body, color: '#6B6170', fontSize: 11, lineHeight: 15, marginTop: 4 },
+  unitPill: {
     flexShrink: 1,
     overflow: 'hidden',
     borderRadius: 999,

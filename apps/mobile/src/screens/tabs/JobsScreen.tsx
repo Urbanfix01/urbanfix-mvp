@@ -1,56 +1,51 @@
-import { quoteMapData } from '../../utils/quoteMap';
+import { ONGOING_WORK_COLOR, quoteMapData } from '../../utils/quoteMap';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { 
   View, Text, StyleSheet, TouchableOpacity, 
-  ActivityIndicator, Alert, Share, Platform, Modal, Pressable, LayoutAnimation, UIManager,
-  type DimensionValue, type ViewStyle
+  ActivityIndicator, Alert, Share, Platform, Modal, Pressable, LayoutAnimation, UIManager, FlatList,
 } from 'react-native';
-import { ScreenHeader } from '../../components/molecules/ScreenHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import DashboardBrandHeader, { DASHBOARD_BRAND_HEADER_HEIGHT } from './DashboardBrandHeader';
+import { useProfessionalTabScroll } from '../../navigation/professionalTabScroll';
+import { useBrandBottomClearance, useBrandScrollProps } from '../../navigation/BrandScreenScroll';
+import { HeaderIconButton, ScreenHeader } from '../../components/molecules/ScreenHeader';
+import DashboardOverview from './DashboardOverview';
+import QuoteListControls from './QuoteListControls';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Polyline, Circle, Line, Text as SvgText } from 'react-native-svg';
+import DashboardTrend, { type DashboardTrendPoint } from './DashboardTrend';
 import { FlashList } from '@shopify/flash-list';
 import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useQuoteReads } from '../../offline/useQuoteReads';
+import { useProfessionalCash } from '../../hooks/useProfessionalCash';
+import { useSavedAccount } from '../../offline/SavedAccountContext';
+import SavedReadNotice from '../../offline/SavedReadNotice';
+import { assertQuoteOwner, fetchOwnedQuote, type QuoteListItem } from '../../offline/quoteReads';
 import {
   fetchQuoteFeedbackLink,
-  fetchTechnicianDashboardBilling,
-  TechnicianDashboardBillingItem,
 } from '../../api/marketplace';
 import { COLORS, FONTS } from '../../utils/theme';
+import { professionalOperations, operationDay, operationMoney } from '../../services/professionalOperations';
+import { professionalFinancials, operationApproved } from '../../services/professionalFinance';
 import { ServiceBlueprint } from '../../types/database';
 import MapCanvas from '../../components/molecules/MapCanvas';
-import { SkeletonBlock } from '../../components/molecules/SkeletonBlock';
 import JobListCard from '../../components/molecules/JobListCard';
 import { MapPoint } from '../../types/maps';
-import { supabase } from '../../lib/supabase'; 
+
 import { getPublicQuoteUrl } from '../../utils/config';
 import {
   getStatusLabelEs,
   getStatusUiKey,
   isApproved,
   isClosed,
+  isDraft,
   isPaid,
   isPending,
   isPresented,
   normalizeStatus,
 } from '../../utils/status';
-
-type QuoteListItem = {
-  id: string;
-  client_name?: string | null;
-  client_address?: string | null;
-  address?: string | null;
-  location_address?: string | null;
-  location_lat?: number | null;
-  location_lng?: number | null;
-  total_amount?: number | null;
-  status?: string | null;
-  created_at: string;
-  paid_at?: string | null;
-  scheduled_date?: string | null;
-  archived_at?: string | null;
-};
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 type DashboardFinancialItem = Pick<
   QuoteListItem,
@@ -58,151 +53,48 @@ type DashboardFinancialItem = Pick<
 >;
 
 type DashboardFilter = 'total' | 'pending' | 'approved' | 'paid';
+type QuoteListFilter = DashboardFilter | 'draft' | 'presented';
 type DashboardSectionKey = 'summary' | 'billing' | 'trend';
-type TrendCoord = { x: number; totalY: number; pendingY: number; paidY: number };
-
 const LEGACY_DASHBOARD_CACHE_KEY = 'dashboard_quotes_cache_v1';
-const DASHBOARD_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 horas
-const getDashboardCacheKey = (userId: string) => `dashboard_quotes_cache_v1:${userId}`;
-const getQuotesQueryKey = (userId: string | null) => ['quotes-list', userId ?? 'anonymous'] as const;
-const getAllQuotesQueryKey = (userId: string | null) => ['quotes-list-all', userId ?? 'anonymous'] as const;
-const getDashboardBillingQueryKey = (userId: string | null) =>
-  ['technician-dashboard-billing', userId ?? 'anonymous'] as const;
-
-const TrendChart = React.memo(
-  ({
-    width,
-    height,
-    padding,
-    innerHeight,
-    midY,
-    maxLabel,
-    midLabel,
-    totalPoints,
-    pendingPoints,
-    paidPoints,
-    coords,
-  }: {
-    width: number;
-    height: number;
-    padding: number;
-    innerHeight: number;
-    midY: number;
-    maxLabel: string;
-    midLabel: string;
-    totalPoints: string;
-    pendingPoints: string;
-    paidPoints: string;
-    coords: TrendCoord[];
-  }) => (
-    <Svg width="100%" height={height}>
-      <Line
-        x1={padding}
-        x2={Math.max(padding, width - padding)}
-        y1={padding}
-        y2={padding}
-        stroke="#E2E8F0"
-        strokeWidth={1}
-      />
-      <Line
-        x1={padding}
-        x2={Math.max(padding, width - padding)}
-        y1={midY}
-        y2={midY}
-        stroke="#E2E8F0"
-        strokeWidth={1}
-        strokeDasharray="4 4"
-      />
-      <Line
-        x1={padding}
-        x2={Math.max(padding, width - padding)}
-        y1={padding + innerHeight}
-        y2={padding + innerHeight}
-        stroke="#E2E8F0"
-        strokeWidth={1}
-      />
-      <SvgText
-        x={padding}
-        y={padding - 3}
-        fontSize="9"
-        fill="#94A3B8"
-        textAnchor="start"
-        fontFamily={FONTS.body}
-      >
-        {maxLabel}
-      </SvgText>
-      <SvgText
-        x={padding}
-        y={midY - 3}
-        fontSize="9"
-        fill="#94A3B8"
-        textAnchor="start"
-        fontFamily={FONTS.body}
-      >
-        {midLabel}
-      </SvgText>
-      <SvgText
-        x={padding}
-        y={padding + innerHeight + 12}
-        fontSize="9"
-        fill="#94A3B8"
-        textAnchor="start"
-        fontFamily={FONTS.body}
-      >
-        0
-      </SvgText>
-      {!!totalPoints && (
-        <Polyline points={totalPoints} fill="none" stroke={STATUS_COLORS.total} strokeWidth={2} />
-      )}
-      {!!pendingPoints && (
-        <Polyline points={pendingPoints} fill="none" stroke={STATUS_COLORS.pending} strokeWidth={2} />
-      )}
-      {!!paidPoints && (
-        <Polyline points={paidPoints} fill="none" stroke={STATUS_COLORS.paid} strokeWidth={2} />
-      )}
-      {coords.map((point, index) => (
-        <React.Fragment key={`point-${index}`}>
-          <Circle cx={point.x} cy={point.totalY} r={3} fill={STATUS_COLORS.total} />
-          <Circle cx={point.x} cy={point.pendingY} r={3} fill={STATUS_COLORS.pending} />
-          <Circle cx={point.x} cy={point.paidY} r={3} fill={STATUS_COLORS.paid} />
-        </React.Fragment>
-      ))}
-    </Svg>
-  )
-);
 
 const StatusChart = React.memo(
   ({ data, max }: { data: { key: string; label: string; value: number; color: string }[]; max: number }) => (
-    <>
-      {data.map((item) => {
-        const height = Math.max(10, (item.value / max) * 80);
-        return (
-          <View key={item.key} style={styles.statusColumn}>
-            <Text style={[styles.statusValue, { color: item.color }]}>{item.value}</Text>
-            <View style={[styles.statusBar, { height, backgroundColor: item.color }]} />
+    <View style={styles.statusChart}>
+      {data.map(item => (
+        <View key={item.key} style={styles.statusItem}>
+          <View style={styles.metricRow}>
             <Text style={styles.statusLabel}>{item.label}</Text>
+            <Text style={styles.statusValue}>{item.value}</Text>
           </View>
-        );
-      })}
-    </>
+          <View style={styles.statusTrack}>
+            <View style={[styles.statusBar, { width: `${item.value / max * 100}%`, backgroundColor: item.color }]} />
+          </View>
+        </View>
+      ))}
+    </View>
   )
 );
 
 const STATUS_COLORS = {
-  total: '#0F172A',
   pending: '#F59E0B',
-  presented: '#3B82F6',
   approved: '#10B981',
-  paid: '#059669',
   closed: '#059669',
 };
 
-const FILTER_LABELS: Record<DashboardFilter, string> = {
+const FILTER_LABELS: Record<QuoteListFilter, string> = {
   total: 'Todos',
   pending: 'Pendientes',
   approved: 'Aprobados',
-  paid: 'Cobrados',
+  paid: 'Con cobros',
+  draft: 'Borradores',
+  presented: 'Presentados',
 };
+const DASHBOARD_FILTERS: DashboardFilter[] = ['total', 'pending', 'approved', 'paid'];
+const QUOTE_FILTERS = (['total', 'draft', 'presented', 'pending', 'approved', 'paid'] as const)
+  .map(key => ({ key, label: FILTER_LABELS[key] }));
+const quoteDateFormat = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const normalizeSearch = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 
 const createCollapsedDashboardSections = (): Record<DashboardSectionKey, boolean> => ({
   summary: false,
@@ -248,173 +140,81 @@ const DashboardAccordion = ({
   title,
   subtitle,
   expanded,
+  icon,
   accent,
   onPress,
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   expanded: boolean;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
   accent: string;
   onPress: () => void;
   children: React.ReactNode;
 }) => (
-  <View style={styles.accordionSection}>
+  <View style={[styles.accordionSection, expanded && styles.accordionSectionExpanded]}>
     <TouchableOpacity
       style={[styles.accordionTrigger, expanded && styles.accordionTriggerExpanded]}
       onPress={onPress}
-      activeOpacity={0.9}
+      activeOpacity={0.85}
       accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={subtitle}
       accessibilityState={{ expanded }}
+      aria-expanded={expanded}
     >
-      <View style={styles.accordionTriggerMain}>
-        <View style={[styles.accordionAccent, { backgroundColor: accent }]} />
-        <View style={styles.accordionCopy}>
-          <Text style={styles.accordionTitle}>{title}</Text>
-          <Text style={styles.accordionSubtitle}>{subtitle}</Text>
-        </View>
+      <View style={[styles.accordionIcon, { backgroundColor: `${accent}14` }]}>
+        <Ionicons name={icon} size={20} color={accent} />
       </View>
-      <View style={[styles.accordionChevronWrap, expanded && styles.accordionChevronWrapExpanded]}>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={expanded ? '#FFFFFF' : '#475569'} />
+      <View style={styles.accordionCopy}>
+        <Text style={styles.accordionTitle}>{title}</Text>
+        {subtitle ? <Text style={styles.accordionSubtitle}>{subtitle}</Text> : null}
       </View>
+      <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.brand} />
     </TouchableOpacity>
     {expanded ? <View style={styles.accordionBody}>{children}</View> : null}
   </View>
 );
 
-async function getQuotes(userId: string, includeArchived = false): Promise<QuoteListItem[]> {
-  const attempts = [
-    {
-      select:
-        'id, client_name, client_address, address, location_address, location_lat, location_lng, total_amount, status, created_at, paid_at, scheduled_date, archived_at',
-      filterArchived: true,
-      map: (items: any[]) => items as QuoteListItem[],
-    },
-    {
-      select:
-        'id, client_name, client_address, address, location_address, location_lat, location_lng, total_amount, status, created_at, paid_at, scheduled_date',
-      filterArchived: false,
-      map: (items: any[]) => items.map((item) => ({ ...item, archived_at: null })) as QuoteListItem[],
-    },
-    {
-      select:
-        'id, client_name, client_address, address, location_address, location_lat, location_lng, total_amount, status, created_at, scheduled_date',
-      filterArchived: false,
-      map: (items: any[]) =>
-        items.map((item) => ({
-          ...item,
-          paid_at: null,
-          archived_at: null,
-        })) as QuoteListItem[],
-    },
-  ] as const;
-
-  let lastError: unknown = null;
-  for (const attempt of attempts) {
-    let query = supabase.from('quotes').select(attempt.select).eq('user_id', userId).order('created_at', {
-      ascending: false,
-    });
-    if (attempt.filterArchived && !includeArchived) {
-      query = query.is('archived_at', null);
-    }
-    const { data, error } = await query;
-    if (!error) {
-      return attempt.map(data || []);
-    }
-    lastError = error;
-  }
-
-  throw lastError;
-}
-
-export default function JobsScreen() {
+export default function JobsScreen({ quoteListOnly = false }: { quoteListOnly?: boolean } = {}) {
   const navigation = useNavigation();
-  const [authUserId, setAuthUserId] = useState<string | null>(null);
-  const [authResolved, setAuthResolved] = useState(false);
+  const { onScroll } = useProfessionalTabScroll();
+  const bottomSpace = useBrandBottomClearance();
+  const brandList = useBrandScrollProps();
+  const insets = useSafeAreaInsets();
+  const headerSpace = insets.top + DASHBOARD_BRAND_HEADER_HEIGHT;
+  const quotes = useQuoteReads();
+  const allQuotes = useQuoteReads(true);
+  const authUserId = quotes.owner;
+  const savedAccount = useSavedAccount();
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [trendWidth, setTrendWidth] = useState(0);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const batchInFlight = useRef(false);
   const [mapSelection, setMapSelection] = useState<MapPoint | null>(null);
-  const [activeFilter, setActiveFilter] = useState<DashboardFilter>('total');
+  const [activeFilter, setActiveFilter] = useState<QuoteListFilter>('total');
+  const [search, setSearch] = useState('');
   const [listAnchor, setListAnchor] = useState(0);
   const listRef = useRef<any>(null);
-  const [dashboardWidth, setDashboardWidth] = useState(0);
   const [expandedSections, setExpandedSections] = useState<Record<DashboardSectionKey, boolean>>(
     createCollapsedDashboardSections
   );
-  const dashboardGap = 6;
-  const dashboardColumns = dashboardWidth && dashboardWidth < 300 ? 1 : 2;
-  const isDashboardCompact = dashboardWidth > 0 && dashboardWidth < 380;
-  const dashboardCardWidth =
-    dashboardWidth > 0 ? (dashboardWidth - dashboardGap * (dashboardColumns - 1)) / dashboardColumns : undefined;
-
   const queryClient = useQueryClient();
-  const quotesQueryKey = useMemo(() => getQuotesQueryKey(authUserId), [authUserId]);
-  const allQuotesQueryKey = useMemo(() => getAllQuotesQueryKey(authUserId), [authUserId]);
-  const billingQueryKey = useMemo(() => getDashboardBillingQueryKey(authUserId), [authUserId]);
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null);
-  const { data: jobsData, isLoading, error, refetch, isFetching } = useQuery<QuoteListItem[]>({
-    queryKey: quotesQueryKey,
-    queryFn: () => getQuotes(authUserId as string, false),
-    enabled: authResolved && Boolean(authUserId),
-    staleTime: 60000,
-  });
-  const jobs: QuoteListItem[] = jobsData ?? [];
-  const { data: allJobsData } = useQuery<QuoteListItem[]>({
-    queryKey: allQuotesQueryKey,
-    queryFn: () => getQuotes(authUserId as string, true),
-    enabled: authResolved && Boolean(authUserId),
-    staleTime: 60000,
-  });
-  const allJobs: QuoteListItem[] = allJobsData ?? jobs;
-  const { data: billingData } = useQuery<{ items: TechnicianDashboardBillingItem[] }>({
-    queryKey: billingQueryKey,
-    queryFn: fetchTechnicianDashboardBilling,
-    enabled: authResolved && Boolean(authUserId),
-    staleTime: 60000,
-  });
-  const marketplaceBillingItems = billingData?.items ?? [];
-  const isDashboardLoading = !authResolved || isLoading;
-  const isDashboardFetching = authResolved ? isFetching : false;
+  const { rows: jobs, isLoading, error, refetch, isFetching } = quotes;
+  const allJobs: QuoteListItem[] = allQuotes.data && !allQuotes.error ? allQuotes.rows : jobs;
+  const lastUpdatedAt = useMemo(() => quotes.savedAt ? new Date(quotes.savedAt) : null, [quotes.savedAt]);
+  const cashQuery = useProfessionalCash(authUserId, !quoteListOnly && !savedAccount && !quotes.saved);
+  const homeQuery = useQuery({ queryKey: ['professional-home', authUserId, operationDay()], queryFn: () => professionalOperations.home(authUserId, operationDay()), enabled: !quoteListOnly && !savedAccount && !quotes.saved && Boolean(authUserId), retry: false, staleTime: 60000 });
+  const isDashboardLoading = isLoading;
+  const isDashboardFetching = isFetching;
 
   useEffect(() => {
-    let mounted = true;
-
-    const hydrateAuthUser = async () => {
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!mounted) return;
-        setAuthUserId(session?.user?.id ?? null);
-      } finally {
-        if (mounted) {
-          setAuthResolved(true);
-        }
-      }
-    };
-
     void AsyncStorage.removeItem(LEGACY_DASHBOARD_CACHE_KEY).catch(() => undefined);
-    void hydrateAuthUser();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!mounted) return;
-      setAuthUserId(nextSession?.user?.id ?? null);
-      setAuthResolved(true);
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
+    void AsyncStorage.removeItem(`dashboard_quotes_cache_v1:${authUserId}`).catch(() => undefined);
     setSelectionMode(false);
     setSelectedIds([]);
-    setLastUpdatedAt(null);
+    setSearch('');
   }, [authUserId]);
 
   useEffect(() => {
@@ -423,61 +223,23 @@ export default function JobsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    const loadCache = async () => {
-      if (!authResolved) return;
-      if (!authUserId) {
-        if (mounted) setLastUpdatedAt(null);
-        return;
-      }
-      try {
-        const raw = await AsyncStorage.getItem(getDashboardCacheKey(authUserId));
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as { timestamp?: number; data?: QuoteListItem[] } | null;
-        if (!parsed || !Array.isArray(parsed.data)) return;
-        const cacheTimestamp = typeof parsed.timestamp === 'number' ? parsed.timestamp : null;
-        if (cacheTimestamp && Date.now() - cacheTimestamp > DASHBOARD_CACHE_TTL) return;
-        if (!mounted) return;
-        queryClient.setQueryData<QuoteListItem[]>(quotesQueryKey, parsed.data);
-        setLastUpdatedAt(cacheTimestamp ? new Date(cacheTimestamp) : null);
-      } catch (_err) {
-        // ignore cache errors
-      }
-    };
-    loadCache();
-    return () => {
-      mounted = false;
-    };
-  }, [authResolved, authUserId, queryClient, quotesQueryKey]);
-
-  useEffect(() => {
-    if (isDashboardLoading || !authUserId) return;
-    const persistCache = async () => {
-      try {
-        const timestamp = Date.now();
-        await AsyncStorage.setItem(
-          getDashboardCacheKey(authUserId),
-          JSON.stringify({ timestamp, data: jobs })
-        );
-        setLastUpdatedAt(new Date(timestamp));
-      } catch (_err) {
-        // cache best-effort
-      }
-    };
-    void persistCache();
-  }, [authUserId, isDashboardLoading, jobs]);
-
   const visibleJobs = useMemo(() => {
+    const terms = normalizeSearch(search).trim().split(/\s+/).filter(Boolean);
     return jobs.filter((job) => {
+      if (terms.length > 0) {
+        const indexed = normalizeSearch(`${job.client_name || ''} ${job.title || ''}`);
+        if (!terms.every(term => indexed.includes(term))) return false;
+      }
       const status = job.status;
       if (activeFilter === 'total') return true;
+      if (activeFilter === 'draft') return isDraft(status);
+      if (activeFilter === 'presented') return isPresented(status);
       if (activeFilter === 'pending') return isPending(status);
-      if (activeFilter === 'approved') return isApproved(status);
-      if (activeFilter === 'paid') return isPaid(status);
+      if (activeFilter === 'approved') return operationApproved(status);
+      if (activeFilter === 'paid') return typeof job.paid_amount === 'number' && job.paid_amount > 0;
       return true;
     });
-  }, [jobs, activeFilter]);
+  }, [jobs, activeFilter, search]);
 
   // --- FIX 1: ESTADISTICAS ROBUSTAS (Suma todo lo que sea similar) ---
   const stats = useMemo(() => {
@@ -500,13 +262,13 @@ export default function JobsScreen() {
         pendingCount += 1;
         pendingAmount += amount;
       }
-      if (isApproved(status)) {
+      if (operationApproved(status)) {
         approvedCount += 1;
         approvedAmount += amount;
       }
-      if (isPaid(status)) {
+      if (typeof job.paid_amount === 'number' && job.paid_amount > 0) {
         paidCount += 1;
-        paidAmount += amount;
+        paidAmount += job.paid_amount;
       }
     });
 
@@ -526,49 +288,22 @@ export default function JobsScreen() {
     () => [
       ...allJobs.map((job) => ({
         id: job.id,
-        total_amount: job.total_amount ?? 0,
+        total_amount: job.total_amount,
         status: job.status ?? null,
         created_at: job.created_at,
         paid_at: job.paid_at ?? null,
         scheduled_date: job.scheduled_date ?? null,
       })),
-      ...marketplaceBillingItems,
     ],
-    [allJobs, marketplaceBillingItems]
+    [allJobs]
   );
 
-  const isSameMonth = useCallback((value: string | null | undefined, month: number, year: number) => {
-    if (!value) return false;
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return false;
-    return date.getFullYear() === year && date.getMonth() === month;
-  }, []);
-
   const monthStats = useMemo(() => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    let pendingAmount = 0;
-    let approvedAmount = 0;
-    let paidAmount = 0;
-
-    financialEntries.forEach((entry) => {
-      const amount = entry.total_amount || 0;
-      const status = entry.status;
-      if (isPending(status)) pendingAmount += amount;
-      if (isApproved(status)) approvedAmount += amount;
-      if (isPaid(status) && isSameMonth(entry.paid_at || entry.created_at, currentMonth, currentYear)) {
-        paidAmount += amount;
-      }
-    });
-
-    return {
-      totalAmount: pendingAmount + approvedAmount,
-      pendingAmount,
-      approvedAmount,
-      paidAmount,
-    };
-  }, [financialEntries, isSameMonth]);
+    try { return { ...professionalFinancials(jobs, cashQuery.error || quotes.saved || savedAccount ? null : cashQuery.data || null), error: '' }; }
+    catch { return { pendingAmount: null, approvedAmount: null, totalAmount: null, paidAmount: null, receipts: [], cashAvailable: false, error: 'Los cobros no coinciden. Actualizá el resumen antes de usar estos importes.' }; }
+  }, [jobs, cashQuery.data, cashQuery.error, quotes.saved, savedAccount]);
+  const financialLabel = (value: number | null) => value === null ? 'Sin confirmar' : operationMoney(value);
+  const monthReceiptsConfirmed = monthStats.paidAmount !== null;
 
   const formatNumberSafe = useCallback((value: number) => {
     const safe = Number(value || 0);
@@ -583,84 +318,17 @@ export default function JobsScreen() {
     }
   }, []);
   const formatMoney = useCallback((value: number) => formatNumberSafe(value), [formatNumberSafe]);
-  const formatCompact = useCallback((value: number) => {
-    const safe = Number(value || 0);
-    if (safe >= 1_000_000) return `${(safe / 1_000_000).toFixed(1)}M`;
-    if (safe >= 1_000) return `${Math.round(safe / 1_000)}k`;
-    return `${Math.round(safe)}`;
-  }, []);
+  const dashboardCards = [
+    { filter: 'total', label: 'Presupuestos', value: stats.totalCount, icon: 'documents-outline' },
+    { filter: 'pending', label: 'Pendientes', value: stats.pendingCount, icon: 'time-outline' },
+    { filter: 'approved', label: 'Aprobados', value: stats.approvedCount, icon: 'checkmark-circle-outline' },
+    { filter: 'paid', label: 'Con cobros', value: stats.paidCount, icon: 'wallet-outline' },
+  ] as const;
 
-  const dashboardCards = useMemo(
-    () => [
-      {
-        key: 'total',
-        filter: 'total' as DashboardFilter,
-        label: 'Total presupuestos',
-        value: stats.totalCount,
-        hint: 'Activos en tu cuenta',
-        accent: STATUS_COLORS.total,
-      },
-      {
-        key: 'pending',
-        filter: 'pending' as DashboardFilter,
-        label: 'Pendientes',
-        value: stats.pendingCount,
-        hint: 'En espera de respuesta',
-        accent: STATUS_COLORS.pending,
-      },
-      {
-        key: 'approved',
-        filter: 'approved' as DashboardFilter,
-        label: 'Aprobados',
-        value: stats.approvedCount,
-        hint: 'Listos para ejecutar',
-        accent: STATUS_COLORS.approved,
-      },
-      {
-        key: 'paid',
-        filter: 'paid' as DashboardFilter,
-        label: 'Cobrados',
-        value: stats.paidCount,
-        hint: 'Pagos confirmados',
-        accent: STATUS_COLORS.paid,
-      },
-    ],
-    [stats]
-  );
-
-  const billingCards = useMemo(
-    () => [
-      {
-        key: 'billing-total',
-        label: 'Total',
-        value: `$${formatMoney(monthStats.totalAmount)}`,
-        hint: 'Pipeline activo',
-        accent: STATUS_COLORS.total,
-      },
-      {
-        key: 'billing-pending',
-        label: 'Pendientes',
-        value: `$${formatMoney(monthStats.pendingAmount)}`,
-        hint: 'Pendientes de aprobacion',
-        accent: STATUS_COLORS.pending,
-      },
-      {
-        key: 'billing-approved',
-        label: 'Aprobados',
-        value: `$${formatMoney(monthStats.approvedAmount)}`,
-        hint: 'Aprobados por cobrar',
-        accent: STATUS_COLORS.approved,
-      },
-      {
-        key: 'billing-paid',
-        label: 'Cobrados',
-        value: `$${formatMoney(monthStats.paidAmount)}`,
-        hint: 'Monto cobrado del mes',
-        accent: STATUS_COLORS.paid,
-      },
-    ],
-    [formatMoney, monthStats]
-  );
+  const billingRows = [
+    { label: 'Pendientes de aprobación', value: monthStats.pendingAmount, color: '#A45A0B' },
+    { label: 'Aprobados en actividad', value: monthStats.approvedAmount, color: '#04765B' },
+  ];
 
   const statusCounts = useMemo(() => {
     let pending = 0;
@@ -670,7 +338,7 @@ export default function JobsScreen() {
     jobs.forEach((job) => {
       const status = job.status;
       if (isPending(status)) pending += 1;
-      if (isApproved(status)) approved += 1;
+      if (operationApproved(status)) approved += 1;
       if (isClosed(status)) closed += 1;
     });
 
@@ -698,10 +366,11 @@ export default function JobsScreen() {
       (acc, point) => {
         if (point.status.key === 'pending') acc.pending += 1;
         if (point.status.key === 'approved') acc.approved += 1;
+        if (point.status.key === 'scheduled' || point.status.key === 'in_progress') acc.ongoing += 1;
         if (point.status.key === 'closed') acc.closed += 1;
         return acc;
       },
-      { pending: 0, approved: 0, closed: 0 }
+      { pending: 0, approved: 0, ongoing: 0, closed: 0 }
     );
   }, [mapPoints]);
 
@@ -740,18 +409,7 @@ export default function JobsScreen() {
       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     const formatDateLabel = (date: Date) => `${date.getDate()} ${monthLabels[date.getMonth()]}`;
 
-    const timeline = new Map<
-      string,
-      {
-        key: string;
-        label: string;
-        timestamp: number;
-        total: number;
-        pending: number;
-        paid: number;
-        paidCumulative: number;
-      }
-    >();
+    const timeline = new Map<string, DashboardTrendPoint>();
 
     const ensureBucket = (value: string | null | undefined) => {
       if (!value) return null;
@@ -774,7 +432,7 @@ export default function JobsScreen() {
     };
 
     financialEntries.forEach((entry) => {
-      const amount = entry.total_amount || 0;
+      const amount = typeof entry.total_amount === 'number' ? entry.total_amount : 0;
       const createdBucket = ensureBucket(entry.created_at);
       if (createdBucket) {
         createdBucket.total += amount;
@@ -783,11 +441,12 @@ export default function JobsScreen() {
         }
       }
 
-      if (isPaid(entry.status)) {
-        const paidBucket = ensureBucket(entry.paid_at || entry.created_at);
-        if (!paidBucket) return;
-        paidBucket.paid += amount;
-      }
+
+    });
+
+    monthStats.receipts.forEach((receipt) => {
+      const paidBucket = ensureBucket(receipt.received_on + 'T12:00:00');
+      if (paidBucket) paidBucket.paid += receipt.amount;
     });
 
     const points = Array.from(timeline.values()).sort((a, b) => a.timestamp - b.timestamp);
@@ -810,7 +469,7 @@ export default function JobsScreen() {
       paid: 0,
       paidCumulative: 0,
     }));
-  }, [financialEntries]);
+  }, [financialEntries, monthStats.receipts]);
 
   const trendSummary = useMemo(() => {
     const lastIndex = trendData.reduce((acc, entry, index) => {
@@ -821,43 +480,6 @@ export default function JobsScreen() {
     const startIndex = Math.max(0, finalIndex - 5);
     return trendData.slice(startIndex, finalIndex + 1);
   }, [trendData]);
-
-  const maxTrendValue = useMemo(() => {
-    const values = trendData.map((entry) => Math.max(entry.total, entry.pending, entry.paidCumulative));
-    return Math.max(1, ...values);
-  }, [trendData]);
-
-  const trendHeight = 160;
-  const trendPadding = 14;
-  const trendInnerHeight = trendHeight - trendPadding * 2;
-  const trendMidY = trendPadding + trendInnerHeight / 2;
-  const showTrendSkeleton = isDashboardLoading || trendWidth === 0;
-  const showStatusSkeleton = isDashboardLoading;
-  const showMapSkeleton = isDashboardLoading;
-
-  const trendPoints = useMemo(() => {
-    if (!trendWidth) {
-      return {
-        total: '',
-        pending: '',
-        paid: '',
-        coords: [] as { x: number; totalY: number; pendingY: number; paidY: number }[],
-      };
-    }
-    const availableWidth = trendWidth - trendPadding * 2;
-    const step = trendData.length > 1 ? availableWidth / (trendData.length - 1) : 0;
-    const coords = trendData.map((entry, index) => {
-      const x = trendPadding + index * step;
-      const totalY = trendPadding + (1 - entry.total / maxTrendValue) * trendInnerHeight;
-      const pendingY = trendPadding + (1 - entry.pending / maxTrendValue) * trendInnerHeight;
-      const paidY = trendPadding + (1 - entry.paidCumulative / maxTrendValue) * trendInnerHeight;
-      return { x, totalY, pendingY, paidY };
-    });
-    const total = coords.map((point) => `${point.x},${point.totalY}`).join(' ');
-    const pending = coords.map((point) => `${point.x},${point.pendingY}`).join(' ');
-    const paid = coords.map((point) => `${point.x},${point.paidY}`).join(' ');
-    return { total, pending, paid, coords };
-  }, [trendWidth, trendData, maxTrendValue, trendInnerHeight]);
 
   // --- ACCIONES ---
   const handleCreateJob = () => {
@@ -870,33 +492,30 @@ export default function JobsScreen() {
     // @ts-ignore
     navigation.navigate('JobConfig', { blueprint: blankBlueprint });
   };
+  const openQuoteList = () => {
+    if (!batchInFlight.current) navigation.navigate('Quotes' as never);
+  };
 
   const ensureShareableStatus = useCallback(async (job: QuoteListItem) => {
     const normalizedStatus = (job.status || '').toLowerCase().trim();
     const isDraft = ['draft', 'borrador'].includes(normalizedStatus);
     if (!isDraft) return;
 
-    try {
-      const { error } = await supabase.rpc('update_quote_status', {
-        quote_id: job.id,
-        next_status: 'sent',
-      });
-      if (error) {
-        await supabase.from('quotes').update({ status: 'sent' }).eq('id', job.id);
-      }
+      const result = await professionalOperations.quoteAction(authUserId,job.id,'present_quote');
       await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
       await queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] });
-    } catch (err) {
-      console.warn('No se pudo confirmar el presupuesto antes de compartir.', err);
-    }
-  }, [queryClient]);
+      return result.quote;
+  }, [queryClient,authUserId]);
 
   const handleShareJob = useCallback(async (job: QuoteListItem) => {
-    await ensureShareableStatus(job);
-
+    if (quotes.saved || savedAccount) {
+      showPlatformAlert('Solo consulta', 'Conectate y actualizá antes de enviar un presupuesto.');
+      return;
+    }
     const closedJob = isClosed(job.status);
 
     try {
+      const presented = await ensureShareableStatus(job);
       if (closedJob) {
         const payload = await fetchQuoteFeedbackLink(job.id);
         const message = payload.alreadyReviewed
@@ -912,8 +531,10 @@ export default function JobsScreen() {
         return;
       }
 
-      const link = getPublicQuoteUrl(job.id);
-      const shareLink = `${link}${link.includes('?') ? '&' : '?'}share=${Date.now()}`;
+      const quote = presented ?? await fetchOwnedQuote(authUserId, job.id);
+      await assertQuoteOwner(authUserId);
+      const link = getPublicQuoteUrl(job.id, quote.public_token);
+      const shareLink = `${link}&share=${Date.now()}`;
       const safeTotal = formatMoney(job.total_amount || 0);
       const quoteReference = `#${String(job.id || '').slice(0, 8).toUpperCase()}`;
       const clientLabel = String(job.client_name || '').trim();
@@ -927,7 +548,7 @@ export default function JobsScreen() {
     } catch (err: any) {
       showPlatformAlert('Error', err?.message || 'No se pudo compartir.');
     }
-  }, [ensureShareableStatus, formatMoney]);
+  }, [authUserId, ensureShareableStatus, formatMoney, quotes.saved, savedAccount]);
 
   // --- FIX 2: NORMALIZADOR VISUAL DE ESTADOS ---
   const getStatusConfig = useCallback((status?: string | null) => {
@@ -935,7 +556,7 @@ export default function JobsScreen() {
     const statusKey = getStatusUiKey(status);
 
     if (statusKey === 'paid') {
-      return { label, color: STATUS_COLORS.paid, bg: '#DCFCE7' };
+      return { label, color: '#075A47', bg: '#E4F4EC' };
     }
 
     if (statusKey === 'completed') {
@@ -943,15 +564,15 @@ export default function JobsScreen() {
     }
 
     if (statusKey === 'approved') {
-      return { label, color: STATUS_COLORS.approved, bg: '#D1FAE5' };
+      return { label, color: '#06634C', bg: '#E4F4EC' };
     }
 
     if (statusKey === 'presented') {
-      return { label, color: STATUS_COLORS.presented, bg: '#DBEAFE' };
+      return { label, color: '#244E89', bg: '#E7F0FC' };
     }
 
     if (statusKey === 'draft' || statusKey === 'pending') {
-      return { label, color: STATUS_COLORS.pending, bg: '#FFF7ED' };
+      return { label, color: '#884712', bg: COLORS.accentSoft };
     }
 
     if (statusKey === 'cancelled') {
@@ -970,39 +591,8 @@ export default function JobsScreen() {
     setSelectionMode(false);
   }, []);
 
-  const archiveSelectedQuotes = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      throw new Error('Sesion expirada.');
-    }
-
-    const { error } = await supabase
-      .from('quotes')
-      .update({ archived_at: new Date().toISOString() })
-      .eq('user_id', user.id)
-      .in('id', selectedIds);
-
-    if (error) throw error;
-
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] });
-    await queryClient.invalidateQueries({ queryKey: ['job_history'] });
-    clearSelection();
-  }, [clearSelection, queryClient, selectedIds]);
-
-  const deleteSelectedQuotes = useCallback(async () => {
-    for (const id of selectedIds) {
-      const { error } = await supabase.rpc('delete_quote', { p_quote_id: id });
-      if (error) throw error;
-    }
-
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list'] });
-    await queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] });
-    await queryClient.invalidateQueries({ queryKey: ['job_history'] });
-    clearSelection();
-  }, [clearSelection, queryClient, selectedIds]);
-
   const handleDashboardFilter = useCallback((filter: DashboardFilter) => {
+    if (batchInFlight.current) return;
     setActiveFilter(filter);
     setSelectionMode(false);
     setSelectedIds([]);
@@ -1023,79 +613,57 @@ export default function JobsScreen() {
     });
   }, []);
 
-  const handleOpenLaborCatalog = useCallback(() => {
-    // @ts-ignore
-    navigation.navigate('Catalogo', { initialTab: 'labor' });
-  }, [navigation]);
+  const confirmBatchChange = (action: 'archive' | 'trash') => {
+    if (!selectedIds.length || batchInFlight.current) return;
+    const archive = action === 'archive';
+    const label = archive ? 'Archivar' : 'Mover a papelera';
+    const count = `${selectedIds.length} ${selectedIds.length === 1 ? 'presupuesto' : 'presupuestos'}`;
+    const title = archive ? `¿Archivar ${count}?` : `¿Mover ${count} a la papelera?`;
+    const description = 'Se quitarán de la lista activa.';
 
-  const handleOpenPublicProfile = useCallback(() => {
-    // @ts-ignore
-    navigation.navigate('TechnicianPublicProfile');
-  }, [navigation]);
+    const apply = async () => {
+      if (batchInFlight.current) return;
+      if (quotes.saved || savedAccount) {
+        showPlatformAlert('Solo consulta', 'Conectate y actualizá antes de modificar tus presupuestos.');
+        return;
+      }
+      batchInFlight.current = true;
+      setBatchBusy(true);
+      const completed = new Set<string>();
+      try {
+        for (const id of selectedIds) {
+          await professionalOperations.quoteAction(authUserId, id, archive ? 'archive_quote' : 'trash_quote');
+          completed.add(id);
+        }
+        clearSelection();
+      } catch (error) {
+        setSelectedIds(current => current.filter(id => !completed.has(id)));
+        showPlatformAlert('No pudimos completar el cambio', error instanceof Error ? error.message : 'Volvé a intentar.');
+      } finally {
+        await Promise.allSettled([
+          queryClient.invalidateQueries({ queryKey: ['quotes-list'] }),
+          queryClient.invalidateQueries({ queryKey: ['quotes-list-all'] }),
+        ]);
+        batchInFlight.current = false;
+        setBatchBusy(false);
+      }
+    };
 
-  const renderDashboardCard = useCallback(
-    ({ item, index }: { item: typeof dashboardCards[number]; index: number }) => {
-      const isLastInRow =
-        dashboardColumns > 1 && (index + 1) % dashboardColumns === 0;
-      const cardStyle: ViewStyle = {
-        width: (dashboardCardWidth ?? '48%') as DimensionValue,
-        marginRight: dashboardColumns === 1 || isLastInRow ? 0 : dashboardGap,
-        marginBottom: dashboardGap,
-      };
-      return (
-        <TouchableOpacity
-          style={[
-            styles.dashboardCard,
-            isDashboardCompact && styles.dashboardCardCompact,
-            cardStyle,
-            activeFilter === item.filter && styles.dashboardCardActive,
-          ]}
-          activeOpacity={0.85}
-          onPress={() => handleDashboardFilter(item.filter)}
-        >
-          <View style={styles.dashboardTopRow}>
-            <View style={styles.dashboardLabelRow}>
-              <View style={[styles.dashboardDot, { backgroundColor: item.accent }]} />
-              <Text
-                style={[styles.dashboardLabel, isDashboardCompact && styles.dashboardLabelCompact]}
-                numberOfLines={2}
-              >
-                {item.label}
-              </Text>
-            </View>
-          </View>
-          <Text
-            style={[
-              styles.dashboardValue,
-              { color: item.accent },
-              isDashboardCompact && styles.dashboardValueCompact,
-            ]}
-          >
-            {item.value}
-          </Text>
-          <Text
-            style={[styles.dashboardHint, isDashboardCompact && styles.dashboardHintCompact]}
-            numberOfLines={2}
-          >
-            {item.hint}
-          </Text>
-        </TouchableOpacity>
-      );
-    },
-    [
-      activeFilter,
-      dashboardCardWidth,
-      dashboardColumns,
-      dashboardGap,
-      handleDashboardFilter,
-      isDashboardCompact,
-    ]
-  );
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}\n\n${description}`)) void apply();
+      return;
+    }
+    Alert.alert(title, description, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: label, style: archive ? 'default' : 'destructive', onPress: () => void apply() },
+    ]);
+  };
 
-  const emptyMessage =
-    activeFilter === 'total'
-      ? 'No tienes presupuestos todavía.\nToca (+) para empezar.'
-      : `No tienes trabajos ${FILTER_LABELS[activeFilter].toLowerCase()}.`;
+  const emptyMessage = search.trim()
+    ? 'No encontramos presupuestos con esa búsqueda y filtro.'
+    : activeFilter === 'total'
+      ? 'Todavía no tenés presupuestos. Tocá + para crear el primero.'
+      : `No hay presupuestos ${FILTER_LABELS[activeFilter].toLowerCase()}.`;
   const lastUpdatedLabel = useMemo(() => {
     if (!lastUpdatedAt) return null;
     try {
@@ -1114,22 +682,25 @@ export default function JobsScreen() {
   const renderItem = useCallback(({ item }: { item: QuoteListItem }) => {
     const status = getStatusConfig(item.status);
     const isSelected = selectedIds.includes(item.id);
-    const clientName = item.client_name || `Presupuesto #${item.id.slice(0,4).toUpperCase()}`;
-    const amountText = `$${formatMoney(item.total_amount || 0)}`;
-    const dateText = new Date(item.created_at).toLocaleDateString();
+    const title = typeof item.title === 'string' ? item.title.trim() : '';
+    const client = typeof item.client_name === 'string' ? item.client_name.trim() : '';
+    const clientName = client || title || `Presupuesto #${item.id.slice(0,4).toUpperCase()}`;
+    const date = Date.parse(item.created_at);
 
     return (
       <JobListCard
-        id={item.id}
         clientName={clientName}
-        amountText={amountText}
-        dateText={dateText}
+        title={title && title !== clientName ? title : undefined}
+        amountText={operationMoney(item.total_amount)}
+        amountKnown={typeof item.total_amount === 'number'}
+        dateText={Number.isFinite(date) ? quoteDateFormat.format(date) : 'Fecha sin informar'}
         statusLabel={status.label}
         statusColor={status.color}
         statusBg={status.bg}
         isSelected={isSelected}
         selectionMode={selectionMode}
         onPress={() => {
+          if (batchInFlight.current) return;
           if (selectionMode) {
             toggleSelect(item.id);
             return;
@@ -1144,175 +715,166 @@ export default function JobsScreen() {
           });
         }}
         onLongPress={() => {
+          if (batchInFlight.current) return;
           setSelectionMode(true);
           toggleSelect(item.id);
         }}
         onShare={() => handleShareJob(item)}
       />
     );
-  }, [formatMoney, getStatusConfig, handleShareJob, navigation, selectedIds, selectionMode, toggleSelect]);
+  }, [getStatusConfig, handleShareJob, navigation, selectedIds, selectionMode, toggleSelect]);
 
   const keyExtractor = useCallback((item: QuoteListItem) => item.id, []);
-
-  const renderTrendSummaryItem = useCallback(
-    ({ item }: { item: typeof trendSummary[number] }) => (
-      <View style={styles.trendSummaryCard}>
-        <Text style={styles.trendSummaryMonth}>{item.label}</Text>
-        <View style={styles.trendSummaryLine}>
-          <View style={[styles.trendSummaryDot, { backgroundColor: STATUS_COLORS.total }]} />
-          <Text style={styles.trendSummaryLabel}>Presup.</Text>
-        </View>
-        <Text style={[styles.trendSummaryValue, { color: STATUS_COLORS.total }]}>
-          ${formatMoney(item.total)}
-        </Text>
-        <View style={styles.trendSummaryLine}>
-          <View style={[styles.trendSummaryDot, { backgroundColor: STATUS_COLORS.pending }]} />
-          <Text style={styles.trendSummaryLabel}>Pendientes</Text>
-        </View>
-        <Text style={[styles.trendSummaryValue, { color: STATUS_COLORS.pending }]}>
-          ${formatMoney(item.pending)}
-        </Text>
-        <View style={styles.trendSummaryLine}>
-          <View style={[styles.trendSummaryDot, { backgroundColor: STATUS_COLORS.paid }]} />
-          <Text style={styles.trendSummaryLabel}>Cobrados acum.</Text>
-        </View>
-        <Text style={[styles.trendSummaryValue, { color: STATUS_COLORS.paid }]}>
-          ${formatMoney(item.paidCumulative)}
-        </Text>
+  const quoteListScroll = brandList({ contentContainerStyle: [
+    styles.listContent, { paddingBottom: (selectionMode ? 124 : 22) + insets.bottom },
+  ] });
+  const listProps = {
+    data: isDashboardLoading || error ? [] : visibleJobs,
+    keyExtractor,
+    renderItem,
+    extraData: { selectionMode, selectedIds },
+    keyboardShouldPersistTaps: 'handled' as const,
+    refreshing: isDashboardFetching && !isDashboardLoading,
+    ListEmptyComponent: !isDashboardLoading && !error ? (
+      <View style={styles.emptyList}>
+        <Ionicons name="file-tray-outline" size={28} color={COLORS.brand} />
+        <Text style={styles.emptyListText}>{emptyMessage}</Text>
       </View>
-    ),
-    [formatMoney]
-  );
-
-  const trendMaxLabel = useMemo(() => formatCompact(maxTrendValue), [formatCompact, maxTrendValue]);
-  const trendMidLabel = useMemo(() => formatCompact(maxTrendValue / 2), [formatCompact, maxTrendValue]);
-
-  return (
-    <View style={styles.container}>
-      <ScreenHeader title="Dashboard" subtitle={lastUpdatedLabel ? `Actualizado ${lastUpdatedLabel}` : 'Panel general'} />
-
-      {/* LISTA */}
-      {isDashboardLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <Ionicons name="alert-circle-outline" size={48} color={COLORS.danger} />
-          <Text style={styles.emptyText}>No pudimos cargar tus trabajos.</Text>
-          <TouchableOpacity style={styles.selectBtn} onPress={() => refetch()}>
-            <Text style={styles.selectBtnText}>Reintentar</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlashList
-            ref={listRef}
-            data={visibleJobs}
-            keyExtractor={keyExtractor}
-            renderItem={renderItem}
-            extraData={{ selectionMode, selectedIds }}
-            contentContainerStyle={styles.listContent}
-            estimatedItemSize={150}
-            removeClippedSubviews={Platform.OS === 'android'}
-            onRefresh={refetch}
-            refreshing={isDashboardFetching && !isDashboardLoading}
-            ListHeaderComponent={
+    ) : null,
+  };
+  const listHeader = quoteListOnly ? (
+    <>
+      <ScreenTitle title="Presupuestos" subtitle="Listado activo" />
+      <View style={styles.quoteToolbar}>
+        {quotes.saved && !error ? <SavedReadNotice savedAt={quotes.savedAt} /> : null}
+        {isDashboardLoading ? <ActivityIndicator color={COLORS.primary} /> : error ? (
+          <View style={styles.emptyList}>
+            <Text style={styles.emptyListText}>No pudimos cargar tus presupuestos.</Text>
+            <TouchableOpacity accessibilityRole="button" style={styles.listAction} onPress={() => void refetch()}>
+              <Text style={styles.listActionText}>Reintentar</Text>
+            </TouchableOpacity>
+          </View>
+        ) : <>
+          {!selectionMode ? <QuoteListControls search={search} onSearch={setSearch}
+            filter={activeFilter} filters={QUOTE_FILTERS} onFilter={setActiveFilter} /> : null}
+          <View style={styles.quoteToolbarActions}>
+            <Text style={[styles.resultCount, styles.quoteResultCount]} accessibilityLiveRegion="polite">
+              {selectionMode ? 'Tocá los presupuestos que querés seleccionar.' :
+                `${visibleJobs.length} ${visibleJobs.length === 1 ? 'presupuesto' : 'presupuestos'}`}
+            </Text>
+            <View style={styles.quoteToolbarButtons}>
+              {!selectionMode ? (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Historial" style={[styles.listAction, styles.quoteToolbarButton]} onPress={() => navigation.navigate('History' as never)}>
+                  <Ionicons name="time-outline" size={14} color={COLORS.brand} />
+                  <Text style={styles.listActionText}>Historial</Text>
+                </TouchableOpacity>
+              ) : null}
+              {visibleJobs.length || selectionMode ? (
+                <TouchableOpacity accessibilityRole="button" disabled={batchBusy}
+                  accessibilityLabel={selectionMode ? 'Salir de la selección' : 'Seleccionar presupuestos'}
+                  style={[styles.listAction, styles.quoteToolbarButton]}
+                  onPress={selectionMode ? clearSelection : () => setSelectionMode(true)}>
+                  <Ionicons name={selectionMode ? 'close-outline' : 'checkbox-outline'} size={14} color={COLORS.brand} />
+                  <Text style={styles.listActionText}>{selectionMode ? 'Salir' : 'Seleccionar'}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
+        </>}
+      </View>
+    </>
+            ) : (
                 <View>
+                  {quotes.saved && !error ? <SavedReadNotice savedAt={quotes.savedAt} /> : null}
+                  <DashboardOverview
+                    owner={authUserId} offline={Boolean(savedAccount || quotes.saved)}
+                    summary={!homeQuery.error && !savedAccount && !quotes.saved ? homeQuery.data?.summary : undefined}
+                    quoteCount={isDashboardLoading || error ? null : stats.totalCount}
+                    pendingQuotes={stats.pendingCount} collected={financialLabel(monthStats.paidAmount)}
+                    onQuotes={openQuoteList}
+                    onCreateQuote={handleCreateJob}
+                  />
+                  {isDashboardLoading || error ? (
+                    <View style={styles.center} onLayout={(event) => setListAnchor(event.nativeEvent.layout.y)}>
+                      {isDashboardLoading ? <ActivityIndicator size="large" color={COLORS.primary} /> : <>
+                        <Ionicons name="alert-circle-outline" size={40} color={COLORS.danger} />
+                        <Text style={styles.emptyText}>No pudimos cargar tus presupuestos. Revisá la conexión y volvé a intentar.</Text>
+                        <TouchableOpacity accessibilityRole="button" style={styles.selectBtn} onPress={() => refetch()}>
+                          <Text style={styles.selectBtnText}>Reintentar</Text>
+                        </TouchableOpacity>
+                      </>}
+                    </View>
+                  ) : <>
+                  <View style={styles.dashboardWarnings}>
+                    {monthStats.error || cashQuery.error ? <Text accessibilityRole="alert" style={styles.dashboardPanelHint}>{monthStats.error || 'No se confirmaron los cobros. Actualizá el resumen; no se muestran como cero.'}</Text> : null}
+                    {allQuotes.error ? <Text accessibilityRole="alert" style={styles.dashboardPanelHint}>No se confirmó el historial completo. El gráfico de presupuestos usa solo la lista activa disponible.</Text> : null}
+                    {jobs.some(job => job.total_amount == null) ? <Text style={styles.dashboardPanelHint}>Los importes no informados quedan pendientes; el gráfico solo suma importes conocidos.</Text> : null}
+                  </View>
                   <View style={styles.dashboardWrapper}>
                     <DashboardAccordion
-                      title="Resumen rapido"
-                      subtitle={`${stats.totalCount} presupuestos | toca una tarjeta para filtrar`}
+                      title="Resumen rápido"
+                      subtitle={`${stats.totalCount} ${stats.totalCount === 1 ? 'presupuesto' : 'presupuestos'}`}
+                      icon="grid-outline"
+                      accent={COLORS.brand}
                       expanded={expandedSections.summary}
-                      accent={COLORS.secondary}
                       onPress={() => toggleDashboardSection('summary')}
                     >
-                      <View style={styles.dashboardPanelHeader}>
-                        <Text style={styles.panelTitle}>Resumen rapido</Text>
-                        <Text style={styles.dashboardPanelHint}>Toca una tarjeta para filtrar tu lista.</Text>
-                      </View>
-
-                      <View
-                        style={styles.dashboardGrid}
-                        onLayout={(event) => setDashboardWidth(event.nativeEvent.layout.width)}
-                      >
-                        <FlashList
-                          key={`dashboard-${dashboardColumns}`}
-                          data={dashboardCards}
-                          numColumns={dashboardColumns}
-                          keyExtractor={(item) => item.key}
-                          renderItem={renderDashboardCard}
-                          scrollEnabled={false}
-                          estimatedItemSize={120}
-                        />
-                      </View>
-
-                      <View style={styles.summaryStatusSection}>
-                        <Text style={styles.trendTitle}>TRABAJOS POR ESTADO</Text>
-                        <Text style={styles.dashboardPanelHint}>
-                          {`${statusCounts.pending} pendientes | ${statusCounts.approved} aprobados | ${statusCounts.closed} cerrados`}
-                        </Text>
-                        <View style={styles.statusChart}>
-                          {showStatusSkeleton ? (
-                            Array.from({ length: 3 }).map((_, index) => (
-                              <View key={`status-skel-${index}`} style={styles.statusColumn}>
-                                <SkeletonBlock width={24} height={14} radius={6} />
-                                <SkeletonBlock
-                                  width="100%"
-                                  height={60 - index * 8}
-                                  radius={8}
-                                  style={styles.statusSkeletonBar}
-                                />
-                                <SkeletonBlock width={50} height={10} radius={6} style={styles.statusSkeletonLabel} />
+                      <Text style={styles.dashboardPanelHint}>Tocá una tarjeta para filtrar la lista.</Text>
+                      <View style={styles.dashboardGrid}>
+                        {dashboardCards.map(card => {
+                          const selected = activeFilter === card.filter;
+                          return (
+                            <TouchableOpacity
+                              key={card.filter}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected }}
+                              aria-pressed={selected}
+                              accessibilityLabel={`${card.label}, ${card.value}`}
+                              activeOpacity={0.84}
+                              style={[styles.dashboardCard, selected && styles.dashboardCardActive]}
+                              onPress={() => handleDashboardFilter(card.filter)}
+                            >
+                              <View style={styles.metricRow}>
+                                <Ionicons name={card.icon} size={18} color={COLORS.brand} />
+                                {selected ? <Ionicons name="checkmark-circle" size={18} color={COLORS.brand} /> : null}
                               </View>
-                            ))
-                          ) : (
-                            <StatusChart data={statusChart} max={maxStatusCount} />
-                          )}
-                        </View>
+                              <Text style={styles.dashboardValue}>{card.value}</Text>
+                              <Text style={styles.dashboardLabel}>{card.label}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
                       </View>
 
-                      <View style={styles.summaryMapSection}>
-                        <View style={styles.mapHeader}>
-                          <View style={styles.mapTitleRow}>
-                            <Text style={styles.trendTitle}>MAPA DE TRABAJOS</Text>
-                            {showMapSkeleton ? (
-                              <SkeletonBlock width={70} height={12} radius={6} />
-                            ) : (
-                              <Text style={styles.mapCountText}>{mapPoints.length} trabajos</Text>
-                            )}
-                          </View>
-                          <Text style={styles.dashboardPanelHint}>
-                            Ultimos 3 meses | foco en las zonas reales de trabajo
-                          </Text>
-                          <View style={styles.mapPills}>
-                            {showMapSkeleton ? (
-                              <>
-                                <SkeletonBlock width={120} height={22} radius={999} />
-                                <SkeletonBlock width={110} height={22} radius={999} />
-                                <SkeletonBlock width={100} height={22} radius={999} />
-                              </>
-                            ) : (
-                              <>
-                                <View style={[styles.mapPill, { borderColor: STATUS_COLORS.pending }]}>
-                                  <View style={[styles.mapPillDot, { backgroundColor: STATUS_COLORS.pending }]} />
-                                  <Text style={styles.mapPillText}>Presupuestados {mapCounts.pending}</Text>
-                                </View>
-                                <View style={[styles.mapPill, { borderColor: STATUS_COLORS.approved }]}>
-                                  <View style={[styles.mapPillDot, { backgroundColor: STATUS_COLORS.approved }]} />
-                                  <Text style={styles.mapPillText}>Aprobados {mapCounts.approved}</Text>
-                                </View>
-                                <View style={[styles.mapPill, { borderColor: STATUS_COLORS.closed }]}>
-                                  <View style={[styles.mapPillDot, { backgroundColor: STATUS_COLORS.closed }]} />
-                                  <Text style={styles.mapPillText}>Cerrados {mapCounts.closed}</Text>
-                                </View>
-                              </>
-                            )}
-                          </View>
+                      <View style={styles.summarySection}>
+                        <Text accessibilityRole="header" style={styles.panelTitle}>Trabajos por estado</Text>
+                        <StatusChart data={statusChart} max={maxStatusCount} />
+                      </View>
+
+                      <View style={styles.summarySection}>
+                        <View style={styles.metricRow}>
+                          <Text accessibilityRole="header" style={styles.panelTitle}>Mapa de trabajos</Text>
+                          <Text style={styles.dashboardPanelHint}>Últimos 3 meses</Text>
                         </View>
-                        {showMapSkeleton ? (
-                          <SkeletonBlock height={260} radius={14} />
-                        ) : (
-                          <>
+                        {mapPoints.length > 0 ? <>
+                          <View style={styles.mapPills}>
+                            <View style={styles.mapPill}>
+                              <View style={[styles.mapPillDot, { backgroundColor: STATUS_COLORS.pending }]} />
+                              <Text style={styles.mapPillText}>Presupuestados {mapCounts.pending}</Text>
+                            </View>
+                            <View style={styles.mapPill}>
+                              <View style={[styles.mapPillDot, { backgroundColor: STATUS_COLORS.approved }]} />
+                              <Text style={styles.mapPillText}>Aprobados {mapCounts.approved}</Text>
+                            </View>
+                            {mapCounts.ongoing > 0 ? <View style={styles.mapPill}>
+                              <View style={[styles.mapPillDot, { backgroundColor: ONGOING_WORK_COLOR }]} />
+                              <Text style={styles.mapPillText}>Agendados y en curso {mapCounts.ongoing}</Text>
+                            </View> : null}
+                            <View style={styles.mapPill}>
+                              <View style={[styles.mapPillDot, { backgroundColor: STATUS_COLORS.closed }]} />
+                              <Text style={styles.mapPillText}>Cerrados {mapCounts.closed}</Text>
+                            </View>
+                          </View>
+                          <View style={styles.mapFrame}>
                             <MapCanvas
                               key={mapKey}
                               points={mapPoints}
@@ -1321,309 +883,169 @@ export default function JobsScreen() {
                               formatMoney={formatMoney}
                               height={260}
                             />
-                            {!mapPoints.length && (
-                              <Text style={styles.mapEmptyText}>No hay trabajos ubicados en el mapa para los últimos 3 meses.</Text>
-                            )}
-                            {missingLocationCount > 0 && <Text style={styles.mapEmptyText}>{missingLocationCount} {missingLocationCount === 1 ? 'trabajo sin ubicación de obra válida' : 'trabajos sin ubicación de obra válida'}. Guardá la ubicación de la obra en cada presupuesto para marcarlos.</Text>}
-                          </>
-                        )}
+                          </View>
+                        </> : null}
+                        {mapPoints.length > 0 || missingLocationCount === 0 ? <Text style={styles.dashboardPanelHint}>
+                          {mapPoints.length === 0 ? 'No hay trabajos con ubicación en este período.'
+                            : `${mapPoints.length} ${mapPoints.length === 1 ? 'trabajo ubicado' : 'trabajos ubicados'}`}
+                        </Text> : null}
+                        {missingLocationCount > 0 && <Text style={styles.dashboardPanelHint}>{missingLocationCount} {missingLocationCount === 1 ? 'trabajo sin ubicación de obra válida' : 'trabajos sin ubicación de obra válida'}. Guardá la ubicación de la obra en cada presupuesto para marcarlos.</Text>}
                         <TouchableOpacity
+                          accessibilityRole="button"
                           style={styles.mapCta}
-                          onPress={() => {
-                            // @ts-ignore
-                            navigation.navigate('Mapa');
-                          }}
+                          onPress={() => navigation.navigate('Mapa' as never)}
                         >
                           <Text style={styles.mapCtaText}>Ver mapa completo</Text>
-                          <Ionicons name="arrow-forward" size={16} color="#FFF" />
+                          <Ionicons name="arrow-forward" size={16} color={COLORS.white} />
                         </TouchableOpacity>
                       </View>
                     </DashboardAccordion>
 
                     <DashboardAccordion
-                      title="Facturacion estimada"
-                      subtitle={`Pipeline activo | $${formatMoney(monthStats.totalAmount)}`}
+                      title="Facturación estimada"
+                      subtitle={expandedSections.billing ? undefined : `Estimación activa · ${financialLabel(monthStats.totalAmount)}`}
+                      icon="wallet-outline"
+                      accent="#04765B"
                       expanded={expandedSections.billing}
-                      accent={STATUS_COLORS.approved}
                       onPress={() => toggleDashboardSection('billing')}
                     >
-                      <Text style={styles.panelTitle}>Facturacion estimada</Text>
-                      <View style={styles.billingGrid}>
-                        {billingCards.map((card) => (
-                          <View key={card.key} style={styles.billingCard}>
-                            <View style={styles.billingLabelRow}>
-                              <View style={[styles.billingDot, { backgroundColor: card.accent }]} />
-                              <Text style={styles.billingLabel}>{card.label}</Text>
-                            </View>
-                            <Text style={[styles.billingValue, { color: card.accent }]}>{card.value}</Text>
-                            <Text style={styles.billingHint}>{card.hint}</Text>
+                      <View style={styles.billingHero}>
+                        <Text style={styles.billingHeroLabel}>Estimación activa</Text>
+                        <Text style={styles.billingHeroValue}>{financialLabel(monthStats.totalAmount)}</Text>
+                      </View>
+                      <View style={styles.billingRows}>
+                        {billingRows.map(row => (
+                          <View key={row.label} style={styles.billingRow}>
+                            <View style={[styles.billingDot, { backgroundColor: row.color }]} />
+                            <Text style={styles.billingLabel}>{row.label}</Text>
+                            <Text style={styles.billingValue}>{financialLabel(row.value)}</Text>
                           </View>
                         ))}
+                      </View>
+                      <View style={[styles.billingReceived, monthReceiptsConfirmed && styles.billingReceivedConfirmed]}>
+                        <Ionicons name="wallet-outline" size={20} color={monthReceiptsConfirmed ? '#04765B' : COLORS.brand} />
+                        <View style={styles.billingReceivedCopy}>
+                          <Text style={styles.billingLabel}>Cobrado este mes</Text>
+                          <Text style={[styles.billingReceivedValue, monthReceiptsConfirmed && styles.billingReceivedValueConfirmed]}>{financialLabel(monthStats.paidAmount)}</Text>
+                        </View>
                       </View>
                     </DashboardAccordion>
 
                     <DashboardAccordion
                       title="Tendencia anual"
-                      subtitle="Presupuestos, pendientes y cobrados | fechas reales"
+                      subtitle="Importes y cobros por fecha"
+                      icon="trending-up-outline"
+                      accent={COLORS.brand}
                       expanded={expandedSections.trend}
-                      accent={STATUS_COLORS.total}
                       onPress={() => toggleDashboardSection('trend')}
                     >
-                      <View style={styles.trendPanel}>
-                        <View style={styles.trendHeader}>
-                          <Text style={styles.trendTitle}>TENDENCIA ANUAL | FECHAS REALES</Text>
-                          <View style={styles.trendLegend}>
-                            <View style={styles.legendItem}>
-                              <View style={[styles.legendDot, { backgroundColor: STATUS_COLORS.total }]} />
-                              <Text style={styles.legendText}>Presupuestos</Text>
-                            </View>
-                            <View style={styles.legendItem}>
-                              <View style={[styles.legendDot, { backgroundColor: STATUS_COLORS.pending }]} />
-                              <Text style={styles.legendText}>Pendientes</Text>
-                            </View>
-                            <View style={styles.legendItem}>
-                              <View style={[styles.legendDot, { backgroundColor: STATUS_COLORS.paid }]} />
-                              <Text style={styles.legendText}>Cobrados acumulados</Text>
-                            </View>
-                          </View>
-                        </View>
-                        <View
-                          style={styles.trendChart}
-                          onLayout={(event) => setTrendWidth(event.nativeEvent.layout.width)}
-                        >
-                          {showTrendSkeleton ? (
-                            <SkeletonBlock height={trendHeight} radius={12} />
-                          ) : (
-                            <TrendChart
-                              width={trendWidth}
-                              height={trendHeight}
-                              padding={trendPadding}
-                              innerHeight={trendInnerHeight}
-                              midY={trendMidY}
-                              maxLabel={trendMaxLabel}
-                              midLabel={trendMidLabel}
-                              totalPoints={trendPoints.total}
-                              pendingPoints={trendPoints.pending}
-                              paidPoints={trendPoints.paid}
-                              coords={trendPoints.coords}
-                            />
-                          )}
-                        </View>
-                        {showTrendSkeleton ? (
-                          <>
-                            <View style={styles.trendLabelSkeletonRow}>
-                              {Array.from({ length: 6 }).map((_, index) => (
-                                <SkeletonBlock key={`trend-label-${index}`} width={24} height={8} radius={4} />
-                              ))}
-                            </View>
-                            <View style={styles.trendSummarySkeletonRow}>
-                              {Array.from({ length: 2 }).map((_, index) => (
-                                <SkeletonBlock
-                                  key={`trend-card-${index}`}
-                                  width={120}
-                                  height={88}
-                                  radius={14}
-                                  style={styles.trendSummarySkeleton}
-                                />
-                              ))}
-                            </View>
-                          </>
-                        ) : (
-                          <>
-                            <View style={styles.trendLabels}>
-                              {trendData.map((entry) => (
-                                <Text key={entry.key} style={styles.trendLabel}>{entry.label}</Text>
-                              ))}
-                            </View>
-                            <FlashList
-                              horizontal
-                              data={trendSummary}
-                              keyExtractor={(item) => item.key}
-                              renderItem={renderTrendSummaryItem}
-                              showsHorizontalScrollIndicator={false}
-                              contentContainerStyle={styles.trendSummaryRow}
-                              estimatedItemSize={120}
-                            />
-                          </>
-                        )}
-                      </View>
+                      <DashboardTrend points={trendData} recent={trendSummary} cashAvailable={monthStats.cashAvailable} />
                     </DashboardAccordion>
-
-                    <TouchableOpacity
-                      style={styles.dashboardShortcutCard}
-                      onPress={handleOpenLaborCatalog}
-                      activeOpacity={0.9}
-                    >
-                      <View style={styles.dashboardShortcutMain}>
-                        <View style={styles.dashboardShortcutIconWrap}>
-                          <Ionicons name="construct-outline" size={20} color="#FFFFFF" />
-                        </View>
-                        <View style={styles.dashboardShortcutCopy}>
-                          <Text style={styles.dashboardShortcutTitle}>Precios de mano de obra</Text>
-                          <Text style={styles.dashboardShortcutSubtitle}>
-                            Abrir el listado de referencia del catalogo
-                          </Text>
-                        </View>
-                      </View>
-                      <Ionicons name="arrow-forward" size={18} color="#0F172A" />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.dashboardShortcutCard}
-                      onPress={handleOpenPublicProfile}
-                      activeOpacity={0.9}
-                    >
-                      <View style={styles.dashboardShortcutMain}>
-                        <View style={[styles.dashboardShortcutIconWrap, styles.dashboardShortcutIconWrapDark]}>
-                          <Ionicons name="storefront-outline" size={20} color="#FFFFFF" />
-                        </View>
-                        <View style={styles.dashboardShortcutCopy}>
-                          <Text style={styles.dashboardShortcutTitle}>Mi perfil publico</Text>
-                          <Text style={styles.dashboardShortcutSubtitle}>
-                            Vista previa de tu ficha en la vidriera de tecnicos
-                          </Text>
-                        </View>
-                      </View>
-                      <Ionicons name="arrow-forward" size={18} color="#0F172A" />
-                    </TouchableOpacity>
-
                   </View>
 
-                  <View style={styles.latestHeader}>
-                    <Text style={styles.sectionTitle}>
-                      {activeFilter === 'total'
-                        ? 'ULTIMOS PRESUPUESTOS'
-                        : `TRABAJOS ${FILTER_LABELS[activeFilter].toUpperCase()}`}
-                    </Text>
-                    <View style={styles.latestActions}>
-                      {selectionMode && selectedIds.length > 0 && (
-                        <TouchableOpacity
-                          onPress={async () => {
-                            const performArchive = async () => {
-                              try {
-                                await archiveSelectedQuotes();
-                              } catch (_err) {
-                                Alert.alert('Error', 'No se pudieron archivar los presupuestos seleccionados.');
-                              }
-                            };
-
-                            if (Platform.OS === 'web') {
-                              // @ts-ignore
-                              if (window.confirm(`¿Archivar ${selectedIds.length} presupuestos? Se quitaran de la lista activa.`)) {
-                                await performArchive();
-                              }
-                              return;
-                            }
-
-                            Alert.alert(
-                              'Archivar presupuestos',
-                              `¿Seguro que quieres archivar ${selectedIds.length} presupuestos? Se quitaran de la lista activa.`,
-                              [
-                                { text: 'Cancelar', style: 'cancel' },
-                                { text: 'Archivar', onPress: () => void performArchive() },
-                              ]
-                            );
-                          }}
-                          style={[styles.selectBtn, styles.archiveSelectBtn]}
-                        >
-                          <Ionicons name="archive-outline" size={14} color="#0F172A" />
-                          <Text style={[styles.selectBtnText, styles.archiveSelectBtnText]}>Archivar</Text>
+                  <View style={styles.latestHeader} onLayout={(event) => setListAnchor(event.nativeEvent.layout.y)}>
+                    <View style={styles.latestTop}>
+                      <View style={styles.latestCopy}>
+                        <Text accessibilityRole="header" style={styles.sectionTitle}>Últimos presupuestos</Text>
+                        <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+                          {selectionMode && selectedIds.length === 0
+                            ? 'Tocá los presupuestos que querés seleccionar.'
+                            : `${visibleJobs.length} ${visibleJobs.length === 1 ? 'presupuesto' : 'presupuestos'}`}
+                        </Text>
+                      </View>
+                      {!selectionMode ? (
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ver todos los presupuestos"
+                          style={styles.listAction} onPress={openQuoteList}>
+                          <Text style={styles.listActionText}>Ver todos</Text>
                         </TouchableOpacity>
-                      )}
-                      {selectionMode && (
-                        <TouchableOpacity 
-                          onPress={clearSelection}
-                          style={[styles.selectBtn, {backgroundColor:'#E5E7EB'}]}
-                        >
-                          <Text style={[styles.selectBtnText, {color:'#0F172A'}]}>Cancelar</Text>
+                      ) : null}
+                      {visibleJobs.length > 0 || selectionMode ? (
+                        <TouchableOpacity accessibilityRole="button" disabled={batchBusy}
+                          accessibilityLabel={selectionMode ? 'Salir de la selección' : 'Seleccionar presupuestos'}
+                          style={styles.listAction}
+                          onPress={selectionMode ? clearSelection : () => setSelectionMode(true)}>
+                          <Ionicons name={selectionMode ? 'close-outline' : 'checkbox-outline'} size={16} color={COLORS.brand} />
+                          <Text style={styles.listActionText}>{selectionMode ? 'Salir' : 'Seleccionar'}</Text>
                         </TouchableOpacity>
-                      )}
-                      <TouchableOpacity 
-                        onPress={() => {
-                          if (selectionMode && selectedIds.length === 0) {
-                            setSelectionMode(false);
-                            return;
-                          }
-                          setSelectionMode(prev => !prev);
-                          if (!selectionMode) setSelectedIds([]);
-                        }} 
-                        style={styles.selectBtn}
-                      >
-                        <Text style={styles.selectBtnText}>{selectionMode ? 'Listo' : 'Seleccionar'}</Text>
-                      </TouchableOpacity>
+                      ) : null}
                     </View>
+                    {!selectionMode ? (
+                      <View style={styles.filterBar} accessibilityLabel="Filtrar presupuestos">
+                        {DASHBOARD_FILTERS.map(filter => {
+                          const selected = activeFilter === filter;
+                          return (
+                            <TouchableOpacity key={filter} accessibilityRole="button" accessibilityState={{ selected }}
+                              aria-pressed={selected}
+                              onPress={() => handleDashboardFilter(filter)}
+                              style={[styles.filterPill, selected && styles.filterPillActive]}>
+                              <Text style={[styles.filterPillText, selected && styles.filterPillTextActive]}>{FILTER_LABELS[filter]}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    ) : null}
                   </View>
-                  <View
-                    style={styles.filterBar}
-                    onLayout={(event) => setListAnchor(event.nativeEvent.layout.y)}
-                  >
-                    {activeFilter !== 'total' ? (
-                      <>
-                        <View style={styles.filterPill}>
-                          <Text style={styles.filterPillText}>
-                            Filtro: {FILTER_LABELS[activeFilter]}
-                          </Text>
-                        </View>
-                        <TouchableOpacity
-                          style={styles.clearFilterBtn}
-                          onPress={() => setActiveFilter('total')}
-                        >
-                          <Text style={styles.clearFilterText}>Ver todos</Text>
-                        </TouchableOpacity>
-                      </>
-                    ) : (
-                      <Text style={styles.filterHint}>Selecciona una tarjeta para filtrar.</Text>
-                    )}
-                  </View>
+                  </>}
                 </View>
+  );
+
+  return (
+    <View style={styles.container} testID={quoteListOnly ? 'quotes-screen' : undefined}>
+      {quoteListOnly ? <ScreenHeader showBack
+        rightAction={<HeaderIconButton name="add" label="Nuevo presupuesto" onPress={handleCreateJob} />} /> : <DashboardBrandHeader
+        freshness={lastUpdatedLabel ? `${quotes.saved ? 'Guardado' : 'Actualizado'} ${lastUpdatedLabel}` : undefined}
+        onCreate={handleCreateJob}
+      />}
+
+      {quoteListOnly ? (
+        <FlatList {...listProps} {...quoteListScroll} ListHeaderComponent={listHeader} onRefresh={refetch} />
+      ) : (
+        <FlashList
+          ref={listRef}
+          {...listProps}
+          ListHeaderComponent={listHeader}
+          contentContainerStyle={{ ...styles.listContent, paddingTop: headerSpace + styles.listContent.padding, paddingBottom: 110 + bottomSpace }}
+          progressViewOffset={headerSpace}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          estimatedItemSize={150}
+          removeClippedSubviews={Platform.OS === 'android'}
+          onRefresh={() => {
+            void refetch();
+            void allQuotes.refetch();
+            void queryClient.invalidateQueries({ queryKey: ['dashboard-project-count', authUserId] });
+            if (!quotes.saved && !savedAccount) {
+              void queryClient.invalidateQueries({ queryKey: ['dashboard-profile', authUserId] });
+              void cashQuery.refetch();
+              void homeQuery.refetch();
             }
-            ListEmptyComponent={
-                <View style={styles.center}>
-                   <Ionicons name="file-tray-outline" size={60} color="#E5E7EB" />
-                   <Text style={styles.emptyText}>{emptyMessage}</Text>
-                </View>
-            }
+          }}
         />
       )}
 
-      {/* FAB (Boton Flotante) */}
-      <TouchableOpacity style={styles.fab} onPress={handleCreateJob}>
-        <Ionicons name="add" size={32} color="#FFF" />
-      </TouchableOpacity>
-
       {selectionMode && selectedIds.length > 0 && (
-        <TouchableOpacity 
-          style={styles.bulkDeleteBar} 
-          onPress={async () => {
-            const performDelete = async () => {
-              try {
-                await deleteSelectedQuotes();
-              } catch (_err) {
-                Alert.alert("Error", "No se pudieron borrar los presupuestos seleccionados.");
-              }
-            };
-
-            if (Platform.OS === 'web') {
-              // @ts-ignore
-              if (window.confirm(`¿Borrar ${selectedIds.length} presupuestos?`)) {
-                await performDelete();
-              }
-              return;
-            }
-
-            Alert.alert(
-              'Borrar presupuestos',
-              `¿Seguro que quieres borrar ${selectedIds.length} presupuestos?`,
-              [
-                { text: 'Cancelar', style: 'cancel' },
-                { text: 'Borrar', style: 'destructive', onPress: () => void performDelete() },
-              ]
-            );
-          }}
-        >
-          <Ionicons name="trash" size={22} color="#FFF" />
-          <Text style={styles.bulkDeleteText}>Borrar {selectedIds.length} seleccionados</Text>
-        </TouchableOpacity>
+        <View style={[styles.selectionBar, { bottom: Math.max(insets.bottom, bottomSpace) + 6 }]}>
+          <View style={styles.selectionHeader}>
+            <Text accessibilityLiveRegion="polite" style={styles.selectionCount}>
+              {batchBusy ? 'Aplicando cambios…' : `${selectedIds.length} ${selectedIds.length === 1 ? 'seleccionado' : 'seleccionados'}`}
+            </Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cerrar selección" disabled={batchBusy} onPress={clearSelection} style={styles.closeSelection}>
+              <Ionicons name="close-outline" size={20} color={COLORS.brand} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.selectionActions}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Archivar" disabled={batchBusy}
+              onPress={() => confirmBatchChange('archive')} style={[styles.listAction, styles.selectionAction]}>
+              <Ionicons name="archive-outline" size={17} color={COLORS.brand} />
+              <Text style={styles.listActionText}>Archivar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mover a papelera" disabled={batchBusy}
+              onPress={() => confirmBatchChange('trash')} style={[styles.listAction, styles.selectionAction, styles.trashAction]}>
+              <Ionicons name="trash-outline" size={17} color="#9C2639" />
+              <Text style={[styles.listActionText, styles.trashText]}>Mover a papelera</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       )}
 
       {mapSelection && (
@@ -1684,273 +1106,68 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 50 },
   
-  dashboardWrapper: { gap: 16, marginTop: 2, marginBottom: 6 },
-  dashboardShortcutCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E6DED2',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 14,
-    shadowColor: '#C7BBA8',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    elevation: 6,
-  },
-  dashboardShortcutMain: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  dashboardShortcutIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#F59E0B',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dashboardShortcutIconWrapDark: {
-    backgroundColor: COLORS.secondary,
-  },
-  dashboardShortcutCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  dashboardShortcutTitle: {
-    fontSize: 14,
-    fontFamily: FONTS.title,
-    color: '#0F172A',
-  },
-  dashboardShortcutSubtitle: {
-    fontSize: 11,
-    fontFamily: FONTS.body,
-    color: '#6B7280',
-  },
-  accordionSection: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E6DED2',
-    shadowColor: '#C7BBA8',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    elevation: 6,
-    overflow: 'hidden',
-  },
+  dashboardWarnings: { gap: 6 },
+  dashboardWrapper: { gap: 10, marginBottom: 14 },
+  accordionSection: { backgroundColor: COLORS.card, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  accordionSectionExpanded: { borderColor: '#CEBACF' },
   accordionTrigger: {
-    minHeight: 76,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    backgroundColor: '#FFFDF8',
-  },
-  accordionTriggerExpanded: {
-    backgroundColor: '#FFF8EE',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1E6D7',
-  },
-  accordionTriggerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  accordionAccent: {
-    width: 8,
-    height: 44,
-    borderRadius: 999,
-    shadowColor: '#C7BBA8',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  accordionCopy: { flex: 1, gap: 4 },
-  accordionTitle: {
-    fontSize: 14,
-    fontFamily: FONTS.title,
-    color: '#0F172A',
-  },
-  accordionSubtitle: {
-    fontSize: 11,
-    fontFamily: FONTS.body,
-    color: '#6B7280',
-  },
-  accordionChevronWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  accordionChevronWrapExpanded: {
-    backgroundColor: COLORS.secondary,
-  },
-  accordionBody: {
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-  },
-  dashboardPanelHeader: { marginBottom: 12, gap: 4 },
-  dashboardPanelHint: {
-    fontSize: 11,
-    fontFamily: FONTS.body,
-    color: '#8D8270',
-  },
-  panelTitle: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#8D8270', letterSpacing: 2.4, marginBottom: 12 },
-  dashboardGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-  },
-  dashboardCard: {
-    width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: '#EFE6D8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#E6DCCB',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  dashboardCardActive: {
-    borderColor: '#0F172A',
-    shadowColor: '#BDB1A0',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.22,
-    shadowRadius: 14,
-    elevation: 7,
-  },
-  dashboardLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
-  dashboardDot: { width: 7, height: 7, borderRadius: 999 },
-  dashboardTopRow: { alignItems: 'center', justifyContent: 'center', gap: 6 },
-  dashboardLabel: {
-    fontSize: 10,
-    fontFamily: FONTS.subtitle,
-    color: '#9A8F7B',
-    letterSpacing: 0.6,
-    textAlign: 'center',
-  },
-  dashboardValue: { fontSize: 22, fontFamily: FONTS.title, marginTop: 6, textAlign: 'center', alignSelf: 'center' },
-  dashboardHint: { fontSize: 10, fontFamily: FONTS.body, color: '#6B7280', marginTop: 2, textAlign: 'center' },
-  dashboardCardCompact: { paddingVertical: 8, paddingHorizontal: 6 },
-  dashboardLabelCompact: { fontSize: 9 },
-  dashboardValueCompact: { fontSize: 20, marginTop: 4 },
-  dashboardHintCompact: { fontSize: 9, marginTop: 2 },
-  billingGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  billingCard: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    minWidth: 140,
-    backgroundColor: '#FBFBF9',
-    borderRadius: 16,
+    minHeight: 70,
     padding: 12,
-    borderWidth: 1,
-    borderColor: '#EFE9DE',
-  },
-  billingLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  billingDot: { width: 6, height: 6, borderRadius: 999 },
-  billingLabel: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#A8A29E', letterSpacing: 1.4 },
-  billingValue: { fontSize: 22, fontFamily: FONTS.title, marginTop: 6, textAlign: 'center', alignSelf: 'center' },
-  billingHint: { fontSize: 11, fontFamily: FONTS.body, color: '#6B7280', marginTop: 4, textAlign: 'center' },
-  trendPanel: {
-    gap: 12,
-  },
-  trendHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 10 },
-  trendTitle: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#9A8F7B', letterSpacing: 1.2 },
-  trendLegend: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  legendDot: { width: 6, height: 6, borderRadius: 3 },
-  legendText: { fontSize: 10, fontFamily: FONTS.body, color: '#6B7280' },
-  trendChart: { height: 160 },
-  trendLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  trendLabel: { fontSize: 10, fontFamily: FONTS.subtitle, color: '#A8A29E' },
-  trendLabelSkeletonRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  trendSummaryRow: { gap: 10, paddingTop: 12, paddingBottom: 4 },
-  trendSummarySkeletonRow: { flexDirection: 'row', gap: 10, paddingTop: 12, paddingBottom: 4 },
-  trendSummarySkeleton: { backgroundColor: '#EFE9DE' },
-  trendSummaryCard: {
-    width: 120,
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#EFE9DE',
-    backgroundColor: '#FBFBF9',
-  },
-  trendSummaryMonth: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#9A8F7B', marginBottom: 6 },
-  trendSummaryLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  trendSummaryDot: { width: 6, height: 6, borderRadius: 999 },
-  trendSummaryLabel: { fontSize: 10, fontFamily: FONTS.body, color: '#6B7280' },
-  trendSummaryValue: { fontSize: 13, fontFamily: FONTS.subtitle, marginTop: 2 },
-  summaryStatusSection: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F1E6D7',
-    gap: 6,
-  },
-  summaryMapSection: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F1E6D7',
-    gap: 12,
-  },
-  statusPanel: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
   },
-  statusChart: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 10 },
-  statusColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  statusValue: { fontSize: 18, fontFamily: FONTS.title, marginBottom: 6 },
-  statusBar: { width: '100%', borderRadius: 8, alignSelf: 'stretch' },
-  statusLabel: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#A8A29E', marginTop: 6, textAlign: 'center', letterSpacing: 0.3 },
-  statusSkeletonBar: { marginTop: 6 },
-  statusSkeletonLabel: { marginTop: 6 },
-  mapPanel: {
-    gap: 12,
-  },
-  mapHeader: { gap: 10, marginBottom: 12 },
-  mapTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  mapCountText: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#94A3B8' },
-  mapLegend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  mapPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  mapPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  accordionTriggerExpanded: { backgroundColor: COLORS.background, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  accordionIcon: { width: 38, height: 38, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  accordionCopy: { flex: 1, minWidth: 0, gap: 4 },
+  accordionTitle: { fontSize: 15, lineHeight: 20, fontFamily: FONTS.title, color: COLORS.brand },
+  accordionSubtitle: { fontSize: 12, lineHeight: 17, fontFamily: FONTS.body, color: COLORS.textSecondary },
+  accordionBody: { padding: 12, gap: 12 },
+  dashboardPanelHint: { fontSize: 12, lineHeight: 17, fontFamily: FONTS.body, color: COLORS.textSecondary },
+  panelTitle: { fontSize: 14, lineHeight: 19, fontFamily: FONTS.title, color: COLORS.brand },
+  metricRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 5 },
+  dashboardGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  dashboardCard: {
+    flexBasis: '45%',
+    flexGrow: 1,
+    minWidth: 106,
+    backgroundColor: COLORS.card,
+    borderRadius: 12,
+    padding: 10,
+    gap: 4,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    backgroundColor: '#FFFFFF',
+    borderColor: COLORS.border,
   },
-  mapPillDot: { width: 6, height: 6, borderRadius: 999 },
-  mapPillText: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#475569' },
-  mapEmptyText: { marginTop: 8, fontSize: 11, fontFamily: FONTS.body, color: '#94A3B8' },
-  mapCta: {
-    marginTop: 12,
-    paddingVertical: 10,
-    borderRadius: 999,
-    backgroundColor: COLORS.secondary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  mapCtaText: { fontSize: 12, fontFamily: FONTS.subtitle, color: '#FFFFFF', letterSpacing: 0.4 },
+  dashboardCardActive: { borderColor: COLORS.brand, backgroundColor: COLORS.accentSoft },
+  dashboardLabel: { fontSize: 12, lineHeight: 17, fontFamily: FONTS.subtitle, color: COLORS.textSecondary },
+  dashboardValue: { fontSize: 24, lineHeight: 29, fontFamily: FONTS.title, color: COLORS.brand, fontVariant: ['tabular-nums'] },
+  summarySection: { borderTopWidth: 1, borderTopColor: COLORS.border, paddingTop: 12, gap: 9 },
+  statusChart: { gap: 9 },
+  statusItem: { gap: 4 },
+  statusLabel: { fontSize: 12, lineHeight: 16, fontFamily: FONTS.subtitle, color: COLORS.textSecondary },
+  statusValue: { fontSize: 13, lineHeight: 17, fontFamily: FONTS.title, color: COLORS.brand, fontVariant: ['tabular-nums'] },
+  statusTrack: { height: 5, backgroundColor: COLORS.surfaceMuted, borderRadius: 3, overflow: 'hidden' },
+  statusBar: { height: '100%', borderRadius: 3 },
+  mapFrame: { borderRadius: 12, overflow: 'hidden' },
+  mapPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  mapPill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, backgroundColor: COLORS.background },
+  mapPillDot: { width: 6, height: 6, borderRadius: 3 },
+  mapPillText: { fontSize: 11, fontFamily: FONTS.subtitle, color: COLORS.textSecondary },
+  mapCta: { minHeight: 44, borderRadius: 10, backgroundColor: COLORS.secondary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  mapCtaText: { fontSize: 12, fontFamily: FONTS.title, color: COLORS.white },
+  billingHero: { backgroundColor: COLORS.brand, borderRadius: 14, padding: 14, gap: 5 },
+  billingHeroLabel: { fontSize: 12, lineHeight: 17, fontFamily: FONTS.subtitle, color: COLORS.accentSoft },
+  billingHeroValue: { fontSize: 25, lineHeight: 31, fontFamily: FONTS.title, color: COLORS.white, fontVariant: ['tabular-nums'] },
+  billingRows: { gap: 8 },
+  billingRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, borderBottomWidth: 1, borderBottomColor: COLORS.border, paddingBottom: 8 },
+  billingDot: { width: 7, height: 7, borderRadius: 4 },
+  billingLabel: { flexShrink: 1, fontSize: 12, lineHeight: 17, fontFamily: FONTS.subtitle, color: COLORS.textSecondary },
+  billingValue: { marginLeft: 'auto', maxWidth: '100%', fontSize: 14, lineHeight: 19, fontFamily: FONTS.title, color: COLORS.brand, fontVariant: ['tabular-nums'] },
+  billingReceived: { flexDirection: 'row', alignItems: 'flex-start', padding: 12, gap: 8, borderRadius: 12, backgroundColor: COLORS.background },
+  billingReceivedConfirmed: { backgroundColor: '#EAF5EF' },
+  billingReceivedCopy: { flex: 1, minWidth: 0, gap: 3 },
+  billingReceivedValue: { fontSize: 18, lineHeight: 23, fontFamily: FONTS.title, color: COLORS.brand, fontVariant: ['tabular-nums'] },
+  billingReceivedValueConfirmed: { color: '#075A47' },
   sheetOverlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.35)',
@@ -1997,79 +1214,35 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sheetBtnPrimaryText: { fontSize: 12, fontFamily: FONTS.subtitle, color: '#FFF', letterSpacing: 0.4 },
-  latestHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  latestActions: { flexDirection: 'row', gap: 10 },
-  filterBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  filterPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EFE9DE',
-  },
-  filterPillText: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#475569' },
-  clearFilterBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-  },
-  clearFilterText: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#475569' },
-  filterHint: { fontSize: 11, fontFamily: FONTS.body, color: '#94A3B8' },
-
-  // List
+  latestHeader: { marginTop: 6, marginBottom: 12, gap: 10 },
+  latestTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quoteToolbar: { gap: 12, marginBottom: 12 },
+  quoteToolbarActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quoteResultCount: { flex: 1, minWidth: 0 },
+  quoteToolbarButtons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: '75%', gap: 6 },
+  quoteToolbarButton: { paddingHorizontal: 6, gap: 4 },
+  latestCopy: { flex: 1, minWidth: 0, gap: 4 },
+  sectionTitle: { fontSize: 18, lineHeight: 24, fontFamily: FONTS.title, color: COLORS.brand },
+  resultCount: { fontSize: 12, lineHeight: 17, fontFamily: FONTS.body, color: COLORS.textSecondary },
+  filterBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  filterPill: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  filterPillActive: { backgroundColor: COLORS.brand, borderColor: COLORS.brand },
+  filterPillText: { fontSize: 11, fontFamily: FONTS.title, color: COLORS.brand },
+  filterPillTextActive: { color: COLORS.white },
   listContent: { padding: 18, paddingBottom: 110 },
-  sectionTitle: { fontSize: 11, fontFamily: FONTS.subtitle, color: '#94A3B8', marginBottom: 12, letterSpacing: 1.8, marginTop: 10, textTransform: 'uppercase' },
+  listAction: { minHeight: 44, paddingHorizontal: 9, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 10, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
+  listActionText: { flexShrink: 1, color: COLORS.brand, fontFamily: FONTS.title, fontSize: 11, lineHeight: 15 },
+  emptyList: { padding: 18, borderRadius: 16, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', gap: 8 },
+  emptyListText: { textAlign: 'center', color: COLORS.textSecondary, fontFamily: FONTS.body, fontSize: 13, lineHeight: 19 },
   emptyText: { textAlign: 'center', marginTop: 16, color: COLORS.textLight, fontFamily: FONTS.body, fontSize: 12 },
-
-  // Cards
-  card: Platform.select({
-    web: {
-      backgroundColor: '#FFFFFF', borderRadius: 16, marginBottom: 12, flexDirection: 'row', overflow: 'hidden',
-      boxShadow: '0 3px 10px rgba(0,0,0,0.08)',
-    },
-    default: {
-      backgroundColor: '#FFFFFF', borderRadius: 16, marginBottom: 12, flexDirection: 'row', overflow: 'hidden',
-      shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, elevation: 2,
-    }
-  }),
-  iconBar: { width: 6, height: '100%' },
-  cardContent: { flex: 1, padding: 16 },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  
-  clientName: { fontSize: 17, fontFamily: FONTS.subtitle, color: COLORS.text, width: '60%' },
-  amountText: { fontSize: 17, fontFamily: FONTS.title, color: COLORS.text },
-  jobDate: { fontSize: 13, fontFamily: FONTS.body, color: COLORS.textLight },
-  
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
-  badgeText: { fontSize: 10, fontFamily: FONTS.subtitle, letterSpacing: 0.7, textTransform: 'uppercase' },
-  
-  shareBtn: { padding: 16, justifyContent: 'center', borderLeftWidth: 1, borderLeftColor: '#F3F4F6' },
-
-  fab: Platform.select({
-    web: {
-      position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: 28,
-      backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center',
-      boxShadow: '0 8px 16px rgba(0,0,0,0.25)',
-    },
-    default: {
-      position: 'absolute', bottom: 24, right: 24, width: 56, height: 56, borderRadius: 28,
-      backgroundColor: COLORS.primary, justifyContent: 'center', alignItems: 'center',
-      shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, elevation: 5,
-    }
-  }),
   selectBtn: { paddingHorizontal: 14, paddingVertical: 6, backgroundColor: COLORS.primary, borderRadius: 999 },
-  selectBtnText: { color: '#FFF', fontFamily: FONTS.subtitle, fontSize: 12, letterSpacing: 0.5 },
-  archiveSelectBtn: {
-    backgroundColor: '#FDE68A',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  archiveSelectBtnText: { color: '#0F172A' },
-  bulkDeleteBar: { position: 'absolute', left: 16, right: 16, bottom: 16, backgroundColor: COLORS.danger, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', padding: 12, borderRadius: 12, gap: 8 },
-  bulkDeleteText: { color: '#FFF', fontFamily: FONTS.title, fontSize: 15 }
+  selectBtnText: { color: COLORS.brand, fontFamily: FONTS.subtitle, fontSize: 12 },
+  selectionBar: { position: 'absolute', left: 16, right: 16, paddingHorizontal: 10, paddingBottom: 8, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, elevation: 5, shadowColor: COLORS.brand, shadowOffset: { width: 0, height: 2 }, shadowOpacity: .16, shadowRadius: 5 },
+  selectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  selectionCount: { fontFamily: FONTS.title, color: COLORS.brand, fontSize: 13 },
+  closeSelection: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
+  selectionActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  selectionAction: { flexGrow: 1, flexBasis: '45%', backgroundColor: COLORS.background },
+  trashAction: { backgroundColor: '#FCECEF', borderColor: '#F1CED3' },
+  trashText: { color: '#9C2639' },
 });

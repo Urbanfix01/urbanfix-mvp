@@ -32,7 +32,7 @@ function AppRuntime() {
 export default function App() {
   const [fontAttempt, setFontAttempt] = useState(0);
   return <SafeAreaProvider>
-    <StatusBar style="light" />
+    <StatusBar style="dark" />
     <AppBoundary onRetry={() => queryClient.clear()}>
       <AppFontGate key={fontAttempt} onRetry={() => setFontAttempt(value => value + 1)}>
         <QueryClientProvider client={queryClient}><AppRuntime /></QueryClientProvider>

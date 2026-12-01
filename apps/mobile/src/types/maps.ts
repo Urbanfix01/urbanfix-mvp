@@ -26,4 +26,6 @@ export type MapCanvasProps = {
   valuePrefix?: string;
   selectedId?: string | null;
   focusKey?: number;
+  markerPopup?: boolean;
+  labels?: { region: string; fit: string; unavailable: string };
 };

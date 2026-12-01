@@ -1,0 +1,99 @@
+const reference = (id, group, label, items, notice) => ({
+  id, group, label, type: 'reference', notice,
+  details: items.map(([scene, name, description]) => ({ id: scene, scene, name, description })),
+});
+
+export const constructionLibraryTrades = [
+  {
+    id: 'colector-de-tanque', group: 'Plomería', label: 'Colector de tanque 3D', type: 'collector',
+    description: 'Colector de tanque en PP-R, termofusión, ramales, caños y accesorios.',
+    details: [{ id: 'colector-de-tanque', name: 'Colector con ramales editables' }],
+  },
+  reference('abastecimiento-de-agua', 'Plomería', 'Abastecimiento y distribución de agua', [
+    ['tank-float', 'Tanque con flotante', 'Tanque de reserva y flotante de llenado.'],
+    ['cistern', 'Cisterna de reserva', 'Depósito bajo de reserva de agua y su apoyo.'],
+    ['water-network', 'Tendidos de agua fría y caliente', 'Trazados de distribución con recorridos diferenciados.'],
+  ]),
+  reference('artefactos-sanitarios', 'Plomería', 'Sanitarios', [
+    ['basin', 'Lavatorio y conexiones', 'Lavatorio, grifería y tomas de agua.'],
+    ['toilet', 'Inodoro', 'Artefacto sanitario y conexiones ilustrativas.'],
+    ['sink', 'Pileta y grifería', 'Pileta de cocina con grifería y tomas de agua.'],
+  ]),
+  reference('desagues-cloacales', 'Plomería', 'Agua y cloaca', [
+    ['drain-network', 'Ramal cloacal en PVC', 'Tendido y cambios de dirección de una cañería de desagüe.'],
+    ['drain-chamber', 'Cámara de inspección', 'Cámara de inspección y tapa de acceso.'],
+  ]),
+  reference('desagues-pluviales', 'Plomería', 'Desagües pluviales', [
+    ['downpipe', 'Bajada pluvial y rejilla', 'Recorrido del desagüe y rejilla de captación.'],
+    ['infiltration', 'Drenaje de infiltración', 'Ramales perforados de un sistema de infiltración.'],
+  ], 'La capacidad de desagüe y la aptitud del terreno se verifican en obra.'),
+  reference('instalaciones-electricas', 'Electricidad', 'Instalaciones eléctricas', [
+    ['electric-panel', 'Tablero eléctrico', 'Gabinete, protecciones y espacio de distribución.'],
+    ['conduit-wall', 'Canalización y cajas de embutir', 'Cañería de pared con caja y punto de toma.'],
+    ['earthing', 'Puesta a tierra', 'Jabalina y caja de inspección.'],
+  ], 'La instalación y sus protecciones requieren verificación de un profesional matriculado.'),
+  reference('instalaciones-de-gas', 'Gas', 'Instalaciones de gas', [
+    ['gas-network', 'Tendido de gas', 'Recorrido esquemático de cañería y accesorios.'],
+    ['gas-valve', 'Llave de corte de gas', 'Llave de corte sobre un tramo de la red.'],
+    ['instant-heater', 'Calefón y conducto de evacuación', 'Artefacto y conducto de evacuación ilustrativos.'],
+  ], 'El gasista matriculado debe verificar materiales, ventilación y condiciones de instalación.'),
+  reference('equipos-de-climatizacion', 'Refrigeración y aire acondicionado', 'Instalación de aire acondicionado', [
+    ['ac-preinstall', 'Preinstalación de split', 'Recorrido de cañerías y caja de preinstalación.'],
+    ['ac-install', 'Unidades interior y exterior', 'Equipo split con sus dos unidades y recorrido de conexión.'],
+    ['rooftop-ac', 'Equipo sobre cubierta', 'Equipo compacto de climatización para cubierta.'],
+  ]),
+  reference('proteccion-de-muros', 'Aislaciones e impermeabilización', 'Protección de muros', [
+    ['waterproof-wall', 'Protección hidrófuga de muro', 'Superficie de muro y su capa de protección.'],
+    ['insulation', 'Capa aislante', 'Aislación representada junto al soporte del muro.'],
+  ]),
+  reference('otras-cubiertas', 'Cubiertas y techos', 'Otras cubiertas', [
+    ['tile-roof', 'Cubierta de tejas', 'Tejas y planos de apoyo de una cubierta inclinada.'],
+    ['flat-roof', 'Cubierta plana', 'Cubierta plana con zona impermeabilizada y desagüe.'],
+  ]),
+  reference('cielorrasos-y-soportes', 'Cielorrasos', 'Cielorrasos y soportes', [
+    ['grid-ceiling', 'Cielorraso desmontable', 'Retícula y paño de cielorraso.'],
+    ['wood-ceiling', 'Cielorraso de madera', 'Paño de madera y modulación de tablas.'],
+  ]),
+  reference('terminaciones-de-pisos-y-muros', 'Revestimientos y zócalos', 'Revestimientos y zócalos', [
+    ['tiled-wall', 'Revestimiento cerámico de pared', 'Piezas y juntas sobre el soporte de pared.'],
+    ['baseboard', 'Encuentro de piso y zócalo', 'Remate inferior en el encuentro con el muro.'],
+  ]),
+  reference('acabados-de-superficie', 'Revoques y pintura', 'Acabados de superficie', [
+    ['plaster-wall', 'Revoque grueso', 'Muro con capa de revoque sobre la mampostería.'],
+    ['joinery-paint', 'Pintura de carpintería', 'Vista de una pieza de carpintería y su terminación.'],
+  ]),
+  reference('puertas-y-ventanas', 'Vidriería y aberturas', 'Puertas, ventanas y vidrios', [
+    ['window-install', 'Ventana y marco', 'Ventana colocada en un vano con marco.'],
+    ['door-install', 'Puerta y marco', 'Hoja y marco en el encuentro con la mampostería.'],
+    ['glazing', 'Paño de vidrio laminado', 'Paño laminado mostrado como pieza.'],
+  ]),
+  reference('muebles-de-madera', 'Carpintería', 'Muebles y almacenamiento', [
+    ['kitchen-cabinet', 'Mueble de cocina', 'Módulos, puertas y superficie de apoyo.'],
+    ['wardrobe', 'Interior de placard', 'Divisiones y estantes de un mueble de guardado.'],
+  ]),
+  reference('piezas-metalicas', 'Herrería y estructuras metálicas', 'Piezas metálicas', [
+    ['railing', 'Baranda metálica', 'Postes, barrotes y pasamanos.'],
+    ['steel-frame', 'Pórtico metálico', 'Montantes y travesaño de un pórtico ilustrativo.'],
+  ], 'Los perfiles, uniones y anclajes requieren verificación para cada obra.'),
+  reference('espacios-exteriores', 'Jardinería y exteriores', 'Espacios exteriores', [
+    ['landscape', 'Superficie parquizada', 'Área exterior con cobertura vegetal.'],
+    ['deck', 'Deck de tablas', 'Tablas de terminación de una plataforma exterior.'],
+    ['pavers', 'Pavimento de adoquines', 'Piezas modulares de un pavimento exterior.'],
+  ]),
+  reference('ventilacion-de-ambientes', 'Ventilación', 'Ventilación de ambientes', [
+    ['hood', 'Campana con conducto', 'Campana de extracción con su conducto.'],
+    ['ceiling-fan', 'Ventilador de techo', 'Ventilador y su fijación superior.'],
+  ]),
+  reference('proteccion-contra-incendios', 'Agua e incendio', 'Protección contra incendios', [
+    ['hydrant', 'Gabinete de incendio', 'Gabinete, válvula y manguera de referencia.'],
+    ['extinguisher', 'Extintor portátil', 'Extintor y ubicación mural ilustrativa.'],
+  ], 'La cobertura y el equipamiento se definen según el uso de la obra y sus requisitos.'),
+  reference('agua-caliente-solar', 'Energía solar', 'Agua caliente solar', [
+    ['solar-heater', 'Termotanque solar', 'Depósito y captador solar para calentamiento de agua.'],
+  ]),
+  reference('preparacion-de-obra', 'Preliminares y excavaciones', 'Preparación de obra', [
+    ['site-layout', 'Replanteo de obra', 'Estacas y líneas de referencia del trazado.'],
+    ['site-fence', 'Cerramiento provisorio', 'Paños que delimitan el área de obra.'],
+    ['excavation', 'Excavación en zanja', 'Zanja y suelo retirado mostrados en una vista de referencia.'],
+  ]),
+];

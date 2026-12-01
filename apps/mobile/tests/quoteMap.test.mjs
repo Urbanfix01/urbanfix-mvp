@@ -7,14 +7,16 @@ import { loadMobile } from './helpers/loadMobile.mjs';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const fixture = globalThis.__quoteMapQA = { jobs: [] };
 const job = (id, values = {}) => ({ id, created_at: new Date().toISOString(), status: 'approved', total_amount: 1500, location_lat: -34.6, location_lng: -58.4, ...values });
-const native = `export const View='View',Text='Text',TouchableOpacity='TouchableOpacity',Modal='Modal',Pressable='Pressable';export const Platform={OS:'ios'},StyleSheet={create:x=>x};`;
+const native = `export const View='View',Text='Text',TextInput='Input',TouchableOpacity='TouchableOpacity',Modal='Modal',Pressable='Pressable',ScrollView='ScrollView';export const Platform={OS:'ios'},StyleSheet={create:x=>x},Keyboard={dismiss(){}},Linking={openURL:async()=>{}};`;
 const { default: MapScreen } = await loadMobile('src/screens/tabs/MapScreen.tsx', {
   'react-native': native,
+  'react-native-safe-area-context': `export const SafeAreaView='SafeAreaView';`,
   '@expo/vector-icons': `export const Ionicons='Icon';`,
   '@react-navigation/native': `export const useNavigation=()=>({navigate(){}});`,
-  '@tanstack/react-query': `export const useQuery=options=>({data:options.enabled?globalThis.__quoteMapQA.jobs:[],isLoading:false,error:null,refetch(){}});`,
+  '../../offline/useQuoteReads': `export const useQuoteReads=()=>({owner:'synthetic-owner',rows:globalThis.__quoteMapQA.jobs,isLoading:false,error:null,saved:false,savedAt:null,refetch(){}});`,
   '../../lib/supabase': `export const supabase={auth:{getSession:async()=>({data:{session:{user:{id:'synthetic-owner'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}};`,
-  '../../components/molecules/ScreenHeader': `export const ScreenHeader='ScreenHeader';`,
+  '../../components/molecules/ScreenHeader': `export const ScreenHeader='ScreenHeader',HeaderIconButton='HeaderIconButton';`,
+  '../../projects/ProjectUI': `export const ui={},Action='Action',Notice='Notice';`,
   '../../components/molecules/MapCanvas': `export default 'MapCanvas';`,
   '../../components/molecules/SkeletonBlock': `export const SkeletonBlock='SkeletonBlock';`,
 });
@@ -39,14 +41,13 @@ test('work map uses real coordinates and missing locations cannot distort its bo
   } finally { await dispose(tree); }
 });
 
-test('all missing locations show an honest empty state and a usable fallback region', async () => {
+test('all missing locations show the empty state without painting a misleading map', async () => {
   fixture.jobs = [job('missing', { location_lat: null, location_lng: null })];
   const tree = await render(MapScreen);
   try {
-    const map = tree.root.findByType('MapCanvas');
-    assert.equal(map.props.points.length, 0);
-    assert.notDeepEqual([map.props.region.latitude, map.props.region.longitude], [0, 0]);
-    assert.match(JSON.stringify(tree.toJSON()), /sin ubicaci[oó]n de obra/i);
+    assert.equal(tree.root.findAllByType('MapCanvas').length, 0);
+    assert.ok(tree.root.findAllByType('Text').some(node=>typeof node.props.children==='string'
+      && /ubicaci[oó]n de obra v[aá]lida/i.test(node.props.children)));
   } finally { await dispose(tree); }
 });
 

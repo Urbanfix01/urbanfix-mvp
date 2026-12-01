@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState, useRef, useEffect } from 'react';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
 import {
   ActivityIndicator,
   Image,
@@ -26,6 +27,8 @@ import { ScreenHeader } from '../molecules/ScreenHeader';
 import { getStatusLabelEs } from '../../utils/status';
 import { COLORS, FONTS } from '../../utils/theme';
 import { getPublicTechnicianProfileUrl } from '../../utils/config';
+import { publicProfileImage, professionalSocialUrl } from '../../services/professionalProfile';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
 
 type PublicTechnicianProfileViewProps = {
   technicianId: string;
@@ -38,6 +41,7 @@ type PublicTechnicianProfileViewProps = {
   technicianFallback?: Partial<ClientTechnicianProfile> | null;
   shareProfileId?: string | null;
   shareUnavailableReason?: string;
+  privatePreview?: boolean;
 };
 
 type SocialPlatform = 'instagram' | 'facebook';
@@ -80,10 +84,7 @@ const HtmlFrame = 'iframe' as any;
 const toErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error && error.message.trim() ? error.message : fallback;
 
-const isValidUrl = (value: string | null | undefined) => {
-  const safeValue = String(value || '').trim();
-  return safeValue.startsWith('http://') || safeValue.startsWith('https://');
-};
+const isValidUrl = (value: string | null | undefined) => Boolean(publicProfileImage(value));
 
 const getInitials = (value: string) => {
   const safeValue = value.trim();
@@ -107,6 +108,10 @@ const formatMetricNumber = (value: number | null | undefined) => {
 
 const getCoverageLabel = (technician: ClientTechnicianProfile | null) =>
   technician?.coverage_area || technician?.city || 'Cobertura no informada';
+
+const safeSocial = (value: string | null | undefined, hosts: string[]) => {
+  try { return professionalSocialUrl(value || '', hosts, 'Red social'); } catch { return null; }
+};
 
 const createFallbackTechnician = (
   fallback: Partial<ClientTechnicianProfile> | null | undefined
@@ -141,59 +146,16 @@ const createFallbackTechnician = (
     references_summary: fallback.references_summary || null,
     client_recommendations: fallback.client_recommendations || null,
     achievement_badges: Array.isArray(fallback.achievement_badges) ? fallback.achievement_badges : [],
-    instagram_profile_url: fallback.instagram_profile_url || null,
-    facebook_profile_url: fallback.facebook_profile_url || null,
-    instagram_post_url: fallback.instagram_post_url || null,
-    facebook_post_url: fallback.facebook_post_url || null,
+    instagram_profile_url: safeSocial(fallback.instagram_profile_url, ['instagram.com']),
+    facebook_profile_url: safeSocial(fallback.facebook_profile_url, ['facebook.com']),
+    instagram_post_url: safeSocial(fallback.instagram_post_url, ['instagram.com']),
+    facebook_post_url: safeSocial(fallback.facebook_post_url, ['facebook.com','fb.watch']),
     work_photo_urls: Array.isArray(fallback.work_photo_urls) ? fallback.work_photo_urls : [],
     recent_works: Array.isArray(fallback.recent_works) ? fallback.recent_works : [],
     reviews: Array.isArray(fallback.reviews) ? fallback.reviews : [],
     lat: Number.isFinite(Number(fallback.lat)) ? Number(fallback.lat) : null,
     lng: Number.isFinite(Number(fallback.lng)) ? Number(fallback.lng) : null,
     geo_source: fallback.geo_source || null,
-  };
-};
-
-const mergeTechnicianWithFallback = (
-  remote: ClientTechnicianProfile | null,
-  fallback: Partial<ClientTechnicianProfile> | null | undefined
-) => {
-  const fallbackTechnician = createFallbackTechnician(fallback);
-
-  if (!remote) return fallbackTechnician;
-  if (!fallbackTechnician) return remote;
-  if (String(remote.id) !== String(fallbackTechnician.id)) return remote;
-
-  return {
-    ...remote,
-    name: fallbackTechnician.name || remote.name,
-    business_name: fallbackTechnician.business_name ?? remote.business_name,
-    full_name: fallbackTechnician.full_name ?? remote.full_name,
-    phone: fallbackTechnician.phone ?? remote.phone,
-    city: fallbackTechnician.city || remote.city,
-    specialty: fallbackTechnician.specialty || remote.specialty,
-    address: fallbackTechnician.address || remote.address,
-    coverage_area: fallbackTechnician.coverage_area ?? remote.coverage_area,
-    company_logo_url: fallbackTechnician.company_logo_url ?? remote.company_logo_url,
-    avatar_url: fallbackTechnician.avatar_url ?? remote.avatar_url,
-    banner_url: fallbackTechnician.banner_url ?? remote.banner_url,
-    working_hours_label: fallbackTechnician.working_hours_label || remote.working_hours_label,
-    rating:
-      fallbackTechnician.rating !== null && fallbackTechnician.rating !== undefined
-        ? fallbackTechnician.rating
-        : remote.rating,
-    public_reviews_count: Math.max(remote.public_reviews_count || 0, fallbackTechnician.public_reviews_count || 0),
-    completed_jobs_total: Math.max(remote.completed_jobs_total || 0, fallbackTechnician.completed_jobs_total || 0),
-    public_likes_count: Math.max(remote.public_likes_count || 0, fallbackTechnician.public_likes_count || 0),
-    references_summary: fallbackTechnician.references_summary ?? remote.references_summary,
-    client_recommendations: fallbackTechnician.client_recommendations ?? remote.client_recommendations,
-    achievement_badges:
-      fallbackTechnician.achievement_badges.length > 0 ? fallbackTechnician.achievement_badges : remote.achievement_badges,
-    instagram_profile_url: fallbackTechnician.instagram_profile_url ?? remote.instagram_profile_url,
-    facebook_profile_url: fallbackTechnician.facebook_profile_url ?? remote.facebook_profile_url,
-    instagram_post_url: fallbackTechnician.instagram_post_url ?? remote.instagram_post_url,
-    facebook_post_url: fallbackTechnician.facebook_post_url ?? remote.facebook_post_url,
-    work_photo_urls: fallbackTechnician.work_photo_urls.length > 0 ? fallbackTechnician.work_photo_urls : remote.work_photo_urls,
   };
 };
 
@@ -408,7 +370,11 @@ export default function PublicTechnicianProfileView({
   technicianFallback = null,
   shareProfileId = null,
   shareUnavailableReason = 'Todavia no pudimos generar un link publico para este perfil.',
+  privatePreview = false,
 }: PublicTechnicianProfileViewProps) {
+  const alive = useRef(true), version = useRef(0), likePending = useRef(false), currentId = useRef(technicianId);
+  currentId.current = technicianId + ':' + privatePreview;
+  useEffect(() => { alive.current = true; return () => { alive.current = false; version.current++; }; }, []);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -419,6 +385,9 @@ export default function PublicTechnicianProfileView({
 
   const loadProfile = useCallback(
     async (isRefresh = false) => {
+      const request = ++version.current;
+      likePending.current = false; setLiking(false);
+      if (privatePreview) { setPayload(null); setErrorMessage(''); setLoading(false); setRefreshing(false); setLikesCount(0); setLiked(false); return; }
       if (!technicianId) {
         setErrorMessage('Tecnico invalido.');
         setPayload(null);
@@ -440,6 +409,8 @@ export default function PublicTechnicianProfileView({
         if (profileResult.status === 'rejected') throw profileResult.reason;
 
         const nextPayload = profileResult.value;
+        if (!alive.current || request !== version.current) return;
+        if (nextPayload.technician?.id !== technicianId) throw new Error('No pudimos confirmar el perfil solicitado.');
         setPayload(nextPayload);
 
         if (likesResult.status === 'fulfilled') {
@@ -450,27 +421,28 @@ export default function PublicTechnicianProfileView({
           setLiked(false);
         }
       } catch (error) {
+        if (!alive.current || request !== version.current) return;
         setPayload(null);
         setLikesCount(0);
         setLiked(false);
         setErrorMessage(toErrorMessage(error, 'No pudimos cargar el perfil del tecnico.'));
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (alive.current && request === version.current) { setLoading(false); setRefreshing(false); }
       }
     },
-    [technicianId]
+    [technicianId, privatePreview]
   );
 
   useFocusEffect(
     useCallback(() => {
       void loadProfile();
+      return () => { version.current++; };
     }, [loadProfile])
   );
 
   const technician = useMemo(
-    () => mergeTechnicianWithFallback(payload?.technician || null, technicianFallback),
-    [payload?.technician, technicianFallback]
+    () => privatePreview ? technicianFallback?.id === technicianId ? createFallbackTechnician(technicianFallback) : null : payload?.technician?.id === technicianId ? createFallbackTechnician(payload.technician) : null,
+    [payload?.technician, technicianFallback, privatePreview, technicianId]
   );
   const socialProfiles = useMemo(() => getSocialProfiles(technician), [technician]);
   const socialPosts = useMemo(() => getSocialPosts(technician), [technician]);
@@ -491,11 +463,11 @@ export default function PublicTechnicianProfileView({
     : isValidUrl(technician?.company_logo_url)
       ? technician?.company_logo_url
       : null;
-  const workPhotos = Array.isArray(technician?.work_photo_urls) ? technician!.work_photo_urls : [];
+  const workPhotos = Array.isArray(technician?.work_photo_urls) ? technician!.work_photo_urls.filter(url => publicProfileImage(url)) : [];
   const recentWorks = Array.isArray(technician?.recent_works) ? technician!.recent_works : [];
   const reviews = Array.isArray(technician?.reviews) ? technician!.reviews : [];
   const badges = Array.isArray(technician?.achievement_badges) ? technician!.achievement_badges : [];
-  const resolvedShareProfileId = String(shareProfileId || technician?.id || '').trim();
+  const resolvedShareProfileId = privatePreview ? '' : String(shareProfileId === null ? technician?.id || '' : shareProfileId).trim();
   const shareUrl = resolvedShareProfileId ? getPublicTechnicianProfileUrl(resolvedShareProfileId) : '';
   const metricCards = [
     {
@@ -576,16 +548,22 @@ export default function PublicTechnicianProfileView({
   };
 
   const handleToggleLike = async () => {
-    if (!technicianId || liking) return;
+    if (!technicianId || liking || likePending.current || privatePreview) return;
+    likePending.current = true;
+    const captured = technicianId + ':' + privatePreview;
+    const operationVersion = version.current;
     try {
       setLiking(true);
       const nextState = await toggleTechnicianProfileLike(technicianId);
+      if (!alive.current || currentId.current !== captured || version.current !== operationVersion) return;
       setLikesCount(Math.max(0, Number(nextState.likesCount || 0)));
       setLiked(Boolean(nextState.liked));
     } catch (error) {
+      if (!alive.current || currentId.current !== captured || version.current !== operationVersion) return;
       setErrorMessage(toErrorMessage(error, 'No pudimos registrar el like del perfil.'));
     } finally {
-      setLiking(false);
+      if (version.current === operationVersion) likePending.current = false;
+      if (alive.current && currentId.current === captured && version.current === operationVersion) setLiking(false);
     }
   };
 
@@ -606,7 +584,8 @@ export default function PublicTechnicianProfileView({
 
   return (
     <View style={styles.container}>
-      <ScreenHeader title={headerTitle} subtitle={headerSubtitle} showBack />
+      <ScreenHeader showBack />
+      {loading ? <ScreenTitle title={headerTitle} subtitle={headerSubtitle} inset /> : null}
 
       {loading ? (
         <View style={styles.center}>
@@ -614,11 +593,12 @@ export default function PublicTechnicianProfileView({
           <Text style={styles.loadingText}>{loadingMessage}</Text>
         </View>
       ) : (
-        <ScrollView
+        <BrandScrollView
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadProfile(true)} />}
           showsVerticalScrollIndicator={false}
         >
+          <ScreenTitle title={headerTitle} subtitle={headerSubtitle} />
           {!!previewNote && (
             <View style={styles.noteCard}>
               <Ionicons name="eye-outline" size={18} color="#92400E" />
@@ -696,6 +676,7 @@ export default function PublicTechnicianProfileView({
                     <TouchableOpacity
                       style={[styles.actionSoft, !shareUrl && styles.actionSoftDisabled]}
                       onPress={handleShareProfile}
+                      accessibilityRole="button" accessibilityLabel="Compartir perfil"
                       disabled={!shareUrl}
                     >
                       <Ionicons name="share-social-outline" size={15} color="#0F172A" />
@@ -704,7 +685,8 @@ export default function PublicTechnicianProfileView({
                     <TouchableOpacity
                       style={[styles.actionSoft, liked && styles.actionSoftLiked]}
                       onPress={handleToggleLike}
-                      disabled={liking}
+                      accessibilityRole="button" accessibilityLabel="Me gusta"
+                      disabled={liking || privatePreview}
                     >
                       {liking ? (
                         <ActivityIndicator size="small" color={liked ? '#BE123C' : '#0F172A'} />
@@ -726,7 +708,7 @@ export default function PublicTechnicianProfileView({
                   </View>
 
                   <View style={styles.metricRow}>
-                    {metricCards.map((metric) => (
+                    {metricCards.filter(() => !privatePreview).map((metric) => (
                       <View key={metric.key} style={styles.metricCard}>
                         <Text style={styles.metricValue}>{metric.value}</Text>
                         <Text style={styles.metricLabel}>{metric.label}</Text>
@@ -739,7 +721,7 @@ export default function PublicTechnicianProfileView({
 
               <View style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>Presentacion comercial</Text>
-                <Text style={styles.sectionText}>{getSummaryText(technician)}</Text>
+                <Text style={styles.sectionText}>{privatePreview ? 'Vista privada de tus datos comerciales guardados. Todavía no está publicada.' : getSummaryText(technician)}</Text>
                 {!!technician.client_recommendations && (
                   <View style={styles.highlightCard}>
                     <Ionicons name="chatbubble-ellipses-outline" size={16} color="#7C3AED" />
@@ -918,7 +900,7 @@ export default function PublicTechnicianProfileView({
               <Text style={styles.errorInlineText}>{errorMessage}</Text>
             </View>
           ) : null}
-        </ScrollView>
+        </BrandScrollView>
       )}
     </View>
   );

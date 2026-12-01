@@ -3,14 +3,15 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, TextInputPro
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, LAYOUT, FORM } from '../utils/theme';
 import { ScreenHeader } from '../components/molecules/ScreenHeader';
+import { brandControl } from '../components/molecules/BrandHeaderLayout';
 
 export const INK = COLORS.text, TEAL = COLORS.brand, MUTED = COLORS.textSecondary, BORDER = COLORS.border, PAPER = COLORS.background;
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
-export function ProjectHeader({ title, subtitle, back, action }: { title: string; subtitle?: string; back?: () => void; action?: React.ReactNode }) {
-  return <ScreenHeader title={title} subtitle={subtitle} showBack={!!back} onBack={back} rightAction={action} />;
+export function ProjectHeader({ back, action }: { back?: () => void; action?: React.ReactNode }) {
+  return <ScreenHeader showBack={!!back} onBack={back} rightAction={action} />;
 }
-export function IconButton({ name, label, onPress, disabled = false, inverse = false }: { name: IconName; label: string; onPress: () => void; disabled?: boolean; inverse?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [ui.iconButton, inverse && ui.inverseButton, pressed && ui.pressed, disabled && ui.disabled]}><Ionicons name={name} size={21} color={inverse ? COLORS.white : TEAL} /></Pressable>;
+export function IconButton({ name, label, onPress, disabled = false, header = false }: { name: IconName; label: string; onPress: () => void; disabled?: boolean; header?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [header ? brandControl : ui.iconButton, pressed && ui.pressed, disabled && ui.disabled]}><Ionicons name={name} size={21} color={header ? COLORS.text : TEAL} /></Pressable>;
 }
 export function Action({ title, icon, onPress, disabled = false, primary = false, busy = false }: { title: string; icon?: IconName; onPress: () => void; disabled?: boolean; primary?: boolean; busy?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: disabled || busy, busy }} disabled={disabled || busy} onPress={onPress} style={({ pressed }) => [ui.action, primary && ui.primary, pressed && ui.pressed, (disabled || busy) && ui.disabled]}>{busy ? <ActivityIndicator size="small" color={TEAL} /> : icon ? <Ionicons name={icon} size={19} color={TEAL} /> : null}<Text style={ui.actionText}>{title}</Text></Pressable>;
@@ -26,7 +27,6 @@ export const ui = StyleSheet.create({
   label: { fontFamily: FONTS.subtitle, fontSize: 12, color: MUTED, marginBottom: 8 },
   input: FORM.input,
   iconButton: { minWidth: LAYOUT.touchTarget, minHeight: LAYOUT.touchTarget, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: BORDER, backgroundColor: COLORS.white, borderRadius: LAYOUT.controlRadius },
-  inverseButton: { borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,.1)' },
   action: { minHeight: LAYOUT.controlHeight, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 13, gap: 8, borderWidth: 1, borderColor: BORDER, borderRadius: LAYOUT.controlRadius, backgroundColor: COLORS.white },
   actionText: { flexShrink: 1, fontFamily: FONTS.subtitle, fontSize: 14, color: TEAL }, primary: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   pressed: { opacity: .7 }, disabled: { opacity: .45 }, content: { padding: LAYOUT.pageInset, paddingBottom: LAYOUT.pageBottom },

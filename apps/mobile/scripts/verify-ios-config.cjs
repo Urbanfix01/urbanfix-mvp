@@ -1,0 +1,12 @@
+const fs=require('fs');const assert=require('node:assert/strict');const {spawnSync}=require('node:child_process');const {inspectIosDelivery}=require('../config/nativeDelivery.cjs');
+const result=spawnSync(process.execPath,['node_modules/expo/bin/cli','config','--type','introspect','--json'],{env:{...process.env,APP_VARIANT:'production'},encoding:'utf8',maxBuffer:16*1024*1024});
+assert.equal(result.status,0,'No se pudo inspeccionar la configuración nativa; no se imprimieron valores privados.');
+const config=JSON.parse(result.stdout);const check=inspectIosDelivery(config);assert.equal(check.readyForIosBuild,true);
+const ios=config._internal?.modResults?.ios || config.mods?.ios;assert.ok(ios,'Expo no devolvió las propiedades nativas de iPhone.');
+const unwrap=value=>value?.modResults||value;
+const entitlements=unwrap(ios.entitlements);const info=unwrap(ios.infoPlist);
+assert.ok(['development','production'].includes(entitlements?.['aps-environment']),'Falta la capacidad APNs en el proyecto nativo.');
+assert.ok(!(info?.UIBackgroundModes||[]).includes('remote-notification'),'Se habilitaron avisos silenciosos no previstos.');
+assert.ok(!(info?.UIBackgroundModes||[]).includes('location'),'Se habilitó ubicación en segundo plano.');
+const report={checkedAt:new Date().toISOString(),platform:'ios',bundleIdentifier:config.ios.bundleIdentifier,expoProjectMatches:true,notificationsPlugin:true,apnsEntitlementPresent:true,unsignedApnsEnvironment:entitlements['aps-environment'],backgroundRemoteNotifications:false,backgroundLocation:false,signedBuild:false,cloudCalls:false,physicalDeliveryTested:false};
+fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/ios-native-config-verification-2026-11-26.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));

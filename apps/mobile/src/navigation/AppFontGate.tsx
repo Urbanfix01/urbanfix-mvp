@@ -1,10 +1,9 @@
 import React, { PropsWithChildren, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useFonts } from 'expo-font';
-import * as SplashScreen from 'expo-splash-screen';
 import { Montserrat_700Bold } from '@expo-google-fonts/montserrat';
 import { Raleway_400Regular, Raleway_600SemiBold } from '@expo-google-fonts/raleway';
-import AppRecoveryScreen from './AppRecoveryScreen';
+import AppRecoveryScreen, { revealStartupScreen } from './AppRecoveryScreen';
 import { STARTUP_TIMEOUT_MS } from './accountBoot';
 
 export default function AppFontGate({ children, onRetry }: PropsWithChildren<{ onRetry: () => void }>) {
@@ -15,7 +14,7 @@ export default function AppFontGate({ children, onRetry }: PropsWithChildren<{ o
     const timer = setTimeout(() => setTimedOut(true), STARTUP_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [loaded, error]);
-  return <View style={{ flex: 1 }} onLayout={() => { void SplashScreen.hideAsync().catch(() => {}); }}>
+  return <View style={{ flex: 1 }} onLayout={revealStartupScreen}>
     {loaded ? children : error || timedOut
       ? <AppRecoveryScreen title="No pudimos preparar el inicio" message="Volvé a intentar. Tus datos guardados se conservan." onRetry={onRetry} />
       : <AppRecoveryScreen title="Preparando UrbanFix" message="Estamos abriendo tus herramientas." loading />}

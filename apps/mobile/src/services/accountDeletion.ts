@@ -4,10 +4,11 @@ import { workflowRequest } from '../api/workflows';
 export const DELETION_WARNING = 'Se registrará una solicitud de eliminación. El equipo verificará el pedido antes de borrar la cuenta; la eliminación no es inmediata.';
 export const DELETION_SUCCESS = 'Solicitud de eliminación registrada. Podés consultar su estado en Preferencias de UrbanFix Web.';
 
-export const deleteCurrentAccount = async () => {
+export const deleteCurrentAccount = async (expectedOwner?: string) => {
   const { data, error } = await supabase.auth.getSession();
   const owner = data.session?.user.id;
   if (error || !owner) throw new Error('Iniciá sesión nuevamente para solicitar la eliminación.');
+  if (expectedOwner && owner !== expectedOwner) throw new Error('La sesión cambió. Volvé a abrir tu perfil antes de solicitar la eliminación.');
   const result = await workflowRequest({ owner }, 'account-workflow', {
     action: 'request_deletion', data: { scope: 'full_account', details: 'Solicitud desde la app móvil.' },
   });

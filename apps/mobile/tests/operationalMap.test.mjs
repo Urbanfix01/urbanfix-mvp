@@ -32,18 +32,25 @@ test('invalid and missing coordinates cannot become a marker at the origin', () 
   assert.deepEqual(mapCoordinate(' -34.6 ', '-58.3'), { lat: -34.6, lng: -58.3 });
   assert.deepEqual(mapCoordinate(0, 20), { lat: 0, lng: 20 });
 });
-test('private API coordinates stay approximate unless exact coordinates were authorized', () => {
-  const result = operationalRequests(payload([row('public'), row('assigned', { status: 'selected', location_lat: -34.61, location_lng: -58.39, assigned_technician_id: owner }), row('missing', { public_lat: null, public_lng: '' })]), owner);
+test('unassigned requests keep only public coordinates even when the payload includes an exact location', () => {
+  const result = operationalRequests(payload([
+    row('public', { location_lat: -34.61, location_lng: -58.39, address: 'Dirección privada' }),
+    row('assigned', { status: 'selected', location_lat: -34.61, location_lng: -58.39, address: 'Obra asignada', assigned_technician_id: owner }),
+    row('missing', { public_lat: null, public_lng: '', location_lat: -34.61, location_lng: -58.39, address: 'Dirección privada' }),
+  ]), owner);
   assert.equal(result.requests[0].location_precision, 'approx');
+  assert.equal(result.requests[0].location_lat, -34.6);
   assert.equal(result.requests[0].address, '');
   assert.equal(result.requests[1].location_precision, 'exact');
   assert.equal(result.requests[1].location_lat, -34.61);
+  assert.equal(result.requests[1].address, 'Obra asignada');
+  assert.equal(result.requests[1].assigned_to_me, true);
   assert.equal(result.requests[2].location_precision, 'missing');
   assert.equal(result.requests[2].location_lat, null);
   assert.equal(result.requests[2].location_lng, null);
 });
-test('completed requests, duplicates and other professionals direct requests are excluded', () => {
-  const result = operationalRequests(payload([row('active'), row('active'), row('done', { status: 'completed' }), row('cancelled', { status: 'cancelled' }), row('other', { mode: 'direct', target_technician_id: peer }), row('mine', { mode: 'direct', status: 'direct_sent', target_technician_id: owner })]), owner);
+test('closed requests, duplicates and requests assigned or sent to another professional are excluded', () => {
+  const result = operationalRequests(payload([row('active'), row('active'), row('done', { status: 'completed' }), row('cancelled', { status: 'cancelled' }), row('other', { mode: 'direct', target_technician_id: peer }), row('assigned elsewhere', { status: 'scheduled', assigned_technician_id: peer }), row('mine', { mode: 'direct', status: 'direct_sent', target_technician_id: owner })]), owner);
   assert.deepEqual(result.requests.map((r) => r.id), ['active', 'mine']);
 });
 test('only the owner latest response is shown, without making pending amounts zero', () => {
@@ -77,6 +84,14 @@ test('an account switch during loading never returns the earlier account request
   state.owner = owner; state.changeOwner = peer;
   await assert.rejects(fetchNearbyRequests(), /sesion cambio/);
   delete state.changeOwner; state.owner = owner;
+});
+test('a pending query cannot fetch a new account under the old account key', async () => {
+  state.owner = peer;
+  const calls = state.calls.length;
+  try {
+    await assert.rejects(fetchNearbyRequests({ expectedOwner: owner }), /sesion cambio/);
+    assert.equal(state.calls.length, calls);
+  } finally { state.owner = owner; }
 });
 test('workflow transport accepts only compatible JSON and refuses obsolete HTML success pages', async () => {
   const fetch = globalThis.fetch;

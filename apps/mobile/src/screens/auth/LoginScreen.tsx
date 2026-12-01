@@ -8,41 +8,49 @@ import {
   Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
+  Dimensions,
   Platform,
-  ScrollView,
+  StatusBar,
   Image,
   useWindowDimensions,
+  type ScrollView,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BrandHeaderRow, BRAND_HEADER_HEIGHT, brandOverlay, useBrandOpacity } from '../../components/molecules/BrandHeaderRow';
+import { BrandScrollView, useBrandHeader } from '../../navigation/BrandScreenScroll';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import * as AuthSession from 'expo-auth-session';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';
 
 import { assertSupabaseConfig, supabase } from '../../lib/supabase';
-import { uploadImageToSupabase } from '../../services/StorageService';
-import { getWebApiUrl } from '../../utils/config';
 import { beginAudienceSignIn, cancelAudienceSignIn, setStoredAudience } from '../../utils/audience';
-import { COLORS, FONTS, SPACING } from '../../utils/theme';
+import { authFeedback, confirmedAuthUser, strongNewPassword, validEmail } from '../../lib/authContracts';
+import { SIGNUP_CODE_LENGTH, SIGNUP_PASSWORD_HINT, SIGNUP_RESEND_WAIT, signupFeedback, type SignupIssue } from '../../lib/signupFeedback';
+import { registrationMedia } from '../../services/registrationMedia';
+import { mobileOAuth } from '../../lib/mobileOAuth';
+import { signInWithGoogleBrowser } from '../../lib/browserOAuth';
+import { runAuthTransition } from '../../lib/authTransitions';
+import PasswordRecoveryDialog from './PasswordRecoveryDialog';
+import SignupConfirmation from './SignupConfirmation';
+import { OnboardingProfileChoice, OnboardingWelcome, onboardingProfileLabels } from './OnboardingEntry';
+import { FIRST_STEPS_VERSION } from '../../navigation/firstSteps';
+import type { User } from '@supabase/supabase-js';
+import { COLORS, FONTS, LAYOUT, SPACING } from '../../utils/theme';
 import { getArgentinaCitiesByProvince, getArgentinaProvinces, type GeoOption } from '../../utils/argentinaGeo';
 import { OptionSelectModal } from '../../components/molecules/OptionSelectModal';
+import { isExpoGoRuntime } from '../../utils/runtime';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const logo = require('../../../assets/icon.png');
-
 type Audience = 'tecnico' | 'cliente';
-type ChooserOptionKey = Audience | 'empresa';
 type FieldName = 'fullName' | 'businessName' | 'clientPhone' | 'email' | 'password';
 type PickerMode = 'province' | 'city' | null;
 type RegistrationMediaKind = 'avatar' | 'logo' | 'banner';
 type RegistrationMediaState = Record<RegistrationMediaKind, string | null>;
 
-const PENDING_TECHNICIAN_MEDIA_KEY = 'urbanfix.mobile.pendingTechnicianMedia';
 const EMPTY_REGISTRATION_MEDIA: RegistrationMediaState = {
   avatar: null,
   logo: null,
@@ -55,21 +63,6 @@ const getRegistrationMediaAspect = (kind: RegistrationMediaKind): [number, numbe
   if (kind === 'avatar') return [1, 1];
   if (kind === 'logo') return [4, 3];
   return [16, 9];
-};
-
-const getRegistrationMediaColumn = (kind: RegistrationMediaKind) => {
-  if (kind === 'avatar') return 'avatar_url';
-  if (kind === 'logo') return 'company_logo_url';
-  return 'banner_url';
-};
-
-const normalizeRegistrationMediaState = (value: unknown): RegistrationMediaState => {
-  const source = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-  return {
-    avatar: typeof source.avatar === 'string' && source.avatar.trim() ? source.avatar.trim() : null,
-    logo: typeof source.logo === 'string' && source.logo.trim() ? source.logo.trim() : null,
-    banner: typeof source.banner === 'string' && source.banner.trim() ? source.banner.trim() : null,
-  };
 };
 
 const hasRegistrationMedia = (media: RegistrationMediaState) =>
@@ -103,32 +96,45 @@ export default function AuthScreen() {
   const [provinceLoading, setProvinceLoading] = useState(false);
   const [cityLoading, setCityLoading] = useState(false);
   const [registerMedia, setRegisterMedia] = useState<RegistrationMediaState>(cloneRegistrationMedia());
+  const [showRegistrationMedia, setShowRegistrationMedia] = useState(false);
   const [pickingMedia, setPickingMedia] = useState<RegistrationMediaKind | null>(null);
+  const [showRegistrationDetails, setShowRegistrationDetails] = useState(false);
+  const [signupIssue, setSignupIssue] = useState<SignupIssue | null>(null);
+  const [verification, setVerification] = useState<{ email: string; resendAt: number } | null>(null);
+  const [verificationNotice, setVerificationNotice] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [debugInfo, setDebugInfo] = useState('');
-  const [showRegisterHint, setShowRegisterHint] = useState(false);
   const [activeField, setActiveField] = useState<FieldName | null>(null);
+  const authAttempt = useRef(false);
+  const mounted = useRef(true), cityRequest = useRef(0), mediaPickPending = useRef(false), formEpoch = useRef(0);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; cityRequest.current++; }; }, []);
 
   const fullNameRef = useRef<TextInput>(null);
   const businessNameRef = useRef<TextInput>(null);
   const clientPhoneRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollView>(null);
 
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const brandOpacity = useBrandOpacity(useBrandHeader().dimmed);
+  const { height } = useWindowDimensions();
+  const isAndroid = Platform.OS === 'android';
   const isRegister = !isLogin;
   const isClientAudience = audience === 'cliente';
-  const showAppleButton = Platform.OS === 'ios';
-  const isCompactScreen = height < 860;
-  const isNarrowScreen = width < 390;
+  const isExpoGo = Platform.OS !== 'web' && isExpoGoRuntime();
+  const showAppleButton = Platform.OS === 'ios' && !isExpoGo;
+  // The Android window can shrink when the keyboard opens. Keep the form layout stable.
+  const isCompactScreen = (isAndroid ? Dimensions.get('screen').height : height) < 860;
   const isCompressedLogin = isLogin && isCompactScreen;
   const useCompactRegister = isRegister && isCompactScreen;
   const useCompactAuthLayout = isCompactScreen;
 
   const clearRegisterFields = () => {
+    formEpoch.current++;
+    cityRequest.current++; setCityLoading(false);
     setFullName('');
     setBusinessName('');
     setClientPhone('');
@@ -137,7 +143,12 @@ export default function AuthScreen() {
     setCityOptions([]);
     setPickerMode(null);
     setRegisterMedia(cloneRegistrationMedia());
+    setShowRegistrationMedia(false);
     setPickingMedia(null);
+    setShowRegistrationDetails(false);
+    setSignupIssue(null);
+    setVerification(null);
+    setVerificationNotice('');
   };
 
   const ensureProvinceOptions = async () => {
@@ -147,75 +158,35 @@ export default function AuthScreen() {
       setProvinceLoading(true);
       const provinces = await getArgentinaProvinces();
       setProvinceOptions(provinces);
-    } catch (error: any) {
-      Alert.alert('Error', error?.message || 'No pudimos cargar las provincias.');
+    } catch {
+      if (mounted.current) Alert.alert('No pudimos cargar las provincias', 'Podés seguir con el registro y completar la ubicación desde Mi perfil.');
     } finally {
       setProvinceLoading(false);
     }
   };
 
   const loadCitiesForProvince = async (provinceName: string) => {
+    const request = ++cityRequest.current;
     try {
       setCityLoading(true);
       const cities = await getArgentinaCitiesByProvince(provinceName);
-      setCityOptions(cities);
-    } catch (error: any) {
-      Alert.alert('Error', error?.message || 'No pudimos cargar las ciudades de la provincia.');
+      if (mounted.current && request === cityRequest.current) setCityOptions(cities);
+    } catch {
+      if (mounted.current && request === cityRequest.current) Alert.alert('No pudimos cargar las ciudades', 'Podés seguir con el registro y completar la localidad desde Mi perfil.');
     } finally {
-      setCityLoading(false);
+      if (mounted.current && request === cityRequest.current) setCityLoading(false);
     }
   };
 
   useEffect(() => {
-    if (!hasSelectedAudience || !isRegister) return;
+    if (!hasSelectedAudience || !isRegister || !showRegistrationDetails) return;
     ensureProvinceOptions();
-  }, [hasSelectedAudience, isRegister]);
-
-  const clearPendingTechnicianMedia = async () => {
-    try {
-      await AsyncStorage.removeItem(PENDING_TECHNICIAN_MEDIA_KEY);
-    } catch {
-      // Non-blocking cleanup.
-    }
-  };
-
-  const persistPendingTechnicianMedia = async (safeEmail: string, nextMedia: RegistrationMediaState) => {
-    if (!safeEmail || !hasRegistrationMedia(nextMedia)) return;
-
-    try {
-      await AsyncStorage.setItem(
-        PENDING_TECHNICIAN_MEDIA_KEY,
-        JSON.stringify({
-          email: safeEmail.toLowerCase(),
-          media: nextMedia,
-          savedAt: new Date().toISOString(),
-        })
-      );
-    } catch {
-      // Non-blocking storage helper.
-    }
-  };
-
-  const getPendingTechnicianMedia = async (safeEmail?: string) => {
-    try {
-      const raw = await AsyncStorage.getItem(PENDING_TECHNICIAN_MEDIA_KEY);
-      if (!raw) return cloneRegistrationMedia();
-
-      const parsed = JSON.parse(raw) as { email?: string; media?: unknown };
-      const storedEmail = String(parsed?.email || '').trim().toLowerCase();
-      const requestedEmail = String(safeEmail || '').trim().toLowerCase();
-
-      if (storedEmail && requestedEmail && storedEmail !== requestedEmail) {
-        return cloneRegistrationMedia();
-      }
-
-      return normalizeRegistrationMediaState(parsed?.media);
-    } catch {
-      return cloneRegistrationMedia();
-    }
-  };
+  }, [hasSelectedAudience, isRegister, showRegistrationDetails]);
 
   const handleRegisterMediaPick = async (kind: RegistrationMediaKind) => {
+    if (authAttempt.current || mediaPickPending.current) return;
+    mediaPickPending.current = true; setPickingMedia(kind);
+    const request = formEpoch.current;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -224,9 +195,7 @@ export default function AuthScreen() {
         quality: 0.72,
       });
 
-      if (result.canceled) return;
-
-      setPickingMedia(kind);
+      if (result.canceled || !mounted.current || request !== formEpoch.current) return;
       const localUri = result.assets[0]?.uri || null;
       if (!localUri) throw new Error('No pudimos leer la imagen seleccionada.');
 
@@ -237,116 +206,91 @@ export default function AuthScreen() {
 
       setRegisterMedia(nextMedia);
 
-      const safeEmail = email.trim().toLowerCase();
-      if (safeEmail) {
-        await persistPendingTechnicianMedia(safeEmail, nextMedia);
-      }
     } catch (error: any) {
-      Alert.alert('Error', error?.message || 'No pudimos abrir tu galeria.');
+      if (mounted.current && request === formEpoch.current) Alert.alert('Error', 'No pudimos abrir tu galería.');
     } finally {
-      setPickingMedia(null);
+      mediaPickPending.current = false;
+      if (mounted.current) setPickingMedia(null);
     }
   };
 
-  const uploadPendingTechnicianMedia = async (safeEmail?: string) => {
+  const uploadPendingTechnicianMedia = async (user: User) => {
     try {
-      const mergedMedia = {
-        ...(await getPendingTechnicianMedia(safeEmail)),
-        ...normalizeRegistrationMediaState(registerMedia),
-      } satisfies RegistrationMediaState;
-
-      if (!hasRegistrationMedia(mergedMedia)) return;
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user?.id) return;
-
-      const updates: Record<string, unknown> = {
-        id: user.id,
-        updated_at: new Date().toISOString(),
-      };
-
-      for (const kind of ['avatar', 'logo', 'banner'] as RegistrationMediaKind[]) {
-        const localUri = mergedMedia[kind];
-        if (!localUri) continue;
-        const publicUrl = await uploadImageToSupabase(localUri, user.id, `${kind}.png`);
-        if (publicUrl) {
-          updates[getRegistrationMediaColumn(kind)] = publicUrl;
-        }
-      }
-
-      if (Object.keys(updates).length > 2) {
-        const { error } = await supabase.from('profiles').upsert(updates);
-        if (error) throw error;
-      }
-
-      await clearPendingTechnicianMedia();
-      setRegisterMedia(cloneRegistrationMedia());
-    } catch (error: any) {
-      Alert.alert(
-        'Imagenes pendientes',
-        error?.message || 'No pudimos subir tus imagenes ahora. Puedes cargarlas luego desde Mi Perfil.'
-      );
+      await registrationMedia.apply(user.id, user.email || '', registerMedia);
+      if (mounted.current) setRegisterMedia(cloneRegistrationMedia());
+    } catch {
+      if (mounted.current) Alert.alert('Imágenes pendientes', 'El acceso se completó, pero las imágenes no se confirmaron. Podés reintentar desde Mi perfil.');
     }
   };
+
+  const resetPassword = () => {
+    setPassword('');
+    setShowPassword(false);
+  };
+  const scrollToStart = () => scrollRef.current?.scrollTo({ y: 0, animated: false });
 
   const handleAudienceChoice = (nextAudience: Audience) => {
+    if (authAttempt.current) return;
     const shouldRegister = welcomeIntent === 'register';
     setAudience(nextAudience);
     setIsLogin(!shouldRegister);
-    setShowRegisterHint(shouldRegister);
     clearRegisterFields();
     setHasSelectedAudience(true);
-    void clearPendingTechnicianMedia();
+    resetPassword();
+    scrollToStart();
   };
 
-  const handleChooserOptionPress = (optionKey: ChooserOptionKey) => {
-    if (optionKey === 'empresa') {
-      Alert.alert(
-        'Acceso empresa',
-        'El espacio de empresa en la app movil esta en preparacion. Por ahora puedes continuar como tecnico o cliente.'
-      );
-      return;
-    }
-
-    handleAudienceChoice(optionKey);
+  const handleCompanyInfo = () => {
+    Alert.alert('Acceso empresa', 'El espacio de empresa está en preparación. Podés continuar como profesional o vecino.');
   };
 
   const handleStartAuth = () => {
+    if (authAttempt.current) return;
     setWelcomeIntent('login');
     setHasStartedAuth(true);
     setHasSelectedAudience(false);
     setIsLogin(true);
-    setShowRegisterHint(false);
     clearRegisterFields();
+    scrollToStart();
   };
 
   const handleStartRegister = () => {
+    if (authAttempt.current) return;
     setWelcomeIntent('register');
     setHasStartedAuth(true);
     setHasSelectedAudience(false);
     setIsLogin(false);
-    setShowRegisterHint(true);
     clearRegisterFields();
+    scrollToStart();
   };
 
   const handleBackToWelcome = () => {
+    if (authAttempt.current) return;
+    resetPassword();
     setWelcomeIntent('login');
     setHasStartedAuth(false);
     setHasSelectedAudience(false);
     setIsLogin(true);
-    setShowRegisterHint(false);
     clearRegisterFields();
+    scrollToStart();
   };
 
   const handleBackToAudienceChoice = () => {
+    if (authAttempt.current) return;
+    resetPassword();
     setHasSelectedAudience(false);
     setIsLogin(true);
-    setShowRegisterHint(false);
     clearRegisterFields();
-    void clearPendingTechnicianMedia();
+    scrollToStart();
+  };
+
+  const handleChangeIntent = () => {
+    if (authAttempt.current) return;
+    setWelcomeIntent(isLogin ? 'register' : 'login');
+    setIsLogin(!isLogin);
+    resetPassword();
+    clearRegisterFields();
+    scrollToStart();
   };
 
   const handleOpenProvincePicker = async () => {
@@ -384,16 +328,20 @@ export default function AuthScreen() {
       return window.location.origin;
     }
 
-    const isExpoGo = Platform.OS !== 'web' && Constants.appOwnership === 'expo';
     if (isExpoGo) {
-      return AuthSession.makeRedirectUri({ useProxy: true } as any);
+      throw new Error('Para ingresar con Google, abrí UrbanFix Prueba. En Expo Go usá correo y contraseña.');
     }
 
     const scheme = Constants.expoConfig?.scheme;
     return `${Array.isArray(scheme) ? scheme[0] : scheme || 'urbanfix'}://auth/callback`;
   };
 
-  const parseAuthParams = (url: string) => {
+  const parseAuthParams = (url: string, redirectTo: string) => {
+    const actual = new URL(url), expected = new URL(redirectTo);
+    if (actual.protocol !== expected.protocol || actual.hostname !== expected.hostname || actual.port !== expected.port
+      || actual.pathname !== expected.pathname || actual.username || actual.password) {
+      throw new Error('Google no volvió a la dirección de esta app. Revisá el retorno de acceso configurado.');
+    }
     const params: Record<string, string> = {};
 
     const querySplit = url.split('?')[1];
@@ -435,10 +383,12 @@ export default function AuthScreen() {
 
   const hydrateSocialProfile = async ({
     nextAudience,
+    expectedUser,
     emailValue,
     fullNameValue,
   }: {
     nextAudience: Audience;
+    expectedUser: User;
     emailValue?: string | null;
     fullNameValue?: string | null;
   }) => {
@@ -446,7 +396,7 @@ export default function AuthScreen() {
       data: { session },
     } = await supabase.auth.getSession();
     const user = session?.user;
-    if (!user?.id) return;
+    if (!user?.id || user.id !== expectedUser.id) return;
 
     await setStoredAudience(nextAudience, user.id);
 
@@ -457,53 +407,73 @@ export default function AuthScreen() {
       normalizeOptionalText(metadata.name);
     const resolvedEmail = normalizeOptionalText(emailValue) || normalizeOptionalText(user.email);
 
-    const profilePayload: Record<string, unknown> = { id: user.id };
+    const profilePayload: Record<string, unknown> = {};
     if (resolvedEmail) profilePayload.email = resolvedEmail;
     if (resolvedFullName) profilePayload.full_name = resolvedFullName;
 
-    const metadataPayload: Record<string, unknown> = { app_audience: nextAudience };
-    if (resolvedFullName) metadataPayload.full_name = resolvedFullName;
-
-    const { error: metadataError } = await supabase.auth.updateUser({ data: metadataPayload });
-    if (metadataError) throw metadataError;
-
-    if (Object.keys(profilePayload).length > 1) {
-      const { error: profileError } = await supabase.from('profiles').upsert(profilePayload);
+    if (Object.keys(profilePayload).length > 0) {
+      const { error: profileError } = await supabase.from('profiles').update(profilePayload).eq('id', user.id);
       if (profileError) throw profileError;
     }
   };
 
+  const credentialTransition = <T,>(operation: () => Promise<T>, credentialEmail?: string) =>
+    runAuthTransition(async () => {
+      if (!mounted.current) throw new Error('La pantalla de acceso se cerró.');
+      await beginAudienceSignIn(audience, credentialEmail);
+      try {
+        if (!mounted.current) throw new Error('La pantalla de acceso se cerró.');
+        return await operation();
+      }
+      finally { cancelAudienceSignIn(); }
+    });
+
   const handleGoogleAuth = async () => {
+    if (isExpoGo) {
+      Alert.alert('Acceso en Expo Go', 'Usá correo y contraseña para esta prueba. Para ingresar con Google, abrí UrbanFix Prueba.');
+      return;
+    }
+    if (authAttempt.current) return;
+    authAttempt.current = true;
+    setLoading(true);
+    let attempt: { id: string } | null = null;
     try {
       assertSupabaseConfig();
-      await beginAudienceSignIn(audience);
-
       if (Platform.OS === 'web') {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: { redirectTo: getRedirectUrl() },
+        const user = await signInWithGoogleBrowser({
+          origin: window.location.origin, audience, auth: supabase.auth,
+          openSession: (url, redirectTo) => WebBrowser.openAuthSessionAsync(url, redirectTo),
+          transition: runAuthTransition, beginAudienceSignIn, cancelAudienceSignIn, setStoredAudience,
+          active: () => mounted.current,
         });
-        if (error) {
-          throw error;
+        if (user) {
+          try { await hydrateSocialProfile({ nextAudience: audience, expectedUser: user }); }
+          catch { /* The optional profile update is independent of confirmed access. */ }
+          if (audience === 'tecnico') await uploadPendingTechnicianMedia(user);
         }
         return;
       }
 
       const redirectTo = getRedirectUrl();
+      attempt = await mobileOAuth.begin(audience, redirectTo);
       if (__DEV__) {
         setDebugInfo(`redirectTo: ${redirectTo}`);
       }
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
+      const { data, error } = await runAuthTransition(() => {
+        if (!mounted.current) throw new Error('La pantalla de acceso se cerró.');
+        return supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo, skipBrowserRedirect: true },
+        });
       });
 
       if (error) {
         throw error;
+      }
+      if (!mounted.current) {
+        await mobileOAuth.cancel(attempt.id);
+        return;
       }
 
       const authUrl = data?.url;
@@ -519,67 +489,52 @@ export default function AuthScreen() {
           throw new Error('Respuesta de Google incompleta.');
         }
 
-        const params = parseAuthParams(urlResult);
+        const params = parseAuthParams(urlResult, redirectTo);
         const errorMessage = params.error_description || params.error;
 
         if (errorMessage) {
           throw new Error(String(errorMessage));
         }
 
-        if (params.code) {
-          const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(String(params.code));
-          if (exchangeError) {
-            throw exchangeError;
-          }
-          await hydrateSocialProfile({ nextAudience: audience });
-          if (audience === 'tecnico') {
-            await uploadPendingTechnicianMedia();
-          }
-          return;
-        }
-
-        if (params.access_token && params.refresh_token) {
-          const { error: sessionError } = await supabase.auth.setSession({
-            access_token: params.access_token,
-            refresh_token: params.refresh_token,
-          });
-          if (sessionError) {
-            throw sessionError;
-          }
-          await hydrateSocialProfile({ nextAudience: audience });
-          if (audience === 'tecnico') {
-            await uploadPendingTechnicianMedia();
-          }
-          return;
-        }
-
-        throw new Error('Respuesta de Google incompleta.');
+        if (!params.code || urlResult.includes('#')) throw new Error('Respuesta de Google incompleta.');
+        const completed = await mobileOAuth.complete(urlResult);
+        if (!completed?.user) throw new Error('No se pudo confirmar el acceso con Google.');
+        try { await hydrateSocialProfile({ nextAudience: audience, expectedUser: completed.user }); }
+        catch { /* Access is already confirmed; an optional profile update is independent. */ }
+        if (audience === 'tecnico') await uploadPendingTechnicianMedia(completed.user);
+        return;
       }
 
       if (result.type === 'cancel' || result.type === 'dismiss') {
-        throw new Error('Inicio con Google cancelado.');
+        // The native listener may already be exchanging a confirmed callback.
+        if (mobileOAuth.getSnapshot().status === 'processing') return;
+        await mobileOAuth.cancel(attempt?.id);
+        return;
       }
 
-      await WebBrowser.openBrowserAsync(data.url);
-      Alert.alert('Continuar en Google', 'Si completaste el login, la app deberia abrirse automaticamente.');
+      throw Object.assign(new Error('El navegador no confirmó el acceso con Google.'), { code: 'BROWSER_NOT_CONFIRMED' });
     } catch (error: any) {
-      cancelAudienceSignIn();
-      Alert.alert('Error', error?.message || 'No se pudo iniciar con Google.');
+      if (attempt) await mobileOAuth.cancel(attempt.id).catch(() => undefined);
+      if (mounted.current) Alert.alert('Error', error?.code === 'BROWSER_NOT_CONFIRMED' ? 'El navegador no confirmó el acceso con Google. Volvé a intentar.' : authFeedback(error, 'No pudimos confirmar el acceso con Google. Volvé a intentar.'));
+    } finally {
+      authAttempt.current = false;
+      if (mounted.current) setLoading(false);
     }
   };
 
   const handleAppleAuth = async () => {
     if (!showAppleButton) return;
-    if (loading) return;
+    if (authAttempt.current) return;
+    authAttempt.current = true;
+    setLoading(true);
 
     try {
       assertSupabaseConfig();
       const isAvailable = await AppleAuthentication.isAvailableAsync();
+      if (!mounted.current) return;
       if (!isAvailable) {
         throw new Error('Apple Sign-In no disponible en este dispositivo.');
       }
-
-      await beginAudienceSignIn(audience);
 
       const credential = await AppleAuthentication.signInAsync({
         requestedScopes: [
@@ -587,233 +542,218 @@ export default function AuthScreen() {
           AppleAuthentication.AppleAuthenticationScope.EMAIL,
         ],
       });
+      if (!mounted.current) return;
 
-      if (!credential.identityToken) {
+      const identityToken = credential.identityToken;
+      if (!identityToken) {
         throw new Error('Apple no devolvio un token valido.');
       }
 
-      const { error } = await supabase.auth.signInWithIdToken({
+      const { data, error } = await credentialTransition(() => supabase.auth.signInWithIdToken({
         provider: 'apple',
-        token: credential.identityToken,
-      });
+        token: identityToken,
+      }));
 
       if (error) {
         throw error;
       }
+      const user = confirmedAuthUser(data?.session);
 
-      await hydrateSocialProfile({
+      try { await hydrateSocialProfile({
         nextAudience: audience,
+        expectedUser: user,
         emailValue: credential.email || null,
         fullNameValue: buildAppleDisplayName(credential),
-      });
+      }); } catch { /* A profile failure is not a rejected Apple session. */ }
 
       if (audience === 'tecnico') {
-        await uploadPendingTechnicianMedia(credential.email || undefined);
+        await uploadPendingTechnicianMedia(user);
       }
     } catch (error: any) {
       if (error?.code === 'ERR_REQUEST_CANCELED') {
-        cancelAudienceSignIn();
         return;
       }
-      cancelAudienceSignIn();
-      Alert.alert('Error', error?.message || 'No se pudo iniciar con Apple.');
+      if (mounted.current) Alert.alert('Error', authFeedback(error, 'No pudimos confirmar el acceso con Apple. Volvé a intentar.'));
+    } finally {
+      authAttempt.current = false;
+      if (mounted.current) setLoading(false);
     }
   };
 
-  const upsertProfileIfPossible = async (safeEmail: string) => {
+  const upsertProfileIfPossible = async (safeEmail: string, expectedUser: User) => {
     const { data } = await supabase.auth.getSession();
     const userId = data?.session?.user?.id;
-    if (!userId) return;
+    if (!userId || userId !== expectedUser.id) return false;
 
     const basePayload: Record<string, unknown> = {
-      id: userId,
       email: safeEmail || null,
       full_name: fullName.trim(),
-      phone: clientPhone.trim() || null,
-      city: clientCity.trim() || null,
-      business_name: isClientAudience ? null : businessName.trim() || null,
+      ...(clientPhone.trim() ? { phone: clientPhone.trim() } : {}),
+      ...(clientCity.trim() ? { city: clientCity.trim() } : {}),
+      ...(!isClientAudience && businessName.trim() ? { business_name: businessName.trim() } : {}),
     };
 
-    if (!isClientAudience) {
-      basePayload.profile_published = false;
-      basePayload.profile_published_at = null;
-    }
-
-    const { error } = await supabase.from('profiles').upsert(basePayload);
+    const { data: updated, error } = await supabase.from('profiles').update(basePayload).eq('id', userId).select('id').maybeSingle();
     if (error) throw error;
+    return updated?.id === userId;
+  };
+
+  const openVerification = (address: string, wait = 0) => {
+    resetPassword();
+    setSignupIssue(null);
+    setVerificationNotice('');
+    setVerification({ email: address, resendAt: wait ? Date.now() + wait : 0 });
+    scrollToStart();
+  };
+
+  const handleConfirmEmail = () => {
+    if (authAttempt.current) return;
+    const address = email.trim();
+    if (!validEmail(address)) {
+      setSignupIssue({ field: 'email', message: 'Ingresá el correo que querés confirmar.' });
+      emailRef.current?.focus();
+      return;
+    }
+    openVerification(address);
+  };
+
+  const handleVerification = async (action: 'verify' | 'resend', code = '') => {
+    if (!verification || authAttempt.current) return;
+    if (action === 'resend' && Date.now() < verification.resendAt) return;
+    if (action === 'verify' && (code.length !== SIGNUP_CODE_LENGTH || !/^\d+$/.test(code))) return;
+    authAttempt.current = true;
+    setLoading(true);
+    setSignupIssue(null);
+    setVerificationNotice('');
+    const address = verification.email;
+    try {
+      assertSupabaseConfig();
+      if (action === 'resend') {
+        const { error } = await supabase.auth.resend({ type: 'signup', email: address });
+        if (error) throw error;
+        if (!mounted.current) return;
+        setVerification({ email: address, resendAt: Date.now() + SIGNUP_RESEND_WAIT });
+        setVerificationNotice('Si hay una confirmación pendiente, revisá tu correo y usá el código más reciente.');
+      } else {
+        const { data, error } = await credentialTransition(() =>
+          supabase.auth.verifyOtp({ type: 'signup', email: address, token: code }), address);
+        if (error) throw error;
+        const user = confirmedAuthUser(data.session, address);
+        if (!isClientAudience) await uploadPendingTechnicianMedia(user);
+        if (mounted.current) {
+          setVerificationNotice('Correo confirmado. Ya podés continuar con tu cuenta.');
+          setVerification(null);
+          setIsLogin(true);
+        }
+      }
+    } catch (error) {
+      if (!mounted.current) return;
+      const issue = signupFeedback(error, action);
+      setSignupIssue(issue);
+      if (action === 'resend' && issue.limited) {
+        setVerification({ email: address, resendAt: Date.now() + SIGNUP_RESEND_WAIT });
+      }
+    } finally {
+      authAttempt.current = false;
+      if (mounted.current) setLoading(false);
+    }
   };
 
   const handleAuth = async () => {
-    setLoading(true);
-
-    try {
-      assertSupabaseConfig();
-      await beginAudienceSignIn(audience);
-
-      const safeEmail = email.trim();
-      if (!safeEmail || !password) {
-        Alert.alert('Datos incompletos', 'Ingresa tu email y contrasena.');
-        setLoading(false);
-        return;
-      }
-
-      if (isClientAudience) {
-        if (isLogin) {
-          const { error } = await supabase.auth.signInWithPassword({
-            email: safeEmail,
-            password,
-          });
-          if (error) {
-            throw error;
-          }
-          return;
-        }
-
-        if (!fullName.trim() || !clientPhone.trim() || !province.trim() || !clientCity.trim()) {
-          Alert.alert('Falta informacion', 'Completa nombre, telefono, provincia y ciudad.');
-          setLoading(false);
-          return;
-        }
-
-        const { data, error } = await supabase.auth.signUp({
-          email: safeEmail,
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              phone: clientPhone.trim(),
-              province: province.trim(),
-              city: clientCity.trim(),
-              app_audience: 'cliente',
-            },
-          },
-        });
-
-        if (error) {
-          throw error;
-        }
-
-        if (data.session) {
-          await upsertProfileIfPossible(safeEmail);
-          Alert.alert('Registro exitoso', 'Tu cuenta de cliente fue creada.');
-        } else {
-          Alert.alert('Revisa tu correo', 'Te enviamos un email para confirmar tu cuenta de cliente.');
-        }
-
-        return;
-      }
-
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: safeEmail,
-          password,
-        });
-        if (error) {
-          throw error;
-        }
-        await uploadPendingTechnicianMedia(safeEmail);
-      } else {
-        if (!fullName.trim() || !clientPhone.trim() || !province.trim() || !clientCity.trim() || !businessName.trim()) {
-          Alert.alert('Faltan datos', 'Completa nombre, telefono, provincia, ciudad y nombre del negocio.');
-          setLoading(false);
-          return;
-        }
-
-        const { data, error } = await supabase.auth.signUp({
-          email: safeEmail,
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              phone: clientPhone.trim(),
-              province: province.trim(),
-              city: clientCity.trim(),
-              business_name: businessName.trim(),
-              app_audience: 'tecnico',
-            },
-          },
-        });
-
-        if (error) {
-          throw error;
-        }
-
-        if (data.session) {
-          await upsertProfileIfPossible(safeEmail);
-          await uploadPendingTechnicianMedia(safeEmail);
-          Alert.alert('Registro exitoso', 'Tu cuenta fue creada. Completa tu perfil tecnico para revision.');
-        } else {
-          if (hasRegistrationMedia(registerMedia)) {
-            await persistPendingTechnicianMedia(safeEmail, registerMedia);
-          }
-          Alert.alert(
-            'Revisa tu correo',
-            hasRegistrationMedia(registerMedia)
-              ? 'Te enviamos un email para confirmar tu perfil tecnico. Tus imagenes quedaron preparadas y se subiran cuando ingreses por primera vez.'
-              : 'Te enviamos un email para confirmar tu perfil tecnico.'
-          );
-        }
-      }
-    } catch (error: any) {
-      cancelAudienceSignIn();
-      Alert.alert('Error', error?.message || 'No se pudo completar la autenticacion.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePasswordRecovery = async () => {
+    if (authAttempt.current) return;
     const safeEmail = email.trim();
-    if (!safeEmail) {
-      Alert.alert('Falta email', 'Ingresa tu email para recuperar la contrasena.');
-      return;
+    setSignupIssue(null);
+    setVerificationNotice('');
+    if (!isLogin) {
+      // Account creation does not depend on an address, phone, or the location service.
+      if (!fullName.trim()) {
+        setSignupIssue({ field: 'fullName', message: 'Ingresá tu nombre y apellido.' });
+        fullNameRef.current?.focus();
+        return;
+      }
+      if (!validEmail(safeEmail)) {
+        setSignupIssue({ field: 'email', message: 'Ingresá un correo válido. Ahí vas a recibir el código para confirmar la cuenta.' });
+        emailRef.current?.focus();
+        return;
+      }
+      if (!strongNewPassword(password)) {
+        setSignupIssue({ field: 'password', message: SIGNUP_PASSWORD_HINT });
+        passwordRef.current?.focus();
+        return;
+      }
+    } else {
+      if (!safeEmail || !password) { Alert.alert('Datos incompletos', 'Ingresá tu correo y contraseña.'); return; }
+      if (!validEmail(safeEmail)) { Alert.alert('Revisá el correo', 'Ingresá una dirección de correo válida.'); return; }
     }
 
-    setRecovering(true);
+    authAttempt.current = true;
+    setLoading(true);
     try {
       assertSupabaseConfig();
-      const recoveryPath = isClientAudience ? '/cliente?recovery=1' : '/tecnicos?recovery=1';
-      const { error } = await supabase.auth.resetPasswordForEmail(safeEmail, {
-        redirectTo: getWebApiUrl(recoveryPath),
-      });
-      if (error) {
-        throw error;
+      if (isLogin) {
+        const { data, error } = await credentialTransition(() =>
+          supabase.auth.signInWithPassword({ email: safeEmail, password }), safeEmail);
+        if (error?.code === 'email_not_confirmed') {
+          if (mounted.current) openVerification(safeEmail);
+          return;
+        }
+        if (error) throw error;
+        const user = confirmedAuthUser(data.session, safeEmail);
+        if (!isClientAudience) await uploadPendingTechnicianMedia(user);
+        return;
       }
 
-      Alert.alert('Revisa tu correo', 'Te enviamos un email para recuperar tu contrasena.');
-    } catch (error: any) {
-      Alert.alert('Error', error?.message || 'No se pudo iniciar la recuperacion.');
+      const { data, error } = await credentialTransition(() => supabase.auth.signUp({
+        email: safeEmail, password,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            ...(clientPhone.trim() ? { phone: clientPhone.trim() } : {}),
+            ...(province.trim() ? { province: province.trim() } : {}),
+            ...(clientCity.trim() ? { city: clientCity.trim() } : {}),
+            ...(!isClientAudience && businessName.trim() ? { business_name: businessName.trim() } : {}),
+            app_audience: audience,
+            mobile_onboarding_version: FIRST_STEPS_VERSION,
+          },
+        },
+      }), safeEmail);
+      if (error) throw error;
+      if (!data?.user?.id) throw new Error('El servidor no confirmó el registro.');
+
+      let mediaPending = false;
+      if (!isClientAudience && hasRegistrationMedia(registerMedia)) {
+        try { await registrationMedia.save(safeEmail, data.user.id, registerMedia); mediaPending = true; }
+        catch { /* Optional images can still be added from Mi perfil. */ }
+      }
+      if (data.session) {
+        const user = confirmedAuthUser(data.session, safeEmail);
+        if (user.id !== data.user.id) throw new Error('El servidor no confirmó el registro.');
+        await upsertProfileIfPossible(safeEmail, user).catch(() => false);
+        if (mediaPending) await uploadPendingTechnicianMedia(user);
+      } else if (mounted.current) {
+        openVerification(safeEmail, SIGNUP_RESEND_WAIT);
+        if (!isClientAudience && hasRegistrationMedia(registerMedia)) {
+          setVerificationNotice(mediaPending ? 'Podés terminar de cargar las imágenes desde Mi perfil.'
+            : 'Las imágenes quedaron sin guardar. Podés agregarlas desde Mi perfil.');
+        }
+      }
+    } catch (error) {
+      if (!mounted.current) return;
+      if (isLogin) Alert.alert('Error', authFeedback(error, 'No pudimos confirmar el ingreso. Volvé a intentar.'));
+      else setSignupIssue(signupFeedback(error, 'signup'));
     } finally {
-      setRecovering(false);
+      authAttempt.current = false;
+      if (mounted.current) setLoading(false);
     }
   };
 
-  const registerHint = isClientAudience
-    ? 'Completa tus datos para publicar solicitudes.'
-    : 'Completa tu perfil profesional y activa tu presencia en la app.';
-  const chooserOptions = [
-    {
-      key: 'tecnico' as ChooserOptionKey,
-      icon: 'construct-outline' as const,
-      title: 'Tecnico',
-      badge: 'Operativo',
-      description: 'Gestiona cotizaciones, agenda y perfil profesional.',
-    },
-    {
-      key: 'empresa' as ChooserOptionKey,
-      icon: 'business-outline' as const,
-      title: 'Empresa',
-      badge: 'Comercial',
-      description: 'Administra equipos, servicios y presencia comercial.',
-    },
-    {
-      key: 'cliente' as ChooserOptionKey,
-      icon: 'home-outline' as const,
-      title: 'Cliente',
-      badge: 'Solicitudes',
-      description: 'Publica solicitudes, sigue respuestas y organiza mensajes.',
-    },
-  ];
+  const handlePasswordRecovery = () => {
+    if (authAttempt.current) return;
+    authAttempt.current = true;
+    setRecovering(true);
+  };
+
+  const profileLabel = onboardingProfileLabels[audience];
   const googleActionText = isLogin
     ? isClientAudience
       ? 'Entrar con Google'
@@ -821,109 +761,52 @@ export default function AuthScreen() {
     : isClientAudience
       ? 'Crear cuenta con Google'
       : 'Crear perfil con Google';
-  const appleActionText = isLogin ? 'Iniciar sesion con Apple' : 'Registrarme con Apple';
-  const primaryCta = isLogin
-    ? isClientAudience
-      ? 'Ingresar como cliente'
-      : 'Ingresar como tecnico'
-    : isClientAudience
-      ? 'Crear cuenta de cliente'
-      : 'Crear perfil profesional';
-  const credentialsHint = isLogin
-    ? 'Usa tu email y contrasena para continuar.'
-    : 'Este email quedara asociado a tu cuenta principal.';
-  const trustHint = isClientAudience
-    ? 'Acceso seguro para seguir solicitudes, mensajes y disponibilidad.'
-    : 'Acceso seguro para gestionar presupuestos, agenda y oportunidades.';
+  const appleActionText = 'Iniciar sesión con Apple';
+  const primaryCta = isLogin ? 'Ingresar' : 'Crear cuenta';
+  const editVerificationEmail = () => {
+    if (authAttempt.current) return;
+    setVerification(null);
+    setSignupIssue(null);
+    setVerificationNotice('');
+    scrollToStart();
+  };
+  const clearFieldIssue = (field: SignupIssue['field']) => {
+    setSignupIssue(current => current?.field === field ? null : current);
+  };
+  const fieldIssue = (field: NonNullable<SignupIssue['field']>) => signupIssue && signupIssue.field === field && (
+    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.signupError}>{signupIssue.message}</Text>
+  );
 
   return (
     <LinearGradient colors={['#2A0338', '#23022F', '#0B0512']} style={styles.container}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
-        <ScrollView
+      <StatusBar barStyle="light-content" />
+      {hasStartedAuth ? <SafeAreaView edges={['top']} pointerEvents="box-none" style={brandOverlay}>
+        <BrandHeaderRow heading="UrbanFix" opacity={brandOpacity} onDark />
+      </SafeAreaView> : null}
+      <KeyboardAvoidingView behavior={Platform.OS === 'web' ? 'height' : 'padding'} style={styles.container}>
+        <BrandScrollView
+          ref={scrollRef}
+          belowControls
           contentContainerStyle={[
             styles.scrollContent,
             isCompactScreen && styles.scrollContentCompact,
             useCompactAuthLayout && styles.scrollContentTight,
             {
-              paddingTop: (useCompactAuthLayout ? SPACING.sm : isCompactScreen ? SPACING.md : SPACING.lg) + insets.top,
+              paddingTop: (useCompactAuthLayout ? SPACING.sm : isCompactScreen ? SPACING.md : SPACING.lg) + insets.top + (hasStartedAuth ? BRAND_HEADER_HEIGHT : 0),
               paddingBottom: (useCompactAuthLayout ? SPACING.sm : isCompactScreen ? SPACING.md : SPACING.lg) + Math.max(0, insets.bottom),
             },
           ]}
           keyboardShouldPersistTaps="always"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode={isAndroid ? 'none' : 'on-drag'}
+          removeClippedSubviews={isAndroid ? false : undefined}
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.layout, isCompactScreen && styles.layoutCompact, useCompactAuthLayout && styles.layoutTight]}>
             {!hasStartedAuth ? (
-              <View style={[styles.welcomeHero, isCompactScreen && styles.welcomeHeroCompact]}>
-                <View style={styles.welcomeLogoShell}>
-                  <Image source={logo} style={styles.welcomeLogo} />
-                </View>
-
-                <View style={styles.welcomeCopy}>
-                  <Text style={[styles.welcomeBrand, isNarrowScreen && styles.welcomeBrandCompact]}>
-                    URBAN<Text style={styles.welcomeBrandAccent}>FIX</Text>
-                  </Text>
-                  <Text style={[styles.welcomeAppTitle, isNarrowScreen && styles.welcomeAppTitleCompact]}>APP</Text>
-                  <Text style={styles.welcomeSubtitle}>
-                    Soluciones, tecnicos y solicitudes en un solo lugar.
-                  </Text>
-                </View>
-
-                <View style={styles.welcomeActions}>
-                  <TouchableOpacity style={styles.welcomeCta} activeOpacity={0.9} onPress={handleStartAuth}>
-                    <Text style={styles.welcomeCtaText}>Iniciar sesion</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.welcomeSecondaryCta} activeOpacity={0.9} onPress={handleStartRegister}>
-                    <Text style={styles.welcomeSecondaryCtaText}>Registrarme</Text>
-                  </TouchableOpacity>
-                </View>
-                <Text style={styles.homeCopyright}>{'\u00A9 2026 UrbanFix. Todos los derechos reservados.'}</Text>
-              </View>
+              <OnboardingWelcome onRegister={handleStartRegister} onLogin={handleStartAuth} />
             ) : !hasSelectedAudience ? (
-              <View style={[styles.chooserCard, isCompactScreen && styles.chooserCardCompact]}>
-                <TouchableOpacity style={styles.chooserBackButton} activeOpacity={0.85} onPress={handleBackToWelcome}>
-                  <Ionicons name="arrow-back" size={17} color="#F8FAFC" />
-                </TouchableOpacity>
-
-                <View style={styles.chooserStack}>
-                  {chooserOptions.map((option) => (
-                    <TouchableOpacity
-                      key={option.key}
-                      style={styles.chooserOption}
-                      activeOpacity={0.9}
-                      onPress={() => handleChooserOptionPress(option.key)}
-                    >
-                      <View style={styles.chooserOptionAccent} />
-                      <View style={styles.chooserOptionIcon}>
-                        <Ionicons name={option.icon} size={20} color="#2A0338" />
-                      </View>
-                      <View style={styles.chooserOptionCopy}>
-                        <View style={styles.chooserTitleRow}>
-                          <Text style={styles.chooserOptionTitle}>{option.title}</Text>
-                          <View style={styles.chooserOptionBadge}>
-                            <Text style={styles.chooserOptionBadgeText}>{option.badge}</Text>
-                          </View>
-                        </View>
-                      </View>
-                      <View style={styles.chooserOptionActions}>
-                        <TouchableOpacity
-                          style={styles.chooserInfoButton}
-                          activeOpacity={0.8}
-                          onPress={() => Alert.alert(option.title, option.description)}
-                        >
-                          <Ionicons name="information-circle-outline" size={16} color="rgba(255,255,255,0.78)" />
-                        </TouchableOpacity>
-                        <View style={styles.chooserOptionArrow}>
-                          <Ionicons name="arrow-forward" size={17} color="#FFE0A5" />
-                        </View>
-                      </View>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-
-                <Text style={styles.chooserHint}>Podras cambiar este perfil antes de iniciar sesion.</Text>
-              </View>
+              <OnboardingProfileChoice intent={welcomeIntent} onChoose={handleAudienceChoice}
+                onBack={handleBackToWelcome} onCompany={handleCompanyInfo} />
             ) : (
               <View
                 style={[
@@ -935,18 +818,29 @@ export default function AuthScreen() {
               >
               <View style={[styles.authSurface, useCompactAuthLayout && styles.authSurfaceCompact]}>
                 <View style={styles.authInlineHeader}>
-                  <TouchableOpacity style={styles.authInlineChange} onPress={handleBackToAudienceChoice} activeOpacity={0.85}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Cambiar perfil" style={styles.authInlineChange}
+                    onPress={handleBackToAudienceChoice} disabled={loading || recovering} activeOpacity={0.85}>
                     <Ionicons name="arrow-back" size={14} color="#64748B" />
                     <Text style={styles.authInlineChangeText}>Cambiar perfil</Text>
                   </TouchableOpacity>
-                  <Text style={styles.authAudiencePill}>{isClientAudience ? 'Cliente' : 'Tecnico'}</Text>
+                  <Text style={styles.authAudiencePill}>{profileLabel}</Text>
                 </View>
+                {verification ? <SignupConfirmation
+                  email={verification.email} resendAt={verification.resendAt} busy={loading} issue={signupIssue}
+                  notice={verificationNotice}
+                  onVerify={code => void handleVerification('verify', code)}
+                  onResend={() => void handleVerification('resend')}
+                  onEdit={editVerificationEmail}
+                  onLogin={isRegister ? handleChangeIntent : undefined}
+                /> : <>
+                <Text accessibilityRole="header" style={styles.authHeading}>{isLogin ? 'Iniciá sesión' : 'Creá tu cuenta'}</Text>
+                {isRegister ? <Text style={styles.sectionHint}>Usá Google o registrate con tu correo. Podés completar tu perfil después de confirmar la cuenta.</Text> : null}
 
-                {isLogin && (
-                  <>
                   <View style={[styles.socialStack, useCompactAuthLayout && styles.socialStackCompact]}>
-                    {showAppleButton && (
+                    {isLogin && showAppleButton && (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={appleActionText}
                         style={[styles.appleLoginButton, useCompactAuthLayout && styles.appleLoginButtonCompact]}
                         onPress={handleAppleAuth}
                         disabled={loading}
@@ -962,9 +856,11 @@ export default function AuthScreen() {
                     )}
 
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={googleActionText}
                       style={[styles.googleButton, useCompactAuthLayout && styles.googleButtonCompact]}
                       onPress={handleGoogleAuth}
-                      disabled={loading}
+                      disabled={loading || isExpoGo}
                       activeOpacity={0.85}
                     >
                       <View style={[styles.socialButtonMark, useCompactAuthLayout && styles.socialButtonMarkCompact]}>
@@ -980,19 +876,13 @@ export default function AuthScreen() {
                     </TouchableOpacity>
                   </View>
 
+                  {isExpoGo ? <Text style={styles.sectionHint}>En Expo Go usá correo y contraseña. Para ingresar con Google, abrí UrbanFix Prueba.</Text> : null}
+
                   <View style={[styles.dividerRow, useCompactAuthLayout && styles.dividerRowCompact]}>
                     <View style={styles.dividerLine} />
                     <Text style={styles.dividerText}>o</Text>
                     <View style={styles.dividerLine} />
                   </View>
-                  </>
-                )}
-
-                {showRegisterHint && isRegister && !isCompactScreen && (
-                  <View style={styles.notice}>
-                    <Text style={styles.noticeText}>{registerHint}</Text>
-                  </View>
-                )}
 
               {!!debugInfo && __DEV__ && <Text style={styles.debugText}>{debugInfo}</Text>}
 
@@ -1002,22 +892,33 @@ export default function AuthScreen() {
 
                   <TextInput
                     ref={fullNameRef}
-                    style={[styles.input, useCompactRegister && styles.inputCompact, activeField === 'fullName' && styles.inputFocused]}
+                    style={[styles.input, useCompactRegister && styles.inputCompact, activeField === 'fullName' && styles.inputFocused, signupIssue?.field === 'fullName' && styles.signupInvalid]}
                     placeholder="Nombre completo"
+                    accessibilityLabel="Nombre completo"
                     placeholderTextColor="#94A3B8"
                     value={fullName}
-                    onChangeText={setFullName}
+                    onChangeText={value => { setFullName(value); clearFieldIssue('fullName'); }}
+                    editable={!loading}
                     autoCapitalize="words"
                     returnKeyType="next"
+                    submitBehavior={isAndroid ? 'submit' : undefined}
                     onFocus={() => setActiveField('fullName')}
                     onBlur={() => setActiveField(null)}
-                    onSubmitEditing={() => clientPhoneRef.current?.focus()}
+                    onSubmitEditing={() => emailRef.current?.focus()}
                   />
+                  {fieldIssue('fullName')}
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: showRegistrationDetails }}
+                    style={styles.registrationMediaToggle} disabled={loading}
+                    onPress={() => setShowRegistrationDetails(value => !value)}>
+                    <Text style={styles.signupLink}>Datos del perfil (opcional)</Text>
+                    <Ionicons name={showRegistrationDetails ? 'chevron-up' : 'chevron-down'} size={17} color={COLORS.brand} />
+                  </TouchableOpacity>
 
+                  {showRegistrationDetails ? <>
                   <TextInput
                     ref={clientPhoneRef}
                     style={[styles.input, useCompactRegister && styles.inputCompact, activeField === 'clientPhone' && styles.inputFocused]}
-                    placeholder="Telefono / WhatsApp"
+                    placeholder="Teléfono / WhatsApp"
                     placeholderTextColor="#94A3B8"
                     value={clientPhone}
                     onChangeText={setClientPhone}
@@ -1075,95 +976,21 @@ export default function AuthScreen() {
                       onSubmitEditing={() => emailRef.current?.focus()}
                     />
                   )}
-                </View>
-              )}
-
-              {isRegister && !isClientAudience && (
-                <View style={[styles.sectionCard, useCompactRegister && styles.sectionCardCompact]}>
-                  <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionLabel}>Imagenes del perfil</Text>
-                    <View style={styles.sectionMetaPill}>
-                      <Text style={styles.sectionMetaPillText}>Opcional</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.sectionHint}>Puedes cargarlo ahora o terminarlo despues desde Mi Perfil.</Text>
-
-                  <TouchableOpacity
-                    style={[styles.registerBannerPicker, useCompactRegister && styles.registerBannerPickerCompact]}
-                    activeOpacity={0.9}
-                    onPress={() => handleRegisterMediaPick('banner')}
-                    disabled={pickingMedia !== null}
-                  >
-                    {pickingMedia === 'banner' ? (
-                      <ActivityIndicator color={COLORS.primary} />
-                    ) : registerMedia.banner ? (
-                      <Image source={{ uri: registerMedia.banner }} style={styles.registerBannerImage} resizeMode="cover" />
-                    ) : (
-                      <View style={styles.registerBannerPlaceholder}>
-                        <Ionicons name="image-outline" size={30} color="#64748B" />
-                        <Text style={styles.registerBannerTitle}>Subir banner</Text>
-                      </View>
-                    )}
-                    {pickingMedia !== 'banner' && (
-                      <View style={styles.registerMediaEditBadge}>
-                        <Ionicons name="camera-outline" size={13} color="#FFF" />
-                      </View>
-                    )}
-                  </TouchableOpacity>
-
-                  <View style={styles.registerMediaRow}>
-                    {(['avatar', 'logo'] as RegistrationMediaKind[]).map((kind) => {
-                      const imageUri = registerMedia[kind];
-                      const isUploading = pickingMedia === kind;
-
-                      return (
-                        <TouchableOpacity
-                          key={kind}
-                          style={styles.registerMediaCard}
-                          activeOpacity={0.9}
-                          onPress={() => handleRegisterMediaPick(kind)}
-                          disabled={pickingMedia !== null}
-                        >
-                          <View style={styles.registerMediaPreview}>
-                            {isUploading ? (
-                              <ActivityIndicator color={COLORS.primary} />
-                            ) : imageUri ? (
-                              <Image
-                                source={{ uri: imageUri }}
-                                style={styles.registerMediaPreviewImage}
-                                resizeMode={kind === 'logo' ? 'cover' : 'cover'}
-                              />
-                            ) : (
-                              <View style={styles.registerMediaPlaceholder}>
-                                <Ionicons
-                                  name={kind === 'avatar' ? 'person-circle-outline' : 'business-outline'}
-                                  size={28}
-                                  color="#64748B"
-                                />
-                              </View>
-                            )}
-                          </View>
-
-                          <View style={styles.registerMediaCardCopy}>
-                            <Text style={styles.registerMediaCardTitle}>{getRegistrationMediaTitle(kind)}</Text>
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
+                  </> : null}
                 </View>
               )}
 
               <View style={[styles.sectionCard, (isCompressedLogin || useCompactRegister) && styles.sectionCardCompact]}>
-                <Text style={styles.sectionLabel}>Credenciales</Text>
-                {!isLogin && !isCompactScreen && <Text style={styles.sectionHint}>{credentialsHint}</Text>}
+                <Text style={styles.sectionLabel}>Correo y contraseña</Text>
                 <TextInput
                   ref={emailRef}
-                  style={[styles.input, (isCompressedLogin || useCompactRegister) && styles.inputCompact, activeField === 'email' && styles.inputFocused]}
-                  placeholder="Email"
+                  style={[styles.input, (isCompressedLogin || useCompactRegister) && styles.inputCompact, activeField === 'email' && styles.inputFocused, signupIssue?.field === 'email' && styles.signupInvalid]}
+                  placeholder="Correo electrónico"
+                  accessibilityLabel="Correo electrónico"
                   placeholderTextColor="#94A3B8"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={value => { setEmail(value); clearFieldIssue('email'); }}
+                  editable={!loading}
                   onFocus={() => setActiveField('email')}
                   onBlur={() => {
                     setActiveField(null);
@@ -1175,34 +1002,44 @@ export default function AuthScreen() {
                   textContentType="emailAddress"
                   autoComplete="email"
                   returnKeyType="next"
+                  submitBehavior={isAndroid ? 'submit' : undefined}
                   onSubmitEditing={() => passwordRef.current?.focus()}
                 />
+                {fieldIssue('email')}
 
                 <View
                   style={[
                     styles.passwordField,
                     (isCompressedLogin || useCompactRegister) && styles.passwordFieldCompact,
-                    activeField === 'password' && styles.inputFocused,
+                    // Changing the Android wrapper's elevation can detach the focused input.
+                    activeField === 'password' && (isAndroid ? styles.inputFocusBorder : styles.inputFocused),
+                    signupIssue?.field === 'password' && styles.signupInvalid,
                   ]}
                 >
                   <TextInput
                     ref={passwordRef}
                     style={styles.passwordInput}
-                    placeholder="Contrasena"
+                    placeholder="Contraseña"
                     placeholderTextColor="#94A3B8"
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={value => { setPassword(value); clearFieldIssue('password'); }}
+                    editable={!loading}
                     secureTextEntry={!showPassword}
                     onFocus={() => setActiveField('password')}
                     onBlur={() => setActiveField(null)}
                     autoCorrect={false}
-                    textContentType="password"
-                    autoComplete="password"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    accessibilityLabel="Contraseña"
+                    textContentType={isLogin ? 'password' : 'newPassword'}
+                    autoComplete={isLogin ? 'current-password' : 'new-password'}
                     returnKeyType="done"
                     onSubmitEditing={handleAuth}
                   />
                   <TouchableOpacity
                     style={styles.passwordVisibilityButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                     onPress={() => setShowPassword((current) => !current)}
                     activeOpacity={0.75}
                   >
@@ -1213,26 +1050,107 @@ export default function AuthScreen() {
                     />
                   </TouchableOpacity>
                 </View>
+                {fieldIssue('password')}
+                {isRegister && signupIssue?.field !== 'password' ? <Text style={styles.sectionHint}>{SIGNUP_PASSWORD_HINT}</Text> : null}
 
                 {isLogin && (
                   <TouchableOpacity
+                    accessibilityRole="button"
                     style={[styles.recoveryBtn, isCompressedLogin && styles.recoveryBtnCompact]}
                     onPress={handlePasswordRecovery}
-                    disabled={recovering}
+                    disabled={recovering || loading}
                   >
-                    <Text style={styles.recoveryText}>{recovering ? 'Enviando...' : 'Olvidaste tu contrasena?'}</Text>
+                    <Text style={styles.recoveryText}>{recovering ? 'Recuperación abierta' : '¿Olvidaste tu contraseña?'}</Text>
                   </TouchableOpacity>
                 )}
               </View>
 
-              {!isLogin && !isCompressedLogin && (
-                <View style={styles.trustRow}>
-                  <View style={styles.trustDot} />
-                  <Text style={styles.trustText}>{trustHint}</Text>
+              {isRegister && showRegistrationDetails && !isClientAudience && (
+                <View style={[styles.sectionCard, useCompactRegister && styles.sectionCardCompact]}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Imágenes del perfil, opcional"
+                    accessibilityState={{ expanded: showRegistrationMedia }} aria-expanded={showRegistrationMedia} activeOpacity={0.8}
+                    style={styles.registrationMediaToggle}
+                    onPress={() => setShowRegistrationMedia(current => !current)}>
+                    <Text style={[styles.sectionLabel, styles.registrationMediaLabel]}>Imágenes del perfil</Text>
+                    <View style={styles.sectionMetaPill}>
+                      <Text style={styles.sectionMetaPillText}>Opcional</Text>
+                    </View>
+                    <Ionicons name={showRegistrationMedia ? 'chevron-up' : 'chevron-down'} size={17} color={COLORS.brand} />
+                  </TouchableOpacity>
+                  {showRegistrationMedia ? <>
+                    <Text style={styles.sectionHint}>También podés agregar estas imágenes más adelante desde Mi perfil.</Text>
+
+                    <TouchableOpacity
+                      style={[styles.registerBannerPicker, useCompactRegister && styles.registerBannerPickerCompact]}
+                      activeOpacity={0.9}
+                      onPress={() => handleRegisterMediaPick('banner')}
+                      disabled={pickingMedia !== null}
+                    >
+                      {pickingMedia === 'banner' ? (
+                        <ActivityIndicator color={COLORS.primary} />
+                      ) : registerMedia.banner ? (
+                        <Image source={{ uri: registerMedia.banner }} style={styles.registerBannerImage} resizeMode="cover" />
+                      ) : (
+                        <View style={styles.registerBannerPlaceholder}>
+                          <Ionicons name="image-outline" size={30} color="#64748B" />
+                          <Text style={styles.registerBannerTitle}>Subir banner</Text>
+                        </View>
+                      )}
+                      {pickingMedia !== 'banner' && (
+                        <View style={styles.registerMediaEditBadge}>
+                          <Ionicons name="camera-outline" size={13} color="#FFF" />
+                        </View>
+                      )}
+                    </TouchableOpacity>
+
+                    <View style={styles.registerMediaRow}>
+                      {(['avatar', 'logo'] as RegistrationMediaKind[]).map((kind) => {
+                        const imageUri = registerMedia[kind];
+                        const isUploading = pickingMedia === kind;
+
+                        return (
+                          <TouchableOpacity
+                            key={kind}
+                            style={styles.registerMediaCard}
+                            activeOpacity={0.9}
+                            onPress={() => handleRegisterMediaPick(kind)}
+                            disabled={pickingMedia !== null}
+                          >
+                            <View style={styles.registerMediaPreview}>
+                              {isUploading ? (
+                                <ActivityIndicator color={COLORS.primary} />
+                              ) : imageUri ? (
+                                <Image
+                                  source={{ uri: imageUri }}
+                                  style={styles.registerMediaPreviewImage}
+                                  resizeMode={kind === 'logo' ? 'cover' : 'cover'}
+                                />
+                              ) : (
+                                <View style={styles.registerMediaPlaceholder}>
+                                  <Ionicons
+                                    name={kind === 'avatar' ? 'person-circle-outline' : 'business-outline'}
+                                    size={28}
+                                    color="#64748B"
+                                  />
+                                </View>
+                              )}
+                            </View>
+
+                            <View style={styles.registerMediaCardCopy}>
+                              <Text style={styles.registerMediaCardTitle}>{getRegistrationMediaTitle(kind)}</Text>
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </> : null}
                 </View>
               )}
 
-              <TouchableOpacity onPress={handleAuth} disabled={loading} activeOpacity={0.9}>
+              {signupIssue && !signupIssue.field ? <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.signupError}>{signupIssue.message}</Text> : null}
+              {verificationNotice ? <Text accessibilityLiveRegion="polite" style={styles.sectionHint}>{verificationNotice}</Text> : null}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={primaryCta}
+                onPress={handleAuth} disabled={loading || recovering} activeOpacity={0.9}>
                 <LinearGradient
                   colors={['#FF8F1F', '#FFB45A']}
                   style={[styles.button, isCompactScreen && styles.buttonCompact, isCompressedLogin && styles.buttonTight]}
@@ -1244,12 +1162,21 @@ export default function AuthScreen() {
                   )}
                 </LinearGradient>
               </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" style={styles.authModeSwitch}
+                onPress={handleChangeIntent} disabled={loading || recovering} activeOpacity={0.8}>
+                <Text style={styles.authModeSwitchText}>{isLogin ? 'Quiero crear una cuenta' : 'Ya tengo cuenta. Iniciar sesión'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" style={styles.authModeSwitch} disabled={loading || recovering}
+                onPress={handleConfirmEmail}>
+                <Text style={styles.signupLink}>Ya tengo un código de verificación</Text>
+              </TouchableOpacity>
+              </>}
 
               </View>
               </View>
             )}
           </View>
-        </ScrollView>
+        </BrandScrollView>
       </KeyboardAvoidingView>
 
       <OptionSelectModal
@@ -1273,6 +1200,7 @@ export default function AuthScreen() {
         onClose={() => setPickerMode(null)}
         onSelect={handleCitySelect}
       />
+      {recovering ? <PasswordRecoveryDialog email={email} onClose={() => { authAttempt.current = false; setRecovering(false); setPassword(''); }} /> : null}
     </LinearGradient>
   );
 }
@@ -1301,265 +1229,6 @@ const styles = StyleSheet.create({
   },
   layoutTight: {
     gap: 10,
-  },
-  welcomeHero: {
-    minHeight: 520,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 36,
-  },
-  welcomeHeroCompact: {
-    minHeight: 450,
-    gap: 22,
-    paddingVertical: 26,
-  },
-  welcomeLogoShell: {
-    width: 76,
-    height: 76,
-    borderRadius: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  welcomeLogo: {
-    width: 58,
-    height: 58,
-    resizeMode: 'contain',
-  },
-  welcomeCopy: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  welcomeBrand: {
-    width: '100%',
-    color: COLORS.white,
-    fontFamily: FONTS.title,
-    fontSize: 54,
-    lineHeight: 58,
-    letterSpacing: 0,
-    textAlign: 'center',
-  },
-  welcomeBrandCompact: {
-    fontSize: 44,
-    lineHeight: 48,
-  },
-  welcomeBrandAccent: {
-    color: COLORS.primary,
-  },
-  welcomeAppTitle: {
-    width: '100%',
-    color: COLORS.white,
-    fontFamily: FONTS.title,
-    fontSize: 48,
-    lineHeight: 52,
-    letterSpacing: 0,
-    textAlign: 'center',
-  },
-  welcomeAppTitleCompact: {
-    fontSize: 38,
-    lineHeight: 42,
-  },
-  welcomeSubtitle: {
-    marginTop: 16,
-    maxWidth: 290,
-    color: 'rgba(255,255,255,0.76)',
-    fontFamily: FONTS.body,
-    fontSize: 15,
-    lineHeight: 21,
-    textAlign: 'center',
-  },
-  welcomeActions: {
-    width: '100%',
-    maxWidth: 306,
-    gap: 12,
-  },
-  welcomeCta: {
-    width: '100%',
-    minHeight: 58,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.54)',
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.38,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  welcomeCtaText: {
-    color: '#2A0338',
-    fontFamily: FONTS.title,
-    fontSize: 15,
-    letterSpacing: 0.2,
-    textTransform: 'uppercase',
-  },
-  welcomeSecondaryCta: {
-    width: '100%',
-    minHeight: 50,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-  },
-  welcomeSecondaryCtaText: {
-    color: COLORS.white,
-    fontFamily: FONTS.title,
-    fontSize: 14,
-    letterSpacing: 0.2,
-    textTransform: 'uppercase',
-  },
-  homeCopyright: {
-    marginTop: 2,
-    color: 'rgba(255,255,255,0.5)',
-    fontFamily: FONTS.body,
-    fontSize: 11,
-    lineHeight: 16,
-    textAlign: 'center',
-  },
-  chooserCard: {
-    gap: 16,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 30,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.22,
-    shadowRadius: 28,
-    elevation: 8,
-  },
-  chooserCardCompact: {
-    gap: 12,
-    borderRadius: 26,
-    padding: 14,
-  },
-  chooserBackButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-    alignSelf: 'flex-start',
-  },
-  chooserStack: {
-    gap: 12,
-  },
-  chooserOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    minHeight: 72,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    elevation: 3,
-  },
-  chooserOptionAccent: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: COLORS.primary,
-  },
-  chooserOptionIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFDF9',
-    borderWidth: 0,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-  },
-  chooserOptionCopy: {
-    flex: 1,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-  },
-  chooserTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 9,
-  },
-  chooserOptionTitle: {
-    fontSize: 19,
-    lineHeight: 24,
-    color: '#F8FAFC',
-    fontFamily: FONTS.title,
-    textAlign: 'left',
-  },
-  chooserOptionBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  chooserOptionBadgeText: {
-    color: 'rgba(255,255,255,0.72)',
-    fontFamily: FONTS.subtitle,
-    fontSize: 10,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-  },
-  chooserOptionActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-  },
-  chooserInfoButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.12)',
-  },
-  chooserOptionArrow: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.13)',
-  },
-  chooserHint: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: '#7F8792',
-    fontFamily: FONTS.body,
-    textAlign: 'center',
   },
   hero: {
     gap: 18,
@@ -1678,6 +1347,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: LAYOUT.touchTarget,
     paddingVertical: 6,
     paddingRight: 8,
   },
@@ -1691,13 +1361,23 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COLORS.accentSoft,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    color: '#64748B',
+    color: COLORS.brand,
     fontFamily: FONTS.subtitle,
     fontSize: 11,
-    textTransform: 'uppercase',
+  },
+  authHeading: { color: COLORS.brand, fontFamily: FONTS.title, fontSize: 23, lineHeight: 29 },
+  signupError: { color: '#8A241C', fontFamily: FONTS.subtitle, fontSize: 13, lineHeight: 19 },
+  signupInvalid: { borderColor: '#B42318' },
+  signupLink: { color: COLORS.brand, fontFamily: FONTS.subtitle, fontSize: 13, textDecorationLine: 'underline' },
+  authModeSwitch: {
+    minHeight: LAYOUT.touchTarget, alignItems: 'center', justifyContent: 'center', padding: 8,
+  },
+  authModeSwitchText: {
+    color: COLORS.brand, fontFamily: FONTS.subtitle, fontSize: 14, textAlign: 'center',
+    textDecorationLine: 'underline',
   },
   heroCopy: {
     flex: 1,
@@ -1900,20 +1580,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  notice: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
-  },
-  noticeText: {
-    color: '#9A3412',
-    fontFamily: FONTS.subtitle,
-    fontSize: 12,
-    lineHeight: 18,
-  },
   socialStack: {
     gap: 8,
   },
@@ -1940,22 +1606,24 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  sectionHeaderRow: {
+  registrationMediaToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: LAYOUT.touchTarget,
     gap: 10,
   },
+  registrationMediaLabel: { flex: 1, color: COLORS.brand, fontSize: 13, textTransform: 'none', letterSpacing: 0 },
   sectionMetaPill: {
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: 'rgba(251,99,64,0.12)',
+    backgroundColor: COLORS.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(251,99,64,0.18)',
+    borderColor: COLORS.border,
   },
   sectionMetaPillText: {
-    color: '#FFB49E',
+    color: '#744609',
     fontFamily: FONTS.subtitle,
     fontSize: 10,
     letterSpacing: 0.4,
@@ -2114,18 +1782,21 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     flex: 1,
+    alignSelf: 'stretch',
+    minHeight: 46,
     color: '#0F172A',
     fontFamily: FONTS.body,
     fontSize: 14,
-    paddingVertical: 0,
+    paddingVertical: 10,
   },
   passwordVisibilityButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  inputFocusBorder: { borderColor: COLORS.primary },
   inputFocused: {
     borderColor: COLORS.primary,
     shadowColor: COLORS.primary,
@@ -2247,30 +1918,6 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: '#E2E8F0' },
   dividerText: { color: '#94A3B8', fontFamily: FONTS.body, fontSize: 12 },
   debugText: { fontSize: 10, color: '#64748B', textAlign: 'center' },
-  trustRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderRadius: 16,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  trustDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: COLORS.primary,
-  },
-  trustText: {
-    flex: 1,
-    color: '#334155',
-    fontFamily: FONTS.body,
-    fontSize: 12,
-    lineHeight: 18,
-  },
   button: {
     padding: 16,
     borderRadius: 16,

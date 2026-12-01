@@ -1,10 +1,8 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BrandScrollView } from '../../navigation/BrandScreenScroll';
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,29 +11,17 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
-import * as WebBrowser from 'expo-web-browser';
-import { getWebApiUrl } from '../../utils/config';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 
-import { fetchClientWorkspace, ClientWorkspacePayload } from '../../api/client';
+import { clientOperations } from '../../services/clientOperations';
 import { supabase } from '../../lib/supabase';
-import { setStoredAudience } from '../../utils/audience';
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
 import { COLORS, FONTS, FORM } from '../../utils/theme';
-import { deleteCurrentAccount, DELETION_WARNING, DELETION_SUCCESS } from '../../services/accountDeletion';
-
-const toErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message.trim()) return error.message;
-  return fallback;
-};
-
-const getInitials = (value: string) => {
-  const safeValue = value.trim();
-  if (!safeValue) return 'CL';
-  const parts = safeValue.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase();
-};
+import { useProjectOwner } from '../../projects/ProjectSession';
+import { ScreenTitle } from '../../components/molecules/ScreenTitle';
+import FirstStepsCard, { ProfileSetupNote } from '../../components/organisms/FirstStepsCard';
+import ProfilePhoto from '../../components/molecules/ProfilePhoto';
+import { publicProfileImage } from '../../services/professionalProfile';
 
 const getFirstName = (value: string) => {
   const parts = String(value || '').trim().split(/\s+/).filter(Boolean);
@@ -46,40 +32,60 @@ type ClientProfileScreenProps = {
   requiredCompletion?: boolean;
   onProfileUpdated?: () => void;
 };
+type EditableProfileField = 'full_name' | 'phone' | 'city';
 
 export default function ClientProfileScreen({
   requiredCompletion = false,
   onProfileUpdated,
 }: ClientProfileScreenProps) {
   const { width } = useWindowDimensions();
+  const owner = useProjectOwner();
+  const navigation = useNavigation<any>();
+  const alive = useRef(true), loaded = useRef(false), loadGeneration = useRef(0), workspaceGeneration = useRef(0);
+  const dirtyFields = useRef(new Set<EditableProfileField>()), editVersion = useRef(0), savePending = useRef(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [message, setMessage] = useState('');
   const [workspaceError, setWorkspaceError] = useState('');
-  const [workspace, setWorkspace] = useState<ClientWorkspacePayload | null>(null);
+  const [workspace, setWorkspace] = useState<{ total: number; completed: number } | null>(null);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; loadGeneration.current++; workspaceGeneration.current++; };
+  }, []);
+  const editField = (field: EditableProfileField, value: string) => {
+    dirtyFields.current.add(field); editVersion.current++;
+    if (field === 'full_name') setFullName(value);
+    else if (field === 'phone') setPhone(value);
+    else setCity(value);
+  };
 
   const loadWorkspaceContext = useCallback(async () => {
+    const request = ++workspaceGeneration.current;
     setWorkspaceError('');
     try {
-      const payload = await fetchClientWorkspace();
+      const payload = await clientOperations.activity(owner);
+      if (!alive.current || request !== workspaceGeneration.current) return;
       setWorkspace(payload);
-    } catch (error) {
+    } catch {
+      if (!alive.current || request !== workspaceGeneration.current) return;
       setWorkspace(null);
-      setWorkspaceError(toErrorMessage(error, 'No pudimos cargar tu actividad cliente.'));
+      setWorkspaceError('No pudimos consultar tus solicitudes.');
     }
-  }, []);
+  }, [owner]);
 
   const loadProfile = useCallback(
     async (isRefresh = false) => {
+      const request = ++loadGeneration.current;
+      const isCurrent = () => alive.current && request === loadGeneration.current;
       if (isRefresh) setRefreshing(true);
-      else setLoading(true);
+      else if (!loaded.current) setLoading(true);
 
       setMessage('');
       try {
@@ -88,7 +94,8 @@ export default function ClientProfileScreen({
           error: userError,
         } = await supabase.auth.getUser();
 
-        if (userError || !user) {
+        if (!isCurrent()) return;
+        if (userError || !user || user.id !== owner) {
           throw new Error('Sesion no valida.');
         }
 
@@ -96,15 +103,18 @@ export default function ClientProfileScreen({
 
         const { data, error } = await supabase
           .from('profiles')
-          .select('full_name, phone, city')
+          .select('full_name, phone, city, avatar_url')
           .eq('id', user.id)
           .maybeSingle();
 
+        if (!isCurrent()) return;
         if (error) throw error;
+        setAvatar(publicProfileImage(data?.avatar_url));
 
-        setFullName(String(data?.full_name || user.user_metadata?.full_name || ''));
-        setPhone(String(data?.phone || ''));
-        setCity(String(data?.city || ''));
+        if (!dirtyFields.current.has('full_name')) setFullName(String(data?.full_name || user.user_metadata?.full_name || ''));
+        if (!dirtyFields.current.has('phone')) setPhone(String(data?.phone || ''));
+        if (!dirtyFields.current.has('city')) setCity(String(data?.city || ''));
+        loaded.current = true;
 
         if (!requiredCompletion) {
           await loadWorkspaceContext();
@@ -113,22 +123,25 @@ export default function ClientProfileScreen({
           setWorkspaceError('');
         }
       } catch (error: any) {
-        setMessage(error?.message || 'No pudimos cargar el perfil.');
+        if (isCurrent()) setMessage(error?.message || 'No pudimos cargar el perfil.');
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (isCurrent()) { setLoading(false); setRefreshing(false); }
       }
     },
-    [loadWorkspaceContext, requiredCompletion]
+    [loadWorkspaceContext, requiredCompletion, owner]
   );
 
   useFocusEffect(
     useCallback(() => {
-      loadProfile();
+      void loadProfile();
+      return () => { loadGeneration.current++; workspaceGeneration.current++; };
     }, [loadProfile])
   );
 
   const handleSaveProfile = async () => {
+    if (savePending.current) return;
+    savePending.current = true;
+    const submittedVersion = editVersion.current;
     setSaving(true);
     setMessage('');
 
@@ -136,14 +149,13 @@ export default function ClientProfileScreen({
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user) throw new Error('Sesion no valida.');
+      if (!alive.current) return;
+      if (!user || user.id !== owner) throw new Error('No pudimos guardar: la sesión cambió. Volvé a abrir tu perfil.');
       if (!phone.trim() || !city.trim()) {
         throw new Error('Completa telefono y ciudad.');
       }
 
       const profilePayload: Record<string, unknown> = {
-        id: user.id,
-        email: user.email || null,
         phone: phone.trim(),
         city: city.trim(),
       };
@@ -152,127 +164,44 @@ export default function ClientProfileScreen({
         profilePayload.full_name = fullName.trim();
       }
 
-      const { error } = await supabase.from('profiles').upsert(profilePayload);
+      const { data: updated, error } = await supabase.from('profiles')
+        .update(profilePayload).eq('id', owner).select('id').maybeSingle();
 
+      if (!alive.current) return;
       if (error) throw error;
-      setMessage('Perfil actualizado.');
+      if (updated?.id !== owner) throw new Error('No pudimos confirmar el guardado. Tus cambios se conservan para reintentar.');
+      // An earlier refresh may still contain the values from before this save.
+      loadGeneration.current++; setRefreshing(false);
+      if (submittedVersion === editVersion.current) dirtyFields.current.clear();
+      setMessage(submittedVersion === editVersion.current ? 'Perfil actualizado.' : 'Guardamos los datos enviados. Tenés cambios nuevos sin guardar.');
       if (!requiredCompletion) {
         await loadWorkspaceContext();
       }
-      onProfileUpdated?.();
+      if (alive.current) onProfileUpdated?.();
     } catch (error: any) {
-      setMessage(error?.message || 'No pudimos guardar el perfil.');
+      if (alive.current) setMessage(error?.message || 'No pudimos guardar el perfil.');
     } finally {
-      setSaving(false);
+      savePending.current = false;
+      if (alive.current) setSaving(false);
     }
-  };
-
-  const performSignOut = async () => {
-    try {
-      setSigningOut(true);
-      setMessage('');
-      await setStoredAudience('cliente');
-
-      const { error } = await supabase.auth.signOut({ scope: 'local' });
-      if (error) throw error;
-    } catch (error) {
-      setMessage(toErrorMessage(error, 'No pudimos cerrar la sesion.'));
-    } finally {
-      setSigningOut(false);
-    }
-  };
-
-  const handleSignOut = () => {
-    if (signingOut) return;
-
-    if (Platform.OS === 'web') {
-      const confirmed = typeof window === 'undefined' ? true : window.confirm('Seguro que deseas salir?');
-      if (confirmed) {
-        void performSignOut();
-      }
-      return;
-    }
-
-    Alert.alert('Cerrar sesion', 'Seguro que deseas salir?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Salir',
-        style: 'destructive',
-        onPress: () => void performSignOut(),
-      },
-    ]);
-  };
-
-  const confirmDeleteAccount = async () => {
-    try {
-      setDeletingAccount(true);
-      await setStoredAudience('cliente');
-      await deleteCurrentAccount();
-      setMessage(DELETION_SUCCESS);
-    } catch (error: any) {
-      setMessage(error?.message || 'No pudimos eliminar tu cuenta.');
-    } finally {
-      setDeletingAccount(false);
-    }
-  };
-
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Solicitar eliminación',
-      DELETION_WARNING,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Solicitar',
-          style: 'destructive',
-          onPress: () => void confirmDeleteAccount(),
-        },
-      ]
-    );
   };
 
   const isErrorMessage = /error|no pudimos|invalida|expirada|missing|unauthorized/i.test(message);
   const isCompactScreen = width < 390;
   const firstName = getFirstName(fullName);
-  const requestList = workspace?.requests || [];
-  const activitySummary = useMemo(
-    () => ({
-      total: requestList.length,
-      completed: requestList.filter((request) => request.status === 'completed').length,
-      cancelled: requestList.filter((request) => request.status === 'cancelled').length,
-    }),
-    [requestList]
-  );
-  const profileHighlights = useMemo(
-    () => [
-      {
-        key: 'zone',
-        label: 'Zona base',
-        value: city || 'Pendiente',
-      },
-      {
-        key: 'requests',
-        label: 'Solicitudes',
-        value: requiredCompletion ? '--' : String(activitySummary.total),
-      },
-      {
-        key: 'history',
-        label: 'Historial',
-        value: requiredCompletion ? '--' : String(activitySummary.completed),
-      },
-    ],
-    [activitySummary.completed, activitySummary.total, city, requiredCompletion]
-  );
+  const profileHighlights = [
+    { key: 'zone', label: 'Zona base', value: city || 'Pendiente' },
+    { key: 'requests', label: 'Solicitudes', value: workspace?.total ?? '—' },
+    { key: 'history', label: 'Finalizadas', value: workspace?.completed ?? '—' },
+  ];
   const profileSecondaryText = city || email || 'Completa tus datos para coordinar mejor.';
-  const profileBadgeLabel = requiredCompletion ? 'Completa tu acceso' : 'Cliente UrbanFix';
+  const profileTitle = requiredCompletion ? 'Completá tu perfil' : 'Mi perfil';
+  const saveLabel = requiredCompletion ? 'Guardar y continuar' : 'Guardar perfil';
 
   return (
     <View style={styles.container}>
-      <ScreenHeader
-        title={requiredCompletion ? 'Completa tu perfil' : 'Mi perfil'}
-        subtitle={requiredCompletion ? 'Requisito de acceso' : 'Cliente'}
-        centerTitle
-      />
+      <ScreenHeader />
+      {loading ? <ScreenTitle title={profileTitle} inset /> : null}
 
       {loading ? (
         <View style={styles.loadingWrap}>
@@ -280,21 +209,26 @@ export default function ClientProfileScreen({
           <Text style={styles.loadingText}>Cargando perfil...</Text>
         </View>
       ) : (
-        <ScrollView
+        <BrandScrollView
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadProfile(true)} />}
           showsVerticalScrollIndicator={false}
         >
+          <ScreenTitle title={profileTitle} subtitle={requiredCompletion ? undefined : 'Cliente'} />
           {requiredCompletion ? (
-            <View style={styles.requiredCard}>
-              <Ionicons name="shield-checkmark-outline" size={20} color="#C2410C" />
-              <Text style={styles.requiredTitle}>Para entrar a la plataforma necesitamos tus datos operativos.</Text>
-              <Text style={styles.requiredText}>
-                Completa telefono y ciudad antes de continuar. Tu nombre puede ajustarse despues.
-              </Text>
-            </View>
+            <ProfileSetupNote audience="cliente" />
           ) : (
             <>
+              <FirstStepsCard owner={owner} audience="cliente" steps={[
+                { label: 'Publicar mi primer pedido', detail: 'Contá qué necesitás hacer en tu casa.', icon: 'create-outline', onPress: () => navigation.navigate('Publicar') },
+                { label: 'Buscar profesionales', detail: 'Explorá quién trabaja cerca de tu zona.', icon: 'map-outline', onPress: () => navigation.navigate('Mapa') },
+              ]} />
+              <TouchableOpacity style={styles.communityLink} accessibilityRole="button"
+                accessibilityLabel="Cuenta y seguridad" onPress={() => navigation.navigate('AccountSettings')}>
+                <Ionicons name="settings-outline" size={20} color={COLORS.brand} />
+                <Text style={styles.communityLinkText}>Cuenta y seguridad</Text>
+                <Ionicons name="chevron-forward" size={17} color={COLORS.brand} />
+              </TouchableOpacity>
               <View style={styles.brandCard}>
                 <View style={styles.brandBanner}>
                   <View style={styles.brandGlowPrimary} />
@@ -311,18 +245,17 @@ export default function ClientProfileScreen({
                 </View>
 
                 <View style={styles.brandContent}>
-                  <View style={styles.avatarContainer}>
-                    <View style={[styles.avatarImage, styles.avatarPlaceholder]}>
-                      <Text style={styles.avatarText}>{getInitials(fullName)}</Text>
-                    </View>
-                  </View>
+                  <TouchableOpacity style={styles.avatarContainer} accessibilityRole="button"
+                    accessibilityLabel="Ver mi perfil en Comunidad" onPress={() => navigation.navigate('CommunityProfile')}>
+                    <ProfilePhoto key={avatar} uri={avatar} name={fullName} />
+                  </TouchableOpacity>
 
                   <View style={styles.brandInfo}>
                     <Text style={styles.businessName}>{fullName || 'Tu perfil cliente'}</Text>
                     <Text style={styles.personName}>{profileSecondaryText}</Text>
                     <View style={styles.verifiedBadge}>
                       <Ionicons name="checkmark-circle" size={14} color="#FFFFFF" />
-                      <Text style={styles.verifiedText}>{profileBadgeLabel}</Text>
+                      <Text style={styles.verifiedText}>Cliente UrbanFix</Text>
                     </View>
                   </View>
 
@@ -337,12 +270,13 @@ export default function ClientProfileScreen({
                 </View>
               </View>
 
-              {!!workspace?.warning && (
-                <View style={styles.noticeCard}>
-                  <Ionicons name="alert-circle-outline" size={16} color="#92400E" />
-                  <Text style={styles.warningText}>{workspace.warning}</Text>
-                </View>
-              )}
+              <TouchableOpacity style={styles.communityLink} accessibilityRole="button"
+                accessibilityLabel="Ver Comunidad" onPress={() => navigation.navigate('Community')}>
+                <Ionicons name="chatbubbles-outline" size={20} color={COLORS.brand} />
+                <Text style={styles.communityLinkText}>Ver Comunidad</Text>
+                <Ionicons name="chevron-forward" size={17} color={COLORS.brand} />
+              </TouchableOpacity>
+
               {!!workspaceError && (
                 <View style={[styles.noticeCard, styles.noticeCardError]}>
                   <Ionicons name="warning-outline" size={16} color="#991B1B" />
@@ -363,9 +297,9 @@ export default function ClientProfileScreen({
                 <Text style={styles.sectionPillText}>Editable</Text>
               </View>
             </View>
-            <Text style={styles.sectionDescription}>
-              Estos datos se usan para coordinar visitas, validar tu zona y mejorar el matching con tecnicos.
-            </Text>
+            {!requiredCompletion ? <Text style={styles.sectionDescription}>
+              Usamos estos datos para coordinar visitas y encontrar profesionales de tu zona.
+            </Text> : null}
 
             {!requiredCompletion && (
               <>
@@ -382,7 +316,8 @@ export default function ClientProfileScreen({
                   <TextInput
                     style={styles.input}
                     value={fullName}
-                    onChangeText={setFullName}
+                    accessibilityLabel="Nombre y apellido"
+                    onChangeText={value => editField('full_name', value)}
                     placeholder="Nombre completo"
                     placeholderTextColor="#94A3B8"
                   />
@@ -395,7 +330,8 @@ export default function ClientProfileScreen({
               <TextInput
                 style={styles.input}
                 value={phone}
-                onChangeText={setPhone}
+                accessibilityLabel="Teléfono o WhatsApp"
+                onChangeText={value => editField('phone', value)}
                 placeholder="Tu telefono"
                 placeholderTextColor="#94A3B8"
                 keyboardType="phone-pad"
@@ -407,7 +343,8 @@ export default function ClientProfileScreen({
               <TextInput
                 style={styles.input}
                 value={city}
-                onChangeText={setCity}
+                accessibilityLabel="Ciudad"
+                onChangeText={value => editField('city', value)}
                 placeholder="Tu ciudad"
                 placeholderTextColor="#94A3B8"
               />
@@ -426,58 +363,26 @@ export default function ClientProfileScreen({
               </View>
             )}
 
-            <TouchableOpacity style={styles.primaryBtn} disabled={saving} onPress={handleSaveProfile}>
+            <TouchableOpacity style={styles.primaryBtn} accessibilityRole="button" accessibilityLabel={saveLabel}
+              disabled={saving} onPress={handleSaveProfile}>
               {saving ? (
                 <ActivityIndicator color={COLORS.text} />
               ) : (
                 <View style={styles.buttonRow}>
                   <Ionicons name="save-outline" size={16} color="#FFF" />
-                  <Text style={styles.primaryBtnText}>Guardar perfil</Text>
+                  <Text style={styles.primaryBtnText}>{saveLabel}</Text>
                 </View>
               )}
             </TouchableOpacity>
           </View>
 
-          <View style={styles.card}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionCopy}>
-                <Text style={styles.sectionEyebrow}>Cuenta</Text>
-                <Text style={styles.cardTitle}>Acceso y seguridad</Text>
-              </View>
-              <View style={styles.sectionPill}>
-                <Text style={styles.sectionPillText}>Seguro</Text>
-              </View>
-            </View>
-            <Text style={styles.sectionDescription}>
-              Cerrar sesión mantiene tu cuenta intacta. Podés solicitar su eliminación; el equipo verificará el pedido antes de ejecutarlo.
-            </Text>
-            <TouchableOpacity style={styles.dangerBtn} onPress={handleDeleteAccount} disabled={deletingAccount}>
-              {deletingAccount ? (
-                <ActivityIndicator color="#B91C1C" />
-              ) : (
-                <View style={styles.buttonRow}>
-                  <Ionicons name="trash-outline" size={16} color="#B91C1C" />
-                  <Text style={styles.dangerBtnText}>Solicitar eliminación</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-            {([['Privacidad', '/privacidad'], ['Términos', '/terminos'], ['Estado de mi solicitud', '/preferencias']] as const).map(([label, path]) => (
-              <TouchableOpacity key={path} accessibilityRole="link" style={styles.signOutBtn} onPress={() => {
-                void WebBrowser.openBrowserAsync(getWebApiUrl(path)).catch(() => setMessage('No pudimos abrir UrbanFix Web.'));
-              }}><Text style={styles.signOutBtnText}>{label} · web</Text></TouchableOpacity>
-            ))}
-            <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} disabled={signingOut}>
-              {signingOut ? (
-                <ActivityIndicator color="#334155" />
-              ) : (
-                <View style={styles.buttonRow}>
-                  <Ionicons name="log-out-outline" size={16} color="#334155" />
-                  <Text style={styles.signOutBtnText}>Cerrar sesion</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
+          {requiredCompletion ? <TouchableOpacity style={styles.communityLink} accessibilityRole="button"
+            accessibilityLabel="Cuenta y seguridad" onPress={() => navigation.navigate('AccountSettings')}>
+            <Ionicons name="settings-outline" size={20} color={COLORS.brand} />
+            <Text style={styles.communityLinkText}>Cuenta y seguridad</Text>
+            <Ionicons name="chevron-forward" size={17} color={COLORS.brand} />
+          </TouchableOpacity> : null}
+        </BrandScrollView>
       )}
     </View>
   );
@@ -488,31 +393,6 @@ const styles = StyleSheet.create({
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 },
   loadingText: { fontFamily: FONTS.body, color: COLORS.textSecondary },
   content: { padding: 16, gap: 14, paddingBottom: 30 },
-  requiredCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#FBD38D',
-    backgroundColor: '#FFF7ED',
-  },
-  requiredTitle: {
-    flex: 1,
-    color: '#9A3412',
-    fontFamily: FONTS.subtitle,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  requiredText: {
-    flex: 1,
-    color: '#9A3412',
-    fontFamily: FONTS.body,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 2,
-  },
   brandCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
@@ -592,25 +472,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  avatarImage: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#FFFFFF',
+  communityLink: {
+    minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13,
+    borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, backgroundColor: COLORS.card,
   },
-  avatarPlaceholder: {
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontSize: 30,
-    fontFamily: FONTS.title,
-    color: '#FFFFFF',
-    letterSpacing: 0.5,
-  },
+  communityLinkText: { flex: 1, color: COLORS.brand, fontSize: 14, fontFamily: FONTS.subtitle },
   brandInfo: { alignItems: 'center', gap: 4 },
   businessName: {
     fontFamily: FONTS.title,
@@ -961,24 +827,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  dangerBtn: {
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FEF2F2',
-  },
-  dangerBtnText: { color: '#B91C1C', fontFamily: FONTS.subtitle, fontSize: 13 },
-  signOutBtn: {
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  signOutBtnText: { color: '#334155', fontFamily: FONTS.subtitle, fontSize: 13 },
 });
