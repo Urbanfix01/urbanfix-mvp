@@ -22,10 +22,11 @@ import { CEILING_INSPECTION, CEILING_WORK_EXAMPLES, drawCeilingWorkExample } fro
 import { LIGHTING_INSPECTION, LIGHTING_WORK_EXAMPLES, drawLightingWorkExample } from '@/lib/lightingWorkModels.js';
 import { SERVICE_EQUIPMENT_EXAMPLES, SERVICE_EQUIPMENT_INSPECTION, drawServiceEquipmentExample } from '@/lib/serviceEquipmentWorkModels.js';
 import { ROOF_WORK_EXAMPLES, ROOF_WORK_INSPECTION, drawRoofWorkExample } from '@/lib/roofWorkModels.js';
+import { FINISH_WORK_EXAMPLES, FINISH_WORK_INSPECTION, drawFinishWorkExample } from '@/lib/finishWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
-  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION,
 };
 
 const drawingScenes = {
@@ -91,7 +92,7 @@ export function buildWorkScene(id) {
   if (!WORK_SCENE_IDS.includes(id)) throw new Error('Trabajo sin escena definida');
   if (drawingScenes[id]) return drawingModel(drawingScenes[id]);
   const c = createMaterialPrimitives({ shape: 'workScene', material: 'white' });
-  const { box, round, cyl, tube, sphere, rod, ring, path, surface, mat } = c;
+  const { box, round, cyl, sphere, rod, ring, path, surface, mat } = c;
   const concrete = surface('concrete'), steel = surface('steel'), white = surface('white'), dark = surface('rubber'), wood = surface('wood');
   const material = (key, size, p, rotation = [0, 0, 0]) => {
     const item = MATERIALS_CATALOG.find((row) => row.id === key);
@@ -118,6 +119,8 @@ export function buildWorkScene(id) {
   try {
     if (WET_ROOM_EXAMPLES.includes(id)) {
       drawWetRoomExample(c, id);
+    } else if (FINISH_WORK_EXAMPLES.includes(id)) {
+      drawFinishWorkExample(c, id);
     } else if (ROOF_WORK_EXAMPLES.includes(id)) {
       drawRoofWorkExample(c, id);
     } else if (SERVICE_EQUIPMENT_EXAMPLES.includes(id)) {
@@ -179,13 +182,15 @@ export function buildWorkScene(id) {
       c.model.add(buildPaving(2.9, 1.72, { thickness: .2, finish: 'pavers' }));
     } else if (CEILING_WORK_EXAMPLES.includes(id)) {
       drawCeilingWorkExample(c, id);
-    } else if (['wood-floor', 'carpet', 'deck', 'baseboard', 'tiled-wall', 'joinery-paint', 'waterproof-wall', 'hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
+    } else if (['hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
       floor();
-      if (id === 'carpet') { box([2.9, .06, 1.8], [0, -.06, 0], surface('fabric')); tube(.14, .1, 1.8, [1.35, .08, 0], surface('fabric'), [0, 0, 1]); }
-      else if (id === 'wood-floor' || id === 'deck') {
-        for (let x = -1.35; x <= 1.36; x += .23) for (const z of [-.5, .35]) box([.2, .08, .8], [x, -.05, z], wood);
-      } else if (id === 'drywall-frame') { for (let x = -1.2; x <= 1.21; x += .6) { box([.04, 1.8, .12], [x, .8, -.3], steel); box([.09, 1.8, .03], [x, .8, -.35], steel); } for (const y of [-.1, 1.7]) box([2.5, .04, .15], [0, y, -.3], steel); }
-      else { wall(id === 'hcca-wall' ? surface('cellular', '#e3e4de') : id === 'concrete-wall' ? concrete : undefined); if (id === 'tiled-wall') for (let x = -1.2; x < 1.3; x += .4) for (let y = .1; y < 1.8; y += .4) box([.38, .38, .025], [x, y, -.51], surface('ceramic', '#91b0b3')); else if (id === 'baseboard') box([2.8, .16, .08], [0, .03, -.49], wood); else if (id === 'waterproof-wall' || id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat(id === 'cement-wall' ? '#7d8a8b' : '#5b6e6d')); else if (id === 'joinery-paint') { box([1.1, 1.6, .08], [0, .8, -.4], wood); material('pintura-rodillo-y-repuesto', .8, [.95, .6, .15]); } }
+      if (id === 'drywall-frame') {
+        for (let x = -1.2; x <= 1.21; x += .6) { box([.04, 1.8, .12], [x, .8, -.3], steel); box([.09, 1.8, .03], [x, .8, -.35], steel); }
+        for (const y of [-.1, 1.7]) box([2.5, .04, .15], [0, y, -.3], steel);
+      } else {
+        wall(id === 'hcca-wall' ? surface('cellular', '#e3e4de') : id === 'concrete-wall' ? concrete : undefined);
+        if (id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat('#7d8a8b'));
+      }
     } else if (['railing', 'glazing'].includes(id)) {
       floor();
       if (id === 'glazing') material('aberturas-vidrio-laminado', 2.1, [0, 1, 0]);

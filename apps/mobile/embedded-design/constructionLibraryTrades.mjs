@@ -71,7 +71,7 @@ export const constructionLibraryTrades = [
     ['ac-removal', 'Desmontaje de split', 'Unidad separada de su chapa de montaje para ver los encastres.'],
   ]),
   reference('proteccion-de-muros', 'Aislaciones e impermeabilización', 'Protección de muros', [
-    ['waterproof-wall', 'Protección hidrófuga de muro', 'Superficie de muro y su capa de protección.'],
+    ['waterproof-wall', 'Protección hidrófuga de muro', 'Mampostería, capas hidrófugas y refuerzo en el rincón y alrededor del pasacaños.'],
     ['insulation', 'Capa aislante', 'Lana mineral entre montantes, con fibras expuestas y revestimiento parcial.'],
   ]),
   reference('otras-cubiertas', 'Cubiertas y techos', 'Otras cubiertas', [
@@ -85,12 +85,14 @@ export const constructionLibraryTrades = [
     ['wood-ceiling', 'Cielorraso de madera', 'Machimbre con veta, lengüeta, ranura y listones de apoyo visibles.'],
   ]),
   reference('terminaciones-de-pisos-y-muros', 'Revestimientos y zócalos', 'Revestimientos y zócalos', [
-    ['tiled-wall', 'Revestimiento cerámico de pared', 'Piezas y juntas sobre el soporte de pared.'],
-    ['baseboard', 'Encuentro de piso y zócalo', 'Remate inferior en el encuentro con el muro.'],
+    ['tiled-wall', 'Revestimiento cerámico de pared', 'Piezas esmaltadas, juntas de pastina, adhesivo peinado y perfil de aluminio.'],
+    ['baseboard', 'Encuentro de piso y zócalo', 'Perfil de madera con inglete en la esquina, sobre un piso de tablas.'],
+    ['wood-floor', 'Piso de madera', 'Tablas con juntas alternadas, manta acústica y una pieza en corte para ver la lengüeta y la ranura.'],
+    ['carpet', 'Alfombra enrollada', 'Paño continuo con tejido, respaldo flexible y base acolchada visibles.'],
   ]),
   reference('acabados-de-superficie', 'Revoques y pintura', 'Acabados de superficie', [
     ['plaster-wall', 'Revoque grueso', 'Muro con capa de revoque sobre la mampostería.'],
-    ['joinery-paint', 'Pintura de carpintería', 'Vista de una pieza de carpintería y su terminación.'],
+    ['joinery-paint', 'Pintura de carpintería', 'Madera a la vista, fondo, esmalte y cinta de enmascarar en un paño moldurado.'],
   ]),
   reference('puertas-y-ventanas', 'Vidriería y aberturas', 'Puertas, ventanas y vidrios', [
     ['window-install', 'Ventana y marco', 'Ventana colocada en un vano con marco.'],
@@ -107,7 +109,7 @@ export const constructionLibraryTrades = [
   ], 'Los perfiles, uniones y anclajes requieren verificación para cada obra.'),
   reference('espacios-exteriores', 'Jardinería y exteriores', 'Espacios exteriores', [
     ['landscape', 'Superficie parquizada', 'Área exterior con cobertura vegetal.'],
-    ['deck', 'Deck de tablas', 'Tablas de terminación de una plataforma exterior.'],
+    ['deck', 'Deck de tablas', 'Tablas de WPC con cámaras abiertas, clips de fijación y viguetas de apoyo.'],
     ['pavers', 'Pavimento de adoquines', 'Piezas modulares de un pavimento exterior.'],
   ]),
   reference('ventilacion-de-ambientes', 'Ventilación', 'Ventilación de ambientes', [

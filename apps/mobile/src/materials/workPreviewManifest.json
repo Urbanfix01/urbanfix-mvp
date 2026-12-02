@@ -113,8 +113,8 @@
       "visiblePixels": 16164
     },
     "baseboard": {
-      "sha256": "ea721dd4fc6282b4defc67de5f3b4b82268fb175efe06f94fa8aa34046bc1a97",
-      "visiblePixels": 14758
+      "sha256": "84a93d9740022cb6edf8ecb9826cbfd5242e1073eac38f5f21eaf7141d66070c",
+      "visiblePixels": 26870
     },
     "basin": {
       "sha256": "f40a55e719e9c6caa69caca2a2ec00b513de76a68b83a3a8b65b50906ce5f742",
@@ -141,8 +141,8 @@
       "visiblePixels": 7700
     },
     "carpet": {
-      "sha256": "63ba34e01a73cd3d7d3b4098a5c150c5fa0fd4052cef65b32a74b0611a247d60",
-      "visiblePixels": 8185
+      "sha256": "59831f475f70aeb75975c002e360266a95707a7aedede9a13aeadbdecb365fd2",
+      "visiblePixels": 18956
     },
     "ceiling": {
       "sha256": "96f866d70991b695e32b48ab72940c2cc61efb1d39131fb57ba0adf3c03b9d79",
@@ -185,8 +185,8 @@
       "visiblePixels": 15130
     },
     "deck": {
-      "sha256": "ca497ebb71440ee7676e386fe25cef263d89e2ed9547dbdb5824374b01f87365",
-      "visiblePixels": 8087
+      "sha256": "0b015cafba90aea3fd03439fe732dec39d611bd6c1635b65f1582718d53763e2",
+      "visiblePixels": 22055
     },
     "documentation": {
       "sha256": "2cbc0124d51158ff0102694b671bd8fbbef7a9d2befebf3331168268453eac64",
@@ -321,8 +321,8 @@
       "visiblePixels": 36770
     },
     "joinery-paint": {
-      "sha256": "23f2e83de666c236474d2d993547118d12ea9eef84ad963e7ffb22cdd439934a",
-      "visiblePixels": 14756
+      "sha256": "391d791184a995d1178055f5c913154d0210e9f9ec018f3f728448ebbecdedcc",
+      "visiblePixels": 19174
     },
     "kitchen-cabinet": {
       "sha256": "49a63872bb76e55ee0e3ec90319513f0b6fba786294aa5bf0bb752fbeace60a5",
@@ -449,8 +449,8 @@
       "visiblePixels": 17016
     },
     "tiled-wall": {
-      "sha256": "db5a120fb942dda1caa4602872b3114a1529d62784d498c4b3739b7d86cb4f59",
-      "visiblePixels": 14756
+      "sha256": "88a610092d5cae1ec4a7bb367013f32d1c6ab8f042c4f1305a451c2d3404f419",
+      "visiblePixels": 29850
     },
     "toilet": {
       "sha256": "f2326662db3f459e7873113f5c5e8dc82a5887debd1489549a3390266bcfebfe",
@@ -497,16 +497,16 @@
       "visiblePixels": 14770
     },
     "waterproof-wall": {
-      "sha256": "238a878e8eb0a90fc0aee51c809443fb7fc3b43323115e65655551216e138147",
-      "visiblePixels": 14756
+      "sha256": "c57161095d8486793f10dee71897128f7f96d3381f5186b0b2c52fa95e9b22bd",
+      "visiblePixels": 22593
     },
     "wood-ceiling": {
       "sha256": "481f5be09c5dd975bb15036fb65dcfc0502e603c23e2c8bef191eed9f3e98ef4",
       "visiblePixels": 22734
     },
     "wood-floor": {
-      "sha256": "ca497ebb71440ee7676e386fe25cef263d89e2ed9547dbdb5824374b01f87365",
-      "visiblePixels": 8087
+      "sha256": "3403cdfc6473dfd9741ee1087d5083da129d6a381a2b5adf8238209dc0e0a6fa",
+      "visiblePixels": 21111
     }
   },
   "inputs": {
@@ -679,8 +679,9 @@
     "src/lib/lightingWorkModels.js": "b39f3061d1b25dff994a639552449fdf0c51118abc5edaf894b6e872a1c525e6",
     "src/lib/serviceEquipmentWorkModels.js": "4aeca97bc7962e7226a16a7cb78000faee3172ff721e707db428fed67db9ea13",
     "src/lib/roofWorkModels.js": "d1aa29b0d729196e1c88c6d5930f64e29707aa13365a30d7a1ee6bc9ddcf578f",
+    "src/lib/finishWorkModels.js": "cfba234cc2d6cc2f71a8ceef58d4566a0e4de617a70d34b6023c136a2698f8b3",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "7f3f681a211767cb31ec026e3efde382ffeac7be1a70aae500a20c74c24eadc4"
+    "mobile/embedded-design/workScenes.js": "f44edec50e28c6927b1be3989805a51699d4e440279eb8503c236e1f3f953191"
   }
 }
