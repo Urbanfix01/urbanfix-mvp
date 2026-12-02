@@ -33,7 +33,7 @@ export const constructionLibraryTrades = [
     ['soak-pit', 'Pozo absorbente', 'Anillos premoldeados perforados con su registro de inspección.'],
   ]),
   reference('desagues-pluviales', 'Plomería', 'Desagües pluviales', [
-    ['downpipe', 'Bajada pluvial y rejilla', 'Recorrido del desagüe y rejilla de captación.'],
+    ['downpipe', 'Bajada pluvial y rejilla', 'Canaleta abierta con salida pasante, bajada con abrazaderas y descarga hacia la rejilla.'],
     ['infiltration', 'Drenaje de infiltración', 'Ramales perforados sobre grava con geotextil visible en el corte.'],
   ], 'La capacidad de desagüe y la aptitud del terreno se verifican en obra.'),
   reference('instalaciones-electricas', 'Electricidad', 'Instalaciones eléctricas', [
@@ -75,8 +75,9 @@ export const constructionLibraryTrades = [
     ['insulation', 'Capa aislante', 'Lana mineral entre montantes, con fibras expuestas y revestimiento parcial.'],
   ]),
   reference('otras-cubiertas', 'Cubiertas y techos', 'Otras cubiertas', [
-    ['tile-roof', 'Cubierta de tejas', 'Tejas y planos de apoyo de una cubierta inclinada.'],
-    ['flat-roof', 'Cubierta plana', 'Cubierta plana con zona impermeabilizada y desagüe.'],
+    ['tile-roof', 'Cubierta de tejas', 'Tejas cerámicas solapadas, caballetes y un sector abierto para ver la membrana y los listones.'],
+    ['flat-roof', 'Cubierta plana', 'Losa en corte, membrana remontada en el pretil y embudo con canastillo.'],
+    ['green-roof', 'Cubierta vegetal', 'Corte con impermeabilización, drenaje, geotextil, sustrato y vegetación.'],
   ]),
   reference('cielorrasos-y-soportes', 'Cielorrasos', 'Cielorrasos y soportes', [
     ['ceiling', 'Cielorraso de placas de yeso', 'Placas con borde rebajado, perfiles galvanizados, velas rígidas y aislación.'],

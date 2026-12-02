@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "e68595889bbca53262e84dfeddba325098b9acc6",
-  "generatedAt": "2026-12-02T22:32:58.327Z",
+  "webCommit": "a44e221036d01f1ef390382ea26f1348ba48200d",
+  "generatedAt": "2026-12-02T22:48:10.721Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,9 +10,9 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "18649648aadd57e24300de61d46edc2c7839ece3a6d3108a31de7949ce84c21b",
-    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "7830fcdd48620783e6306eafae865ecfea6a9a65b22e607bd491706ee6bbaf14",
-    "apps/mobile/embedded-design/workScenes.js": "c0ac2bee1df17916b425cbf3610c359dd167af946cd9e7c17ed830cd8e03d86c",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "facc95e98bdd9096357d5ca55afb057c682cc9d341cbd4503198e721f2689074",
+    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "6138fd324deef72397278b7869428cadde72fbc12a7fc0344c6cc8b1464fe2bb",
+    "apps/mobile/embedded-design/workScenes.js": "7f3f681a211767cb31ec026e3efde382ffeac7be1a70aae500a20c74c24eadc4",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
     "apps/mobile/node_modules/@expo-google-fonts/raleway/400Regular/Raleway_400Regular.ttf": "bf386500b0655a15f11a20c06a459aec2002fa2d1f44e0bc2549a08bb69a8f76",
@@ -122,7 +122,7 @@
     "src/lib/catalogRainModels.js": "a9185e788f4260bcebff0efc145dfc700f6217543f6fa5b78de0a527c077a556",
     "src/lib/catalogReinforcementMesh.js": "875dae3a00b6aaff84a432e28b6c9157e92650937b04d7ffbf7deabaa2e814a1",
     "src/lib/catalogReinforcementModels.js": "9a50907298869cb21a23a7bce37a065c0c7ea53c6fb98a53ec6a862ae4e4c689",
-    "src/lib/catalogRoofingModels.js": "efd162ccf69c7008ef8b8ae8872b9e2591357e1ad5b639a010497067d110a410",
+    "src/lib/catalogRoofingModels.js": "5cc8ad0524a650f7c16ca706607222ef6ddff2237c81b6c482acebd7b9120576",
     "src/lib/catalogSafetySiteModels.js": "79ccd9bd075b450256bd499c1b4951bf78d612457367ca0a3d59db5484d6c885",
     "src/lib/catalogServiceChannels.js": "a9cf5272ed21b23e2a5c96f8988b0a1188ba707008a308daca6510e2d51e1b3d",
     "src/lib/catalogServiceControlModels.js": "6eeb8c5952afca35b031d01db5d3e81b696e36f8fe91a05412ae177a1c0cfa29",
@@ -227,6 +227,7 @@
     "src/lib/quotationPreparation.js": "c1bcad4c623d560fc59ca4f925c096a5864129b43f95a66f306fde137e1a463b",
     "src/lib/quoteMedia.js": "ab3d9f01e9d11bc5672fe525a826412aebd51afcc2ed67948c4dc82b84574464",
     "src/lib/roofSheetGeometry.js": "6138a2598f2a49f35d85a53a8afd58b0097b262cf415805bd506d72701848373",
+    "src/lib/roofWorkModels.js": "55acbf702b1f975bec495db58382462fccb94ea8f913a9d02539a0397f5576f2",
     "src/lib/roomFurniture.js": "70901f3d63b4051dfd4830f6d62ec6382d391c973d17360cbe59d7c0a0410483",
     "src/lib/roomFurnitureModel.js": "09e6516f3d730718d5602bafe0afe21dcce16e8f1497875a236c96da0706cf50",
     "src/lib/serviceEquipmentWorkModels.js": "914cf20ede4ba2c44a5dc85683e27e20f92a3c4c995f73a28026884fbea629d0",
@@ -250,6 +251,6 @@
     "src/lib/wetRoomWorkModels.js": "5f36da618163df9866ccacdf4cd8417ae99e3321289d40f12b822e6881d06e73",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "d6f7ce2b4be18d678fcd217132c0f954ee7543e5165cdbb2e1c0609b1d4ab6cb",
-  "bytes": 4788227
+  "htmlSha256": "0041fbd95b3db2f5292ecac827723f86001d81d4eed0f441aaf1a1872f97c94a",
+  "bytes": 4820944
 }

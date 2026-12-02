@@ -21,10 +21,11 @@ import { WET_ROOM_EXAMPLES, WET_ROOM_INSPECTION, drawWetRoomExample } from '@/li
 import { CEILING_INSPECTION, CEILING_WORK_EXAMPLES, drawCeilingWorkExample } from '@/lib/ceilingWorkModels.js';
 import { LIGHTING_INSPECTION, LIGHTING_WORK_EXAMPLES, drawLightingWorkExample } from '@/lib/lightingWorkModels.js';
 import { SERVICE_EQUIPMENT_EXAMPLES, SERVICE_EQUIPMENT_INSPECTION, drawServiceEquipmentExample } from '@/lib/serviceEquipmentWorkModels.js';
+import { ROOF_WORK_EXAMPLES, ROOF_WORK_INSPECTION, drawRoofWorkExample } from '@/lib/roofWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
-  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION,
 };
 
 const drawingScenes = {
@@ -49,9 +50,7 @@ const sanitaryRoutes = {
     ['drainage', [[-.46, .26, 0], [.02, .26, -.48], [.02, 1.43, -.48]]],
     ['drainage', [[.52, .26, 0], [1.06, .26, .54], [1.06, .91, .54]]],
   ],
-  downpipe: [
-    ['drainage', [[.72, 1.74, -.36], [.72, .61, -.36], [.72, .61, .64], [.72, .08, .64]]],
-  ],
+
 };
 
 function drawTankExample(c, kind) {
@@ -119,6 +118,8 @@ export function buildWorkScene(id) {
   try {
     if (WET_ROOM_EXAMPLES.includes(id)) {
       drawWetRoomExample(c, id);
+    } else if (ROOF_WORK_EXAMPLES.includes(id)) {
+      drawRoofWorkExample(c, id);
     } else if (SERVICE_EQUIPMENT_EXAMPLES.includes(id)) {
       drawServiceEquipmentExample(c, id);
     } else if (GAS_WORK_EXAMPLES.includes(id)) {
@@ -134,7 +135,7 @@ export function buildWorkScene(id) {
       if (id === 'tank-maintenance') tool();
     } else if (BURIED_WATER_EXAMPLES.includes(id)) {
       drawBuriedWaterExample(c, id);
-    } else if (['water-network', 'drain-network', 'downpipe', 'pipe-repair', 'drain-maintenance'].includes(id)) {
+    } else if (['water-network', 'drain-network', 'pipe-repair', 'drain-maintenance'].includes(id)) {
       floor(); wall();
       if (sanitaryRoutes[id]) {
         const routes = sanitaryRoutes[id].map(([system, points], index) => ({ id: `tramo-${index}`, system, points }));
@@ -143,7 +144,7 @@ export function buildWorkScene(id) {
         const color = id === 'drain-maintenance' ? surface('sanitary', '#7e9296') : surface('ppr', '#579987');
         pipeRun(color);
       }
-      if (id === 'downpipe') material('sanitaria-rejilla-de-desague', .45, [.72, -.07, .64]);
+
       if (/maintenance|repair/.test(id)) { material(id === 'pipe-repair' ? 'sanitaria-llave-de-cano' : 'sanitaria-guia-destapacanerias', 1.2, [.7, .3, .7]); material('sanitaria-tapon-sanitario-pvc', .3, [-.7, .05, .55]); }
     } else if (id === 'faucet-repair') {
       floor(); wall();
@@ -189,13 +190,6 @@ export function buildWorkScene(id) {
       floor();
       if (id === 'glazing') material('aberturas-vidrio-laminado', 2.1, [0, 1, 0]);
       else { for (let x = -1.2; x <= 1.21; x += .3) rod([x, .1, 0], [x, 1.5, 0], .025, steel); for (const y of [.1, 1.5]) rod([-1.3, y, 0], [1.3, y, 0], .04, steel); }
-    } else if (['flat-roof', 'green-roof', 'tile-roof'].includes(id)) {
-      for (const x of [-1.25, 1.25]) box([.15, 1.25, 1.8], [x, .5, 0], concrete);
-      const roofMaterial = id === 'green-roof' ? mat('#7e9a68') : white;
-      box([2.8, .14, 2], [0, 1.2, 0], roofMaterial);
-      if (id === 'tile-roof') for (let x = -1.25; x < 1.3; x += .35) for (let z = -.75; z < .9; z += .35) cyl(.16, .4, [x, 1.35 + Math.abs(z) * .1, z], surface('clay', '#b87457'), [0, 0, 1]);
-      if (id === 'flat-roof') { box([1.4, .05, 2], [-.7, 1.3, 0], surface('rubber', '#586368')); tube(.08, .06, .7, [1, 1.2, .65], steel, [0, 1, 0]); }
-      if (id === 'green-roof') for (let i = 0; i < 24; i++) sphere([.08, .06, .08], [Math.sin(i * 2.3) * 1.2, 1.32, Math.cos(i * 3) * .8], mat('#548361'));
     } else if (['stairs', 'steel-frame', 'reinforcement'].includes(id)) {
       floor();
       if (id === 'stairs') for (let i = 0; i < 7; i++) box([1, .18 * (i + 1), .28], [0, .09 * (i + 1), i * .27 - .9], concrete);
