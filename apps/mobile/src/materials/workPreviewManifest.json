@@ -97,20 +97,20 @@
       "visiblePixels": 13702
     },
     "ac-install": {
-      "sha256": "36b3a106c6d851d2760dda6d9f93765d627ef411d7ccaf1ead027347d182bc5e",
-      "visiblePixels": 14735
+      "sha256": "86e1afc28ea4f0b7ec60be7fa6b4cdb530f983a45a6372a94a2e7d7a481dbe92",
+      "visiblePixels": 15993
     },
     "ac-maintenance": {
-      "sha256": "4e61c9de5d9aa61ccb3ee4ec009a42159de3730559c2916b07ad1a48abe6c7fd",
-      "visiblePixels": 14437
+      "sha256": "9aaf1b7129ad290dc4f1aa02decef46429af6602232a832ed4e25856c19e6e04",
+      "visiblePixels": 15897
     },
     "ac-preinstall": {
-      "sha256": "9c3eac6df3d9ce4af818f41263250840012248a3c2704f5e4b2845ebc3b0f4fb",
-      "visiblePixels": 14756
+      "sha256": "bb0fcbffd91eda10bc56f0e1e1219d064a9db6fff4b36587058a2dc8433b9960",
+      "visiblePixels": 16217
     },
     "ac-removal": {
-      "sha256": "f03999f34e1fe7375837eecdac20bfefcac2ed7f25d78d50f0c068be0390a2f3",
-      "visiblePixels": 14798
+      "sha256": "b21ed00c0a561da433055a752ff0fa334ce0a739c9191736a90bc91c21b9c841",
+      "visiblePixels": 16164
     },
     "baseboard": {
       "sha256": "ea721dd4fc6282b4defc67de5f3b4b82268fb175efe06f94fa8aa34046bc1a97",
@@ -289,8 +289,8 @@
       "visiblePixels": 14090
     },
     "hood": {
-      "sha256": "9de383181d96c82abbe647888f2db2c5bb5c0d1a4b57287048f95689a0c2000f",
-      "visiblePixels": 14575
+      "sha256": "e333771b2de0cf148ba418e334ba82fd221d0b5cb5e1684e7fce541c9623a84a",
+      "visiblePixels": 16457
     },
     "hydrant": {
       "sha256": "cb8fd50f6226749e6fc42fde1087c0c17b7e710848a66d50757c1dca990a3212",
@@ -365,8 +365,8 @@
       "visiblePixels": 8222
     },
     "rooftop-ac": {
-      "sha256": "b67dd1b1f86922391e1e4db5a2679834f57fc90ebbccc841b14ba15a979954ca",
-      "visiblePixels": 11581
+      "sha256": "b12c234a348340d42341cdf736a075ecb94f7c3666f2c86884d15688dae903dd",
+      "visiblePixels": 12744
     },
     "septic": {
       "sha256": "19bd4d7ee936f8b0a085f2c5875e996008e436a838573cd780d58c363f77135c",
@@ -558,7 +558,7 @@
     "src/lib/catalogBathroomFixtures.js": "41595aefef5c324563fed097e940af5a88cc9f42d6dba40ee59ce58e4e37e621",
     "src/lib/catalogBathHardware.js": "7400b9d813853ed17a9b92af3cd6e0119ef06fcae71e683c5e5190a1bcd92633",
     "src/lib/catalogPerforatedDrainPipe.js": "4ebbe34bc6c2cd4b41e2b850fd9f93d3ae390dcdd3fc761167b0271717438791",
-    "src/lib/catalogVentilationModels.js": "632c08a7908fd5c22501748a45e0f8d978c6139b00cf50fbd8d62b08827004e9",
+    "src/lib/catalogVentilationModels.js": "57ec8c719c1846453bd667152c5ea8c128a4678243177a740a15e8b157369cd0",
     "src/lib/catalogClimatePipes.js": "ce9f66a2b192f36ba8f2a157c5c11f71fb0bbdde249bd35923466a10a8ba722d",
     "src/lib/catalogTapCartridges.js": "5a37b9024b3c0896b57a2db7a40442e80ac86aafe3e20afd45911c828be34a9f",
     "src/lib/catalogFilterModels.js": "eb247a70d1f7948f9f13d2f3cd6dcc81cc94733b1747179991fd810a8ddcb042",
@@ -666,8 +666,10 @@
     "src/lib/houseSanitaryModel.js": "6a386ef299e8933c24453a5e941f4c71af7051e34b919f03aa5a51cb37903aba",
     "src/lib/buriedWaterModels.js": "c390eaf0027c40b76598abd98ae4b7d02308b0700c2924e542e4d61169773858",
     "src/lib/electricalWorkModels.js": "bf700a0ae8d2e6b127070191972252920ddf61762521c6347e0dfedd3ee0bdf5",
+    "src/lib/hvacComponentModels.js": "e115ecfe074506a818ff1585f77513b83aea6be07aada8418da176969dc43d6d",
+    "src/lib/climateWorkModels.js": "f89114876a86ff89b78c90d055939bdee02666ec53d1c82e5d0b4337481b9161",
     "src/lib/pipeMaterialScene.js": "dff3f0d0adf2b02fee705dc4a6ec2de8f87adff9813b8db72623720a55bd057d",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "36c1d4cb92aa427a2823eea897871cf3ae7fc627360d2a87fd50db7f74e874d3"
+    "mobile/embedded-design/workScenes.js": "142210f87d919cabfd8d851ab62f3dd3b12eae42a4eb28d79e7827bdc52b640e"
   }
 }

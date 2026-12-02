@@ -14,6 +14,7 @@ import { buildHouseSanitaryModel } from '@/lib/houseSanitaryModel.js';
 import { drawTankOutlet, drawWaterTankBody, waterTankRadiusAt } from '@/lib/waterTankBodyModel.js';
 import { BURIED_WATER_EXAMPLES, drawBuriedWaterExample } from '@/lib/buriedWaterModels.js';
 import { ELECTRICAL_WORK_EXAMPLES, drawElectricalWorkExample } from '@/lib/electricalWorkModels.js';
+import { CLIMATE_INSPECTION, CLIMATE_WORK_EXAMPLES, drawClimateWorkExample } from '@/lib/climateWorkModels.js';
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -98,15 +99,6 @@ export function buildWorkScene(id) {
   };
   const rubble = () => { for (let i = 0; i < 18; i++) c.add(new THREE.IcosahedronGeometry(.08 + i % 3 * .025, 0), [Math.sin(i * 2.3) * 1.2, -.02 + i % 2 * .05, Math.cos(i * 3.1) * .65], i % 2 ? concrete : surface('clay', '#b2785c')); };
   const tool = () => material('herramientas-martillo', .9, [1, .1, .3], [0, 0, -.5]);
-  const ac = (open = false, detached = false) => {
-    floor(); wall(); round([1.9, .58, .42], [-.2, 1.42, detached ? .65 : -.25], white);
-    for (let i = 0; i < 8; i++) box([1.65, .025, .035], [-.2, 1.23 + i * .035, detached ? .89 : -.01], dark);
-    round([.88, .72, .5], [.9, .3, .15], white); ring(.27, .23, .025, [.9, .3, .42], steel);
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; rod([.9, .3, .45], [.9 + Math.cos(a) * .22, .3 + Math.sin(a) * .22, .45], .025, dark); }
-    if (open) { box([1.8, .42, .06], [-.2, 1.65, .45], white).rotation.x = -.6; box([.85, .25, .03], [-.5, .15, .6], dark); material('herramientas-martillo', .8, [-.9, .05, .7], [0, 0, -.5]); }
-    if (detached) { for (const x of [-.7, .2]) box([.12, .4, .08], [x, 1.4, -.46], steel); tool(); }
-    if (!detached) for (const x of [.6, .72]) path([[x, 1.4, -.3], [x + .15, 1.3, -.3], [x + .15, .65, -.3]], .035, surface('copper'));
-  };
   const furnishing = (type, dimensions, position, { showInterior = false, angle = 0 } = {}) => {
     const model = buildFurnitureModel(createFurniture(type, dimensions), { showInterior });
     model.position.set(...position);
@@ -154,17 +146,14 @@ export function buildWorkScene(id) {
       if (id === 'faucet-repair') { material('sanitaria-griferia-monocomando-de-lavatorio', 1, [-.5, .5, .15]); material('sanitaria-cartucho-de-monocomando', .6, [.35, .7, .2]); material('sanitaria-manija-de-griferia', .5, [.9, 1, .2]); }
       else { round([.9, 1.6, .5], [-.4, .9, -.2], white); material('sanitaria-flexible-para-termotanque', 1, [.6, .5, .2]); }
       material('sanitaria-llave-de-cano', .95, [.8, .05, .6]);
-    } else if (['gas-heater', 'instant-heater', 'water-heater', 'solar-heater', 'stove', 'hood'].includes(id)) {
+    } else if (CLIMATE_WORK_EXAMPLES.includes(id)) {
+      drawClimateWorkExample(c, id);
+    } else if (['gas-heater', 'instant-heater', 'water-heater', 'solar-heater', 'stove'].includes(id)) {
       floor(); wall();
       if (id === 'water-heater') { cyl(.48, 1.5, [0, .72, 0], white); for (const x of [-.2, .2]) rod([x, 1.5, 0], [x, 1.8, -.35], .035, x < 0 ? mat('#5195b4') : mat('#bd7460')); }
       else if (id === 'solar-heater') { cyl(.25, 2, [0, 1.3, 0], white, [1, 0, 0]); for (let x = -.85; x <= .86; x += .17) rod([x, 1.25, .05], [x, .2, .8], .055, mat('#35546b')); }
       else if (id === 'stove') furnishing('cocina', { width: 1.23, depth: .94, height: 1.34 }, [0, -.1, 0]);
-      else if (id === 'hood') { box([1.9, .18, .9], [0, 1, 0], steel); box([.55, .9, .45], [0, 1.55, -.25], steel); }
       else { round([1.4, 1.25, .35], [0, .9, -.25], white); for (let y = .45; y < 1.2; y += .12) box([1.1, .035, .02], [0, y, -.06], dark); if (id === 'instant-heater') tube(.13, .1, .65, [0, 1.85, -.25], steel, [0, 1, 0]); }
-    } else if (/^ac-|^rooftop-ac$/.test(id)) {
-      if (id === 'rooftop-ac') { floor(); round([2.2, .9, 1.25], [0, .4, 0], steel); for (const x of [-.55, .55]) { ring(.38, .32, .06, [x, .9, 0], dark, [0, 1, 0]); } }
-      else if (id === 'ac-preinstall') { floor(); wall(); for (const x of [-.1, .1]) path([[x, 1.5, -.35], [x + .5, 1.5, -.35], [x + .5, .2, -.35]], .045, surface('copper')); box([.6, .35, .08], [0, 1.5, -.45], white); }
-      else ac(id === 'ac-maintenance', id === 'ac-removal');
     } else if (ELECTRICAL_WORK_EXAMPLES.includes(id)) {
       drawElectricalWorkExample(c, id);
     } else if (['intercom', 'tv-mount', 'lighting', 'pendant-light', 'tube-light', 'ceiling-fan', 'generator'].includes(id)) {
@@ -240,6 +229,13 @@ export function buildWorkScene(id) {
       }
       else { rubble(); rod([.6, .1, .5], [1, 1.4, .5], .035, wood); box([.6, .12, .2], [.6, .05, .5], dark); }
     } else throw new Error(`Work scene not implemented: ${id}`);
-    const model = c.finish(); model.userData.workScene = id; return model;
+    const model = c.finish();
+    model.userData.workScene = id;
+    const detail = CLIMATE_INSPECTION[id];
+    if (detail) {
+      model.updateMatrixWorld(true);
+      model.userData.inspectionBounds = new THREE.Box3().setFromObject(model.getObjectByName(detail.target));
+    }
+    return model;
   } catch (error) { disposeMaterialModel(c.model); c.disposeUnused(); throw error; }
 }

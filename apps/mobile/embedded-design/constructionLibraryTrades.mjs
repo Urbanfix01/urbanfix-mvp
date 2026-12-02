@@ -50,9 +50,11 @@ export const constructionLibraryTrades = [
     ['instant-heater', 'Calefón y conducto de evacuación', 'Artefacto y conducto de evacuación ilustrativos.'],
   ], 'El gasista matriculado debe verificar materiales, ventilación y condiciones de instalación.'),
   reference('equipos-de-climatizacion', 'Refrigeración y aire acondicionado', 'Instalación de aire acondicionado', [
-    ['ac-preinstall', 'Preinstalación de split', 'Recorrido de cañerías y caja de preinstalación.'],
-    ['ac-install', 'Unidades interior y exterior', 'Equipo split con sus dos unidades y recorrido de conexión.'],
-    ['rooftop-ac', 'Equipo sobre cubierta', 'Equipo compacto de climatización para cubierta.'],
+    ['ac-preinstall', 'Preinstalación de split', 'Caja abierta, cañerías de cobre con aislación y salida de condensado.'],
+    ['ac-install', 'Unidades interior y exterior', 'Split con rejilla, serpentín y conexiones visibles.'],
+    ['rooftop-ac', 'Equipo sobre cubierta', 'Gabinete con ventiladores superiores, serpentín lateral y tapa de servicio.'],
+    ['ac-maintenance', 'Mantenimiento de split', 'Tapa levantada, filtro extraíble, intercambiador y turbina tangencial.'],
+    ['ac-removal', 'Desmontaje de split', 'Unidad separada de su chapa de montaje para ver los encastres.'],
   ]),
   reference('proteccion-de-muros', 'Aislaciones e impermeabilización', 'Protección de muros', [
     ['waterproof-wall', 'Protección hidrófuga de muro', 'Superficie de muro y su capa de protección.'],
@@ -93,7 +95,7 @@ export const constructionLibraryTrades = [
     ['pavers', 'Pavimento de adoquines', 'Piezas modulares de un pavimento exterior.'],
   ]),
   reference('ventilacion-de-ambientes', 'Ventilación', 'Ventilación de ambientes', [
-    ['hood', 'Campana con conducto', 'Campana de extracción con su conducto.'],
+    ['hood', 'Campana con conducto', 'Campana de chapa con filtros de grasa, difusores y conducto abierto.'],
     ['ceiling-fan', 'Ventilador de techo', 'Ventilador y su fijación superior.'],
   ]),
   reference('proteccion-contra-incendios', 'Agua e incendio', 'Protección contra incendios', [
