@@ -9,20 +9,20 @@
       "visiblePixels": 3683
     },
     "subfloor": {
-      "sha256": "83e28dc69a3feeb488a972499fab2c56f240ebbd48231b8dc0de9d494d718c63",
-      "visiblePixels": 8264
+      "sha256": "e033a2ae986ea82a1a509ee0b1856d142a2b15cad83d26f1b0b548dd67bbdcec",
+      "visiblePixels": 7962
     },
     "screed": {
-      "sha256": "3b2ccdd547b79292fe0322ae0ea14fb0df14c8c10c6fc6c97b6bd0426eaabc0d",
-      "visiblePixels": 7683
+      "sha256": "e487fed3458ad3916e3bb6ff54d902d2e9d0c43ca6cc5171fd51cdaba93bc5ec",
+      "visiblePixels": 7379
     },
     "cement-finish": {
-      "sha256": "6b83395c38f1da69359b94e8ad51fc9a0f96628dbf8b853eacd8ebd8fe998498",
-      "visiblePixels": 7683
+      "sha256": "cda5dc8927b955520e75919db4bcd429600661b9f5052b6a3a3a9e7e2ab8b619",
+      "visiblePixels": 7320
     },
     "tiles": {
-      "sha256": "1575323f0ce837fdb83656907bb9b53aeff4b3ee0e342a7e8c918329ac5e39e9",
-      "visiblePixels": 7274
+      "sha256": "fc6c0f85503998d1a77917603630cf7bc294dd6f09159fd823072075a445567b",
+      "visiblePixels": 7312
     },
     "roof": {
       "sha256": "18ad44b29d202237baa25a2618ed6e52a9b53ef53bbc30df8a1cfb1975ba6f64",
@@ -514,7 +514,7 @@
     "src/lib/materialVisuals.js": "e1bfa6129a118f961cd9914350168870782f8a2d3006864470d3a37573275cab",
     "src/lib/pipeJointProfiles.js": "6ad18ba9cacf18b1c5d3c621b6a5ad636bb82cf195a2e9831a816e6fb8432443",
     "src/lib/pipePvcGeometry.js": "3b3066e4cbc5d75d4d8001f6d97aa7bcc3e3c4dcedab06ac87c188268bb09740",
-    "src/lib/materialSurfaces.js": "afd96d7871dc973e16a4e2949dc64ae703a7d8d994b2774ba31e5ab3068c2ec1",
+    "src/lib/materialSurfaces.js": "ca401497db6a9514e7d69fc36b3ff1b59044ed93a134ec7dc7d1aac94fc87920",
     "src/lib/pipeMaterialModel.js": "1b13d256ba44e284801c16467ed9a558a10dd61cf60b8eceaa6993c84ade608c",
     "src/lib/catalogFastenerModels.js": "d18ad2c522bd8911751de959c9add66e236861577fe69c42678d715a29c82653",
     "src/lib/materialModelPrimitives.js": "245ecc76b01698578da47977fe936dc64d642e00918a038257afc0192888b319",
@@ -633,12 +633,13 @@
     "src/lib/electricalPillarModel.js": "646cc07fa933c9dd57d2a0635b40150674ec931541753bf616089352e06ee675",
     "src/lib/fenceFabric.js": "ba927984340c90d877b2991415782a4d3a538ab3f83c5d9eeb286cd15d1d25c3",
     "src/lib/fenceModel.js": "ac9074b3f718c5a1d6bd7a804c1196b8d78a6e991bbc994fe2eb5a6c6639f0bf",
-    "src/lib/subfloorModel.js": "123f555f2044c160379d6959d7133b89eda34274c93c9620ae7defd3a3e9d421",
-    "src/lib/tileFloorModel.js": "21d3cb37d512ed1bccd49ac1ba72d8b8838556c37eb0bade1485a9ea046fc089",
+    "src/lib/floorMaterials.js": "bcba7e25794258607c2f8035c5e2793d997e62205bd68d5770e3aea2f8de2a7d",
+    "src/lib/subfloorModel.js": "a3830227408896340b849ef759f15e5bb8b5f738a4d71765131178f3754114de",
+    "src/lib/tileFloorModel.js": "8683dc175e8e0e2ea2b7bab0c402f5460e0c99267c44d5addb6b9d5a7b1b08da",
     "src/lib/metalRoofModel.js": "240c263135f394323c60b9e7f3d9345d5efe68f412d8f6a5da226bfc179a1f35",
     "src/lib/structureModel.js": "89a5c6cf3e983ffdab8b6d10ebed7e33468d21f6790f0479c69f8ccb5dd55636",
     "src/lib/masonryModules.js": "1327e7c0c587eaab43a3709613a5123e711daf444851fc162630c2629db7dcda",
-    "src/lib/houseDrawingFloorModel.js": "ff1e2109354c8c00fe1e843d336207fd1f6401f8e8a759620e230fa9a59cda80",
+    "src/lib/houseDrawingFloorModel.js": "5a55a36be7ab5002dd85925ad287f30645433978715434d82384169e2952e24a",
     "src/lib/houseDrawingOpeningModel.js": "4bf4f4f2c4a525835b7d266ac507f0d96124d8fa05dd4033af462b6169b8f44f",
     "src/lib/roomFurnitureModel.js": "b5479ef13af38ebd604dea9207a7d67bca6ce313f3486700725ed1bf1c5c5377",
     "src/lib/houseDrawingModel.js": "25c360107511722f3119bc120b860efcc0712c3fad7fd93a66a57ce71f0edfc9",
