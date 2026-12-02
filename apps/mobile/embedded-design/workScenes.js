@@ -17,8 +17,9 @@ import { ELECTRICAL_WORK_EXAMPLES, drawElectricalWorkExample } from '@/lib/elect
 import { CLIMATE_INSPECTION, CLIMATE_WORK_EXAMPLES, drawClimateWorkExample } from '@/lib/climateWorkModels.js';
 import { HEATING_INSPECTION, HEATING_WORK_EXAMPLES, drawHeatingWorkExample } from '@/lib/heatingWorkModels.js';
 import { GAS_INSPECTION, GAS_WORK_EXAMPLES, drawGasWorkExample } from '@/lib/gasWorkModels.js';
+import { WET_ROOM_EXAMPLES, WET_ROOM_INSPECTION, drawWetRoomExample } from '@/lib/wetRoomWorkModels.js';
 
-export const WORK_INSPECTION = { ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION };
+export const WORK_INSPECTION = { ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION, ...WET_ROOM_INSPECTION };
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -110,18 +111,8 @@ export function buildWorkScene(id) {
     c.model.add(model);
   };
   try {
-    if (['toilet', 'bidet', 'basin', 'sink', 'bath-accessories', 'faucet', 'bath', 'washer'].includes(id)) {
-      floor(); wall();
-      const fixture = { toilet: 'bano-cocina-inodoro', bidet: 'bano-cocina-bidet', basin: 'bano-cocina-lavatorio', sink: 'bano-cocina-bacha-de-cocina', 'bath-accessories': 'bano-cocina-accesorios-de-bano', faucet: 'sanitaria-griferia-monocomando-de-lavatorio' }[id];
-      if (fixture) {
-        const appliance = material(fixture, id === 'bath-accessories' ? 1.8 : 1.35, [0, id === 'toilet' || id === 'bidet' ? .58 : .9, .02]);
-        if (id === 'toilet' || id === 'bidet') appliance.position.y += -.1 - new THREE.Box3().setFromObject(appliance).min.y;
-      }
-      else if (id === 'bath') {
-        furnishing('baniera', { width: .95, depth: 2.2, height: .75 }, [0, -.1, .05], { angle: Math.PI / 2 });
-        material('bano-cocina-griferia-de-ducha', .8, [-.9, 1.18, -.35]);
-      } else furnishing('lavarropas', { width: 1.02, depth: .93, height: 1.28 }, [0, -.1, .035]);
-      if (id !== 'bath-accessories') { for (const x of [-.2, .2]) rod([x, .05, -.38], [x, .55, -.38], .035, x < 0 ? mat('#478ab3') : mat('#b76e57')); }
+    if (WET_ROOM_EXAMPLES.includes(id)) {
+      drawWetRoomExample(c, id);
     } else if (GAS_WORK_EXAMPLES.includes(id)) {
       drawGasWorkExample(c, id);
     } else if (['tank', 'tank-float', 'tank-maintenance', 'cistern', 'pump', 'water-valve', 'pressure-test', 'hydrant'].includes(id)) {
@@ -241,6 +232,7 @@ export function buildWorkScene(id) {
     if (detail) {
       model.updateMatrixWorld(true);
       model.userData.inspectionBounds = new THREE.Box3().setFromObject(model.getObjectByName(detail.target));
+      model.userData.inspectionDirection = detail.direction;
     }
     return model;
   } catch (error) { disposeMaterialModel(c.model); c.disposeUnused(); throw error; }

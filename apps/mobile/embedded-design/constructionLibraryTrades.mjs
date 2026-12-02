@@ -17,9 +17,14 @@ export const constructionLibraryTrades = [
     ['concrete-tank', 'Depósito de hormigón', 'Depósito en corte con revestimiento, registro y conexiones pasamuros.'],
   ]),
   reference('artefactos-sanitarios', 'Plomería', 'Sanitarios', [
-    ['basin', 'Lavatorio y conexiones', 'Lavatorio, grifería y tomas de agua.'],
-    ['toilet', 'Inodoro', 'Artefacto sanitario y conexiones ilustrativas.'],
-    ['sink', 'Pileta y grifería', 'Pileta de cocina con grifería y tomas de agua.'],
+    ['basin', 'Lavatorio y conexiones', 'Lavatorio suspendido con sifón de botella y flexibles de agua fría y caliente.'],
+    ['toilet', 'Inodoro', 'Taza de loza, asiento, depósito y flexible lateral de alimentación.'],
+    ['bidet', 'Bidet con monocomando', 'Loza esmaltada, grifería orientada hacia la cuba y tomas laterales.'],
+    ['sink', 'Pileta y grifería', 'Bacha de acero bajo mesada de piedra. La puerta abierta deja ver el sifón y los flexibles.'],
+    ['bath', 'Bañera y ducha de mano', 'Cuba esmaltada, faldón revestido y grifería mural.'],
+    ['faucet', 'Grifería de lavatorio', 'Monocomando con palanca y aireador sobre el lavatorio.'],
+    ['bath-accessories', 'Accesorios de baño', 'Toallero, percha, jabonera y portavaso montados sobre el revestimiento.'],
+    ['washer', 'Conexiones de lavarropas', 'Lavarropas con toma de agua y manguera corrugada de descarga.'],
   ]),
   reference('desagues-cloacales', 'Plomería', 'Agua y cloaca', [
     ['drain-network', 'Ramal cloacal en PVC', 'Tendido y cambios de dirección de una cañería de desagüe.'],

@@ -117,20 +117,20 @@
       "visiblePixels": 14758
     },
     "basin": {
-      "sha256": "fbb7ab27df492e656bcc6f35bbd35a9fdefd9934e8548cd6e243db064a4e8eb9",
-      "visiblePixels": 14716
+      "sha256": "f40a55e719e9c6caa69caca2a2ec00b513de76a68b83a3a8b65b50906ce5f742",
+      "visiblePixels": 16477
     },
     "bath": {
-      "sha256": "46fe85a0437dda3c843759413df43e1f07c9d86e758ab326ff66020b4371d8e5",
-      "visiblePixels": 14592
+      "sha256": "914da633ad55f29f02aebd3ff1b07555eaaa9007ab8b4cf60aa3145940ac46b2",
+      "visiblePixels": 16393
     },
     "bath-accessories": {
-      "sha256": "133c765fd06359d0a76f0842ca11596176b96319c156b5f6c6ae59ed1df8b7c6",
-      "visiblePixels": 14798
+      "sha256": "413de394930f2075feb5a527aebf12290680a1d00b6e46bafc2042775919f761",
+      "visiblePixels": 16944
     },
     "bidet": {
-      "sha256": "43aaabd5fe8b26f5790328becd98f56992292b2da1cd7c0ed502983824509c9e",
-      "visiblePixels": 14650
+      "sha256": "c9ac799ff2d90727afedc7ee6ffd99231db4a52b83fc1ae9a786ebecefe2936e",
+      "visiblePixels": 15498
     },
     "breaker-mount": {
       "sha256": "3910b542d28ee60c0bc87d6793b840aa55fa83ff52e53c12b672fddb1815fe57",
@@ -237,8 +237,8 @@
       "visiblePixels": 14756
     },
     "faucet": {
-      "sha256": "9a2fad3a6b6d6802a37c2301382d198f3bdf6fee60a7e7752a872c5919ef8927",
-      "visiblePixels": 13989
+      "sha256": "fcafbfcb3653aa98af93f5f3c1bc626f39f2e59011d1d270fdf1f27cbd670874",
+      "visiblePixels": 11963
     },
     "faucet-repair": {
       "sha256": "a84c4ecd8990f0fae1da1e12b28ef637265f8b238acaa2adb72cc91f6e5b1a2c",
@@ -381,8 +381,8 @@
       "visiblePixels": 9973
     },
     "sink": {
-      "sha256": "40cd41f0f659275df570d084b6a365cc3a1998f4451febde93a890f4a0e0eb99",
-      "visiblePixels": 14756
+      "sha256": "79cfa690ee8da3c74792b030e930dbaadbfacdd4cf590992a0697709d42acbdf",
+      "visiblePixels": 12114
     },
     "site-cleaning": {
       "sha256": "e61f60d33e483c42e485c47151be77957856e8beeab9867537636d7a22cf4ea1",
@@ -453,8 +453,8 @@
       "visiblePixels": 14756
     },
     "toilet": {
-      "sha256": "24a8c1436247e0ad4f0d8845eaa443566058f21a9376ae7e1fa3e916f8d0689f",
-      "visiblePixels": 14725
+      "sha256": "f2326662db3f459e7873113f5c5e8dc82a5887debd1489549a3390266bcfebfe",
+      "visiblePixels": 14894
     },
     "tube-light": {
       "sha256": "418e902831d46e80fc7b9638e5cd0e3adbf68cfb582df64e6aee0346e5c4a85c",
@@ -477,8 +477,8 @@
       "visiblePixels": 15420
     },
     "washer": {
-      "sha256": "ef1a33fcccd20c284c8a16d9abf01875d6bcf48705249159176978e1bb1b4492",
-      "visiblePixels": 14756
+      "sha256": "907d3276c79ad39866ed6c7a4f7282b1f450cd8eea5b156b40e90a6506c8f644",
+      "visiblePixels": 17258
     },
     "water-buried": {
       "sha256": "00a2c7874dbaf75b6aaaead51cddb812be1a9bdccb06836ebb69f7c7ee9ea6db",
@@ -559,7 +559,7 @@
     "src/lib/catalogIrrigationModels.js": "90f9354ddc0463d5afd59b92252be2e8e23be2efd8d88a7fd5f5dc285640f717",
     "src/lib/catalogCisternModels.js": "d9a262d5e89977f880227fce2b12883d3b1840b5f3dfea21fc0a048fe9f7a626",
     "src/lib/catalogTapFixtures.js": "082e8a0cf1ad90c968f96f4e50cc2a10cd7c111a85819ddd68a87b9916a54c65",
-    "src/lib/catalogBathroomFixtures.js": "41595aefef5c324563fed097e940af5a88cc9f42d6dba40ee59ce58e4e37e621",
+    "src/lib/catalogBathroomFixtures.js": "89840a69014b4a4ee75ce0011cc9f75d2c11ddf981bf13aa66408098ce08c7df",
     "src/lib/catalogBathHardware.js": "7400b9d813853ed17a9b92af3cd6e0119ef06fcae71e683c5e5190a1bcd92633",
     "src/lib/catalogPerforatedDrainPipe.js": "4ebbe34bc6c2cd4b41e2b850fd9f93d3ae390dcdd3fc761167b0271717438791",
     "src/lib/catalogVentilationModels.js": "57ec8c719c1846453bd667152c5ea8c128a4678243177a740a15e8b157369cd0",
@@ -653,7 +653,7 @@
     "src/lib/furnitureUpholstery.js": "00c74cfa32ff90d9cc9d2ec5f3d31c9e42c87784c88ecb7a225be5e15f945738",
     "src/lib/furnitureCabinetModel.js": "6500c7777ce10faba3d74db3dab64d1878735b047990e8c303c2cf4373880a68",
     "src/lib/furnitureAppliances.js": "9565f600154f2d4256668a0b6d944cb19e7ebcdefde4488c8cae61ea6dfd991a",
-    "src/lib/roomFurnitureModel.js": "26ff1a25d223e1ed981c5817bef17b15ac60459a8f0e6b719206a00018e74bdb",
+    "src/lib/roomFurnitureModel.js": "9d9be71dd47036afaec574b66cb365dfa9f91dee5a1fd339f4ab3d5f377b6fad",
     "src/lib/siteSurfaceModels.js": "4721db908b91fb6d8ca41199e8f452c2ef05ab0a49c5a62d4202cac8dcc57a9d",
     "src/lib/houseDrawingModel.js": "9ddc224d4d72fb15dcf26375362f2c032737c5115f11091d8f2ee160ac21b132",
     "src/lib/waterFixtures.js": "1d7b50a3ccffe5bd9e14a37529431c6086e9556e0b109075061b2ff7b45b610b",
@@ -674,8 +674,9 @@
     "src/lib/climateWorkModels.js": "f89114876a86ff89b78c90d055939bdee02666ec53d1c82e5d0b4337481b9161",
     "src/lib/heatingWorkModels.js": "c5bc7c3a00cbcb6196c1feb5ab048fb9b537ca237491fae6c5599f452992ac7e",
     "src/lib/gasWorkModels.js": "49ecd7237aeec69e56656fa2723a0e20b22a2285d2db5a7c62648ed8fb9c1fd1",
+    "src/lib/wetRoomWorkModels.js": "e53eabc6374d0b19e62ee879fed33e2058e2486fc30d532ae4ae1c8f05ee0a61",
     "src/lib/pipeMaterialScene.js": "dff3f0d0adf2b02fee705dc4a6ec2de8f87adff9813b8db72623720a55bd057d",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "34d4f21cc84b4853a166d5365f6581323f7d2d4c9c99f87769cb95fc63d9b974"
+    "mobile/embedded-design/workScenes.js": "98a099733be53bffdde9ddaf9f781de7810f70606734622c87b14e6532191722"
   }
 }
