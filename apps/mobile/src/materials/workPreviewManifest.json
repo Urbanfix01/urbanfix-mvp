@@ -5,8 +5,8 @@
       "visiblePixels": 2887
     },
     "fence": {
-      "sha256": "7429ec48f371d3df7b17ea5085898e7a437e445c35b2fc287bd81b3d2d9004af",
-      "visiblePixels": 8770
+      "sha256": "6e00b0ad5d9247ec988973e153b3a36bfd87b2a6340f96b6e76642916c678505",
+      "visiblePixels": 3683
     },
     "subfloor": {
       "sha256": "83e28dc69a3feeb488a972499fab2c56f240ebbd48231b8dc0de9d494d718c63",
@@ -631,7 +631,8 @@
     "src/lib/houseWallModel.js": "e682ddc941d58218d68f683a3abad1fc36409ce1b1c2ef65ad50e3d57e51ce71",
     "src/lib/electricalPillarFinish.js": "40485ddb4fe3b76e0ab697ca516b1f3121b8c8c9615b38ecfa8eb8aee2bd790e",
     "src/lib/electricalPillarModel.js": "646cc07fa933c9dd57d2a0635b40150674ec931541753bf616089352e06ee675",
-    "src/lib/fenceModel.js": "4b8bf2f7855dd379feda3b949b057edb53813179f2c9d9396caf27e7d14ea86c",
+    "src/lib/fenceFabric.js": "ba927984340c90d877b2991415782a4d3a538ab3f83c5d9eeb286cd15d1d25c3",
+    "src/lib/fenceModel.js": "ac9074b3f718c5a1d6bd7a804c1196b8d78a6e991bbc994fe2eb5a6c6639f0bf",
     "src/lib/subfloorModel.js": "123f555f2044c160379d6959d7133b89eda34274c93c9620ae7defd3a3e9d421",
     "src/lib/tileFloorModel.js": "21d3cb37d512ed1bccd49ac1ba72d8b8838556c37eb0bade1485a9ea046fc089",
     "src/lib/metalRoofModel.js": "240c263135f394323c60b9e7f3d9345d5efe68f412d8f6a5da226bfc179a1f35",

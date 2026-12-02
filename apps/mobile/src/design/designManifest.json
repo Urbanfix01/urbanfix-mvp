@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "26b598640d90d3f9632e163872f074fa9a9d536f",
-  "generatedAt": "2026-12-02T14:06:54.298Z",
+  "webCommit": "84ce8cf4397d0ce0c7b48cfdf68a849eb00ebfaf",
+  "generatedAt": "2026-12-02T14:36:27.186Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -32,7 +32,7 @@
     "src/components/urbanfix/ElectricalPillarViewer3D.jsx": "a0b0cbe9243571135cc282025ceffebe6433830ec5ff483ef1d9762d68b3f3ed",
     "src/components/urbanfix/FenceCalculator.jsx": "ab139ca298a34f43386075117cf7f9196d376c3732b9f087e2dd6c6c5cb8164e",
     "src/components/urbanfix/FenceSegmentEditor.jsx": "166f4bb46a27bb4c71ffb1d505ba0417f24d1d91faecff7d3d738515725b2745",
-    "src/components/urbanfix/FenceViewer3D.jsx": "e4e7c99231414f7ca9bfc450ff8e08aefdd4a8161704fb878ad109f0f7901e74",
+    "src/components/urbanfix/FenceViewer3D.jsx": "4aecc56608f626f2b38a9a0c183ca32a5ce39015df75786be80115c3eb32409f",
     "src/components/urbanfix/HouseDrawingCanvas.jsx": "9c4b7f8733d070214fcfed198e0f4eb41456ee6c67b9454d6bf93dad5cfa131b",
     "src/components/urbanfix/HouseDrawingConstructionPanel.jsx": "00db41087aa5607322b6aeee2bef3175fd73072de56005778e91d2095a4287dd",
     "src/components/urbanfix/HouseDrawingOpenings.jsx": "c90289c9984a320146dbba5ff7654ba14134039cb624b6d86b1c7e0ceda0427d",
@@ -154,8 +154,9 @@
     "src/lib/electricalPillarLabor.js": "48baa953f9462d46e0ca424ab76f1a48f9107e35a294a155fe26d325b37899c1",
     "src/lib/electricalPillarModel.js": "407c5c77678ebca6d999f18068542d913d8325878f36f0a59eb960e5d1384d16",
     "src/lib/fenceCalculator.js": "5be37683030d9287df1a80efdbe23bb6ca88444d622f8694c1d1837a4fbe8ebe",
+    "src/lib/fenceFabric.js": "f5b145946f65a579cf16bfc5b4f5ab1eaec38ff70476b79ff4c7cf577f7b439a",
     "src/lib/fenceLayout.js": "d3944c5014ca225de6f61643961e234ca97ada69f94e6f2c9b2c8c4dbbcd9b86",
-    "src/lib/fenceModel.js": "44425b878bd206a3e7bff6c649be993d65675e64b29f1e70a1bc755689d127bd",
+    "src/lib/fenceModel.js": "43549edaaeff0580bcc6729be53783444edfa48b588514ecbd3fe04739182276",
     "src/lib/houseDrawing.js": "cb156ca5e531d81a7594d3ba0b593d95904f08894870a8bc6d18a535037ce4ff",
     "src/lib/houseDrawingConstruction.js": "1ac97b4fd3661428219ffb3df721b807e1d6457c329088d97923024bf1a9a6c4",
     "src/lib/houseDrawingFences.js": "8030d23e1a82c4428b2731597cffcf89ef38bdb5c66359ad11d256cc2ca28c32",
@@ -217,6 +218,6 @@
     "src/lib/utils.js": "4f592359765d69c32c3617700fa111af9a6a9cac8f18cb1987c25503a343c203",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "da21535193e3ace85d03b0b8b78be61a139db7981bb1ec73d98a4286d1ccd59a",
-  "bytes": 4423300
+  "htmlSha256": "07aa72a62e013e5b9d268e81c3be73f43a9c154d5b992bbb0ec65d029f660279",
+  "bytes": 4427087
 }
