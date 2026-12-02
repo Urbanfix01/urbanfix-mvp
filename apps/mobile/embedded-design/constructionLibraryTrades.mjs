@@ -114,8 +114,8 @@ export const constructionLibraryTrades = [
     ['ceiling-fan', 'Ventilador de techo', 'Aspas de madera, motor ventilado, difusor opalino y florón de fijación.'],
   ]),
   reference('proteccion-contra-incendios', 'Agua e incendio', 'Protección contra incendios', [
-    ['hydrant', 'Gabinete de incendio', 'Gabinete, válvula y manguera de referencia.'],
-    ['extinguisher', 'Extintor portátil', 'Extintor y ubicación mural ilustrativa.'],
+    ['hydrant', 'Gabinete de incendio', 'Puerta abierta, manguera enrollada, válvula angular y lanza.'],
+    ['extinguisher', 'Extintor portátil', 'Cilindro con soporte mural, manguera, manómetro, palanca y seguro.'],
   ], 'La cobertura y el equipamiento se definen según el uso de la obra y sus requisitos.'),
   reference('agua-caliente-solar', 'Energía solar', 'Agua caliente solar', [
     ['solar-heater', 'Termotanque solar', 'Tubos de vacío, juntas de entrada al depósito y bastidor sobre una muestra de cubierta.'],

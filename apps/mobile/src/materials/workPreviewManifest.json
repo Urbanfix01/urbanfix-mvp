@@ -233,8 +233,8 @@
       "visiblePixels": 10125
     },
     "extinguisher": {
-      "sha256": "8e58637a684f1eae2432131994e087bc71495da422dce581c49c7906473c93c4",
-      "visiblePixels": 14756
+      "sha256": "73e064feadcc9f4e1eac02348bc8d70b5b73ea5e76507df2965ca336a46a1778",
+      "visiblePixels": 18270
     },
     "faucet": {
       "sha256": "fcafbfcb3653aa98af93f5f3c1bc626f39f2e59011d1d270fdf1f27cbd670874",
@@ -269,8 +269,8 @@
       "visiblePixels": 13407
     },
     "generator": {
-      "sha256": "137f18d3cd9cc812a1b2806b4debae42c24bc5c5b904a7a2a7851313aaa38349",
-      "visiblePixels": 14831
+      "sha256": "54531284f427f513b9fa39b6dfb886f92c0cbcab689bfa3f24a5fdf8688472af",
+      "visiblePixels": 20830
     },
     "glazing": {
       "sha256": "fecf9525ddeb7a0e02b08ec1c3a1cdfc40a2bddeeb5274d02e5a1bc826dbc283",
@@ -297,8 +297,8 @@
       "visiblePixels": 16457
     },
     "hydrant": {
-      "sha256": "cb8fd50f6226749e6fc42fde1087c0c17b7e710848a66d50757c1dca990a3212",
-      "visiblePixels": 14740
+      "sha256": "539fe1f51f628c59b400208d3563700547bf5442e00f660f63100c5ca122bde8",
+      "visiblePixels": 15499
     },
     "infiltration": {
       "sha256": "0ce0a4e56be6c87c1368605deff4eaf71730f8b76983d48d516871430e4ed9bd",
@@ -317,8 +317,8 @@
       "visiblePixels": 31743
     },
     "intercom": {
-      "sha256": "34562501bc87002db0658eecb8aae04f7b464ac7c64b87fefdc0507b1b2e5bac",
-      "visiblePixels": 14753
+      "sha256": "f7c289e5d3b211b8c84530127b96dae3731614dcc17448b6bff16dae07e1ba49",
+      "visiblePixels": 36770
     },
     "joinery-paint": {
       "sha256": "23f2e83de666c236474d2d993547118d12ea9eef84ad963e7ffb22cdd439934a",
@@ -461,8 +461,8 @@
       "visiblePixels": 18913
     },
     "tv-mount": {
-      "sha256": "a9054235e589bd186fc2624264483bea4da1f8769bc17943b27b46eac7999537",
-      "visiblePixels": 15019
+      "sha256": "16dbe767cc5bd3f1f494d5ad368210b53bb9642914f435fba8533be5f68f7cbf",
+      "visiblePixels": 17437
     },
     "wall-chase": {
       "sha256": "2a85d62ee0b7022c6d3357c596fbae875589efd364caeabc42d87afc1ec66aa6",
@@ -677,8 +677,9 @@
     "src/lib/wetRoomWorkModels.js": "e53eabc6374d0b19e62ee879fed33e2058e2486fc30d532ae4ae1c8f05ee0a61",
     "src/lib/ceilingWorkModels.js": "357ffc2405bb41871f325c4b2d1ab764c72a1b78ff3e935a816e754b376cd38f",
     "src/lib/lightingWorkModels.js": "b39f3061d1b25dff994a639552449fdf0c51118abc5edaf894b6e872a1c525e6",
+    "src/lib/serviceEquipmentWorkModels.js": "4aeca97bc7962e7226a16a7cb78000faee3172ff721e707db428fed67db9ea13",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "9017d9d185e1ff7e83319b837736e4b0b3568e0ea1d98988f419953435439bd0"
+    "mobile/embedded-design/workScenes.js": "c0ac2bee1df17916b425cbf3610c359dd167af946cd9e7c17ed830cd8e03d86c"
   }
 }

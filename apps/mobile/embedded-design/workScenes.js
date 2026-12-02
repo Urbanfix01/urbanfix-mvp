@@ -20,10 +20,11 @@ import { GAS_INSPECTION, GAS_WORK_EXAMPLES, drawGasWorkExample } from '@/lib/gas
 import { WET_ROOM_EXAMPLES, WET_ROOM_INSPECTION, drawWetRoomExample } from '@/lib/wetRoomWorkModels.js';
 import { CEILING_INSPECTION, CEILING_WORK_EXAMPLES, drawCeilingWorkExample } from '@/lib/ceilingWorkModels.js';
 import { LIGHTING_INSPECTION, LIGHTING_WORK_EXAMPLES, drawLightingWorkExample } from '@/lib/lightingWorkModels.js';
+import { SERVICE_EQUIPMENT_EXAMPLES, SERVICE_EQUIPMENT_INSPECTION, drawServiceEquipmentExample } from '@/lib/serviceEquipmentWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
-  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION,
 };
 
 const drawingScenes = {
@@ -118,16 +119,17 @@ export function buildWorkScene(id) {
   try {
     if (WET_ROOM_EXAMPLES.includes(id)) {
       drawWetRoomExample(c, id);
+    } else if (SERVICE_EQUIPMENT_EXAMPLES.includes(id)) {
+      drawServiceEquipmentExample(c, id);
     } else if (GAS_WORK_EXAMPLES.includes(id)) {
       drawGasWorkExample(c, id);
-    } else if (['tank', 'tank-float', 'tank-maintenance', 'cistern', 'pump', 'water-valve', 'pressure-test', 'hydrant'].includes(id)) {
+    } else if (['tank', 'tank-float', 'tank-maintenance', 'cistern', 'pump', 'water-valve', 'pressure-test'].includes(id)) {
       floor();
       if (id === 'cistern') { box([2.8, .3, 1.8], [0, .02, 0], mat('#aa9f82')); material('sanitaria-tanque-de-agua-de-perfil-bajo', 1.8, [0, .35, 0]); }
       else if (id.startsWith('tank')) {
         c.round([1.63, .14, 1.52], [-.16, -.03, 0], concrete, 'apoyo-ilustrativo-de-tanque');
         drawTankExample(c, id);
       }
-      else if (id === 'hydrant') { wall(); box([1.2, 1.2, .45], [0, 1, -.23], mat('#ae4039')); material('sanitaria-canilla-de-servicio', .65, [0, .95, .05]); ring(.4, .3, .16, [0, .5, .1], white); }
       else { wall(); pipeRun(mat('#5e9990')); const key = id === 'pressure-test' ? 'sanitaria-bomba-de-prueba-hidraulica' : id === 'pump' ? 'sanitaria-bomba-centrifuga-elevadora' : 'sanitaria-valvula-esferica-de-paso-total'; material(key, 1.1, [.15, .5, .2]); }
       if (id === 'tank-maintenance') tool();
     } else if (BURIED_WATER_EXAMPLES.includes(id)) {
@@ -160,11 +162,6 @@ export function buildWorkScene(id) {
       drawElectricalWorkExample(c, id);
     } else if (LIGHTING_WORK_EXAMPLES.includes(id)) {
       drawLightingWorkExample(c, id);
-    } else if (['intercom', 'tv-mount', 'generator'].includes(id)) {
-      floor(); wall();
-      if (id === 'intercom') { round([.5, .85, .2], [-.5, 1, -.35], white); round([.45, .7, .12], [.65, 1, -.4], steel); for (const y of [.85, .95, 1.05]) box([.22, .025, .01], [.65, y, -.33], dark); }
-      else if (id === 'tv-mount') { for (const x of [-.5, .5]) box([.1, .9, .3], [x, .95, -.3], steel); round([2.3, 1.25, .08], [0, 1, 0], dark); }
-      else { round([1.7, .9, .9], [0, .4, 0], mat('#526e6a')); cyl(.3, .5, [.65, .45, .1], steel, [1, 0, 0]); }
     } else if (['wall-demolition', 'concrete-demolition', 'floor-removal', 'plaster-removal', 'wall-chase'].includes(id)) {
       floor();
       if (id === 'floor-removal') { for (let x = -1; x < 1.1; x += .5) box([.46, .05, .8], [x, -.05, -.35], surface('ceramic', '#91a9ab')); box([.8, .06, .8], [.5, .25, .5], surface('ceramic', '#91a9ab')).rotation.z = .45; }
@@ -209,7 +206,7 @@ export function buildWorkScene(id) {
       if (id === 'documentation') { round([1.45, .07, 1.5], [-.4, .1, 0], mat('#61767b')); box([1.25, .015, 1.25], [-.4, .15, 0], white); for (let i = 0; i < 6; i++) box([.75 + i % 2 * .25, .005, .015], [-.4, .16, -.4 + i * .16], mat('#88989b')); box([.4, .07, .13], [-.4, .2, -.67], steel); rod([.55, .15, -.5], [1.05, .15, .45], .03, mat('#d38d3f')); }
       else if (id === 'service-time') { material('seguridad-casco-de-seguridad', .95, [-.6, .45, 0]); cyl(.5, .12, [.65, .58, .1], white, [0, 0, 1]); rod([.65, .58, .18], [.65, .94, .18], .018, dark); rod([.65, .58, .18], [.95, .45, .18], .018, dark); }
       else { round([.7, 1.05, .2], [-.5, .56, .1], mat('#bd8a42')); box([.48, .3, .025], [-.5, .84, .22], mat('#92ac9c')); cyl(.17, .04, [-.5, .45, .23], dark, [0, 0, 1]); for (const x of [-.65, -.35]) path([[x, .1, .17], [x + .8, .05, .3], [x + 1.2, .15, .1]], .02, x < -.5 ? dark : mat('#b45a50')); }
-    } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'excavation', 'skip', 'landscape', 'extinguisher'].includes(id)) {
+    } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'excavation', 'skip', 'landscape'].includes(id)) {
       if (id === 'landscape' || id === 'site-layout') {
         const ground = buildLandscapeGround(3.2, 2.1, .23);
         ground.position.y = -.1;
@@ -221,7 +218,6 @@ export function buildWorkScene(id) {
       else if (id === 'site-layout') { for (const x of [-1, 1]) for (const z of [-.6, .6]) { rod([x, -.1, z], [x, .4, z], .03, wood); } for (const z of [-.6, .6]) rod([-1, .3, z], [1, .3, z], .009, mat('#d78c4c')); for (const x of [-1, 1]) rod([x, .3, -.6], [x, .3, .6], .009, mat('#d78c4c')); }
       else if (id === 'excavation') { for (const z of [-.7, .7]) box([2.9, .4, .55], [0, .04, z], surface('soil', '#ac977a')); rubble(); }
       else if (id === 'skip') { box([2, .06, 1.1], [0, .05, 0], mat('#b88742')); for (const z of [-.55, .55]) box([2.1, .8, .07], [0, .4, z], mat('#b88742')); for (const x of [-1, 1]) box([.07, .8, 1.1], [x, .4, 0], mat('#b88742')); rubble(); }
-      else if (id === 'extinguisher') { wall(); cyl(.25, 1.1, [0, .65, -.2], mat('#ac433c')); round([.3, .1, .15], [0, 1.3, -.2], dark); path([[0, 1.25, -.2], [.3, 1.15, -.2], [.35, .7, -.2]], .025, dark); }
       else if (id === 'landscape') {
         const walkway = buildPaving(.78, 2.1, { thickness: .025, finish: 'entry' });
         walkway.position.set(.52, -.082, 0);
