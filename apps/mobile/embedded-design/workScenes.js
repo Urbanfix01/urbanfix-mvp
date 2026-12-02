@@ -7,6 +7,8 @@ import { createHouseDrawing, addDrawingElement, addDrawingOpening, addDrawingWal
 import { buildHouseDrawingModel } from '@/lib/houseDrawingModel.js';
 import { drawingWallSystem } from '@/lib/houseDrawingConstruction.js';
 import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
+import { createFurniture } from '@/lib/roomFurniture.js';
+import { buildFurnitureModel } from '@/lib/roomFurnitureModel.js';
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -64,11 +66,11 @@ export function buildWorkScene(id) {
     if (detached) { for (const x of [-.7, .2]) box([.12, .4, .08], [x, 1.4, -.46], steel); tool(); }
     if (!detached) for (const x of [.6, .72]) path([[x, 1.4, -.3], [x + .15, 1.3, -.3], [x + .15, .65, -.3]], .035, surface('copper'));
   };
-  const cabinet = (wardrobe = false) => {
-    floor(); wall(); const h = wardrobe ? 1.8 : .85;
-    box([2.3, h, .65], [0, h / 2, -.05], wood);
-    for (const x of [-.75, 0, .75]) { box([.71, h - .06, .045], [x, h / 2, .3], surface('paintedSheet', '#d7ded9')); rod([x + .19, h / 2 - .09, .35], [x + .19, h / 2 + .09, .35], .018, steel); }
-    if (!wardrobe) { box([2.4, .08, .79], [0, h + .06, -.05], surface('concrete', '#a39f96')); box([2.2, .5, .3], [0, 1.6, -.35], wood); }
+  const furnishing = (type, dimensions, position, { showInterior = false, angle = 0 } = {}) => {
+    const model = buildFurnitureModel(createFurniture(type, dimensions), { showInterior });
+    model.position.set(...position);
+    model.rotation.y = angle;
+    c.model.add(model);
   };
   try {
     if (['toilet', 'bidet', 'basin', 'sink', 'bath-accessories', 'faucet', 'bath', 'washer'].includes(id)) {
@@ -78,8 +80,10 @@ export function buildWorkScene(id) {
         const appliance = material(fixture, id === 'bath-accessories' ? 1.8 : 1.35, [0, id === 'toilet' || id === 'bidet' ? .58 : .9, .02]);
         if (id === 'toilet' || id === 'bidet') appliance.position.y += -.1 - new THREE.Box3().setFromObject(appliance).min.y;
       }
-      else if (id === 'bath') { round([2.2, .6, 1.15], [0, .3, .2], white); round([1.95, .08, .92], [0, .62, .2], mat('#a6c2c8')); material('bano-cocina-griferia-de-ducha', .8, [-.9, 1.18, -.35]); }
-      else { round([1.1, 1.25, .95], [0, .55, .05], white); ring(.36, .25, .08, [0, .5, .57], steel); cyl(.25, .02, [0, .5, .62], mat('#71939d'), [0, 0, 1]); }
+      else if (id === 'bath') {
+        furnishing('baniera', { width: .95, depth: 2.2, height: .75 }, [0, -.1, .05], { angle: Math.PI / 2 });
+        material('bano-cocina-griferia-de-ducha', .8, [-.9, 1.18, -.35]);
+      } else furnishing('lavarropas', { width: 1.02, depth: .93, height: 1.28 }, [0, -.1, .035]);
       if (id !== 'bath-accessories') { for (const x of [-.2, .2]) rod([x, .05, -.38], [x, .55, -.38], .035, x < 0 ? mat('#478ab3') : mat('#b76e57')); }
     } else if (['tank', 'tank-float', 'tank-maintenance', 'cistern', 'pump', 'water-valve', 'gas-valve', 'pressure-test', 'hydrant'].includes(id)) {
       floor();
@@ -110,7 +114,7 @@ export function buildWorkScene(id) {
       floor(); wall();
       if (id === 'water-heater') { cyl(.48, 1.5, [0, .72, 0], white); for (const x of [-.2, .2]) rod([x, 1.5, 0], [x, 1.8, -.35], .035, x < 0 ? mat('#5195b4') : mat('#bd7460')); }
       else if (id === 'solar-heater') { cyl(.25, 2, [0, 1.3, 0], white, [1, 0, 0]); for (let x = -.85; x <= .86; x += .17) rod([x, 1.25, .05], [x, .2, .8], .055, mat('#35546b')); }
-      else if (id === 'stove') { round([1.4, 1.3, .85], [0, .55, 0], white); box([1.1, .65, .02], [0, .4, .44], dark); for (const x of [-.36, .36]) for (const z of [-.22, .22]) ring(.18, .12, .025, [x, 1.22, z], dark, [0, 1, 0]); }
+      else if (id === 'stove') furnishing('cocina', { width: 1.23, depth: .94, height: 1.34 }, [0, -.1, 0]);
       else if (id === 'hood') { box([1.9, .18, .9], [0, 1, 0], steel); box([.55, .9, .45], [0, 1.55, -.25], steel); }
       else { round([1.4, 1.25, .35], [0, .9, -.25], white); for (let y = .45; y < 1.2; y += .12) box([1.1, .035, .02], [0, y, -.06], dark); if (id === 'instant-heater') tube(.13, .1, .65, [0, 1.85, -.25], steel, [0, 1, 0]); }
     } else if (/^ac-|^rooftop-ac$/.test(id)) {
@@ -135,8 +139,13 @@ export function buildWorkScene(id) {
       else if (id === 'wall-chase') { box([1.1, 1.8, .2], [-.75, .8, -.4], surface('clay', '#b68d73')); box([1.1, 1.8, .2], [.75, .8, -.4], surface('clay', '#b68d73')); rod([0, 0, -.4], [0, 1.6, -.4], .04, steel); }
       else { box([1, 1.8, .25], [-.9, .8, -.4], id === 'concrete-demolition' ? concrete : surface('clay', '#ac7d63')); box([1.2, .55, .25], [.4, .18, -.4], concrete); if (id === 'concrete-demolition') for (const x of [-.2, .2, .6]) rod([x, .3, -.4], [x, 1.3, -.4], .025, steel); }
       rubble(); tool();
-    } else if (['kitchen-cabinet', 'wardrobe', 'countertop'].includes(id)) cabinet(id === 'wardrobe');
-    else if (['wood-floor', 'carpet', 'deck', 'pavers', 'baseboard', 'tiled-wall', 'joinery-paint', 'waterproof-wall', 'insulation', 'hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
+    } else if (['kitchen-cabinet', 'wardrobe', 'countertop'].includes(id)) {
+      floor();
+      wall();
+      if (id === 'wardrobe') furnishing('placard', { width: 2.18, height: 1.84, depth: .68 }, [0, -.1, .005], { showInterior: true });
+      else furnishing('bajomesada', { width: 2.32, depth: .77, height: .98 }, [0, -.1, .005]);
+      if (id === 'kitchen-cabinet') furnishing('alacena', { width: 2.20, depth: .37, height: .50 }, [0, 1.27, -.37]);
+    } else if (['wood-floor', 'carpet', 'deck', 'pavers', 'baseboard', 'tiled-wall', 'joinery-paint', 'waterproof-wall', 'insulation', 'hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
       floor();
       if (id === 'carpet') { box([2.9, .06, 1.8], [0, -.06, 0], surface('fabric')); tube(.14, .1, 1.8, [1.35, .08, 0], surface('fabric'), [0, 0, 1]); }
       else if (['wood-floor', 'deck', 'pavers'].includes(id)) {
