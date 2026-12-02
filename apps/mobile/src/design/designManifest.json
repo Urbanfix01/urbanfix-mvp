@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "4f9f660871839bee4a92d1b779ae2c01c79f159f",
-  "generatedAt": "2026-12-02T17:40:31.494Z",
+  "webCommit": "1e8cdf31e7ebd001dd8f7fb9964ff1d114f5ae47",
+  "generatedAt": "2026-12-02T18:09:09.630Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,9 +10,9 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "f4198cf5ce5542fd5bccfb2e3699df42ae84ec7957d2ac856b367b19fd2afff3",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "46df7eed9aecb5baf1c0e0e5371ee6fccde4fdcbebcddad1bcbceae58f0f619d",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "ccc72b61b59a84faf4bd63fa7c87a32652e47b5f4e9f601d7eead63de3d9709b",
     "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "181a265115bdac2640b8868f8f73427d150fc3ba03b219d602bfcba214a65baa",
-    "apps/mobile/embedded-design/workScenes.js": "93ff127b8cd529cbf3f1f5ffe13fc9b6821e6b5d4528bc48c1113433cf851160",
+    "apps/mobile/embedded-design/workScenes.js": "6355fccde44540d97c55bd41b7aa4cf80257062beb8a39d5ffe21f952e77a4c6",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
     "apps/mobile/node_modules/@expo-google-fonts/raleway/400Regular/Raleway_400Regular.ttf": "bf386500b0655a15f11a20c06a459aec2002fa2d1f44e0bc2549a08bb69a8f76",
@@ -50,7 +50,7 @@
     "src/components/urbanfix/StructurePreliminaryPanel.jsx": "505797fd5757d64ea7f9e7d84c15ebeef2ef30c275a40e1c46746127f8a6c3be",
     "src/components/urbanfix/StructureSteelLoadsPanel.jsx": "8a767dd93601d09d9dc3ebab5fa311e3a61511be967787e7ec9878628863d33b",
     "src/components/urbanfix/SubfloorCalculator.jsx": "f5d22a1b59ffd7ec765d0c3cd41ac150e4407000dccc985ce128a9696194c43f",
-    "src/components/urbanfix/SubfloorViewer3D.jsx": "debd61dd8f55e8f011fabc942e9329aefce337bc301cbd726c40d791f940f874",
+    "src/components/urbanfix/SubfloorViewer3D.jsx": "99b8799b3fa56e1802bacf248863ed4c441e43819cdad032efb6c9b19ea4dabd",
     "src/components/urbanfix/TileFloorCalculator.jsx": "c5d349c0a162d46ab3145ecd54c05efa845b85c793e7153de81ba1e98fdd4705",
     "src/components/urbanfix/WallSystemCalculator.jsx": "68d8a66c46b71b60a4a3ffef06fedc2ccfed4931037aa2c47b4e05d75bfd5609",
     "src/hooks/useDrawingLaborQuotation.js": "df21d9da7973ffc38bc5326329ec819b2a63a4469e430236b8f79862869a8bb8",
@@ -168,7 +168,7 @@
     "src/lib/houseDrawingFloorModel.js": "e1f28959b5d40fb938210aa10cbe56c83d1b052cfb6eaf3308d0909f8bb57b8d",
     "src/lib/houseDrawingFloors.js": "138fe5cb39c7a43e8ca10bcd26d25def472db055b08bebcfcd9143798e126a86",
     "src/lib/houseDrawingFurniture.js": "66494753f1a1cab91e37b2519d1f4a5477cb867647223538b87b5627da4d4c86",
-    "src/lib/houseDrawingModel.js": "1c8d1f41b29bfb4fd5373213818ebed18e11b26eafc609b384ee27048ce37be3",
+    "src/lib/houseDrawingModel.js": "7cb1a73a4e92dd7c36621d3eacbb12d3f5f23056e4e998b7736757a45ad9680b",
     "src/lib/houseDrawingOpeningModel.js": "dc2b13d8b24b0e04d7f37da625b38ab7950c2c8dfea58f4eda82487b7add0dd0",
     "src/lib/houseDrawingOpenings.js": "eacf5b4fbd58c0ff888f56786dda90bbd37a5e46683c75584a54b63894929294",
     "src/lib/houseDrawingProject.js": "3ee50e039c9f97a39f68ff8b812b5af489c34d7911d2a968656afb5b9bbe704e",
@@ -183,7 +183,7 @@
     "src/lib/materialModelPrimitives.js": "32e9d9281238c8d895eea7a26cb05ddc7f314d8641b6abd883886e35516f8310",
     "src/lib/materialQuotation.js": "4575e520d093ab59cfd5067a0d5cfb5f3995b73a6b53c67e276d6bf263ea0bce",
     "src/lib/materialStudio.js": "a272a590a7663fabe96498594e297a4808baa3bf15cdd3bb98164514e8a891e3",
-    "src/lib/materialSurfaces.js": "31a2e9bb61b17477e078c6754360e51b4f02b485b98fa70ad556d8f01c85b6ea",
+    "src/lib/materialSurfaces.js": "95d1647a073169fbe773c896a2501f60422633abec528824f29124ccb8d9aab2",
     "src/lib/materialVisuals.js": "5ce240a1a75bb1ff569e6a246479716750fa41cff506f0e7319eec38838d4f97",
     "src/lib/materialsCatalog.js": "6be19ace8812f165b96ca921fe6f10ba3848efb796f500cc561edcd46925ef7e",
     "src/lib/metalRoofCalculator.js": "180560091e07e76c0b2d1ae4599e126261435218c3ff269a3bfedb6c255d531b",
@@ -212,6 +212,7 @@
     "src/lib/roofSheetGeometry.js": "6138a2598f2a49f35d85a53a8afd58b0097b262cf415805bd506d72701848373",
     "src/lib/roomFurniture.js": "70901f3d63b4051dfd4830f6d62ec6382d391c973d17360cbe59d7c0a0410483",
     "src/lib/roomFurnitureModel.js": "d61d837ee0c4374b8e54197b6b822ac2be30222a97ff63dc24fd235449965b77",
+    "src/lib/siteSurfaceModels.js": "e426b99a5e1c2a775a94f1497aa6515564a6ac656dafa00788472402b7c70f83",
     "src/lib/structureCalculator.js": "b630d0bd9779f305e804d07350ac5f43c4c4dc1c57b2716bee9ede9393ab7528",
     "src/lib/structureColumnLoads.js": "08440f182b880afadd71e46e2f7dbe7a7faab9e57ca9a3ceb9f60dd8ab4af78f",
     "src/lib/structureExampleModel.js": "0f04607885e464a812b7748b6753de96f46f3e0d5c1b9f4e55a9091ecb031419",
@@ -227,6 +228,6 @@
     "src/lib/utils.js": "4f592359765d69c32c3617700fa111af9a6a9cac8f18cb1987c25503a343c203",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "6ce6afaa440d3c0795e03e10ee580c614f5f38a1eef4d8010c1b630d3d0fec88",
-  "bytes": 4462256
+  "htmlSha256": "edcf71ce2145b69a9ce674d96aec4ce65b36bb4e09e76eecba02e09c1693cbb0",
+  "bytes": 4470342
 }

@@ -9,6 +9,7 @@ import { drawingWallSystem } from '@/lib/houseDrawingConstruction.js';
 import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
 import { createFurniture } from '@/lib/roomFurniture.js';
 import { buildFurnitureModel } from '@/lib/roomFurnitureModel.js';
+import { buildLandscapeGround, buildPaving } from '@/lib/siteSurfaceModels.js';
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -145,11 +146,13 @@ export function buildWorkScene(id) {
       if (id === 'wardrobe') furnishing('placard', { width: 2.18, height: 1.84, depth: .68 }, [0, -.1, .005], { showInterior: true });
       else furnishing('bajomesada', { width: 2.32, depth: .77, height: .98 }, [0, -.1, .005]);
       if (id === 'kitchen-cabinet') furnishing('alacena', { width: 2.20, depth: .37, height: .50 }, [0, 1.27, -.37]);
-    } else if (['wood-floor', 'carpet', 'deck', 'pavers', 'baseboard', 'tiled-wall', 'joinery-paint', 'waterproof-wall', 'insulation', 'hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
+    } else if (id === 'pavers') {
+      c.model.add(buildPaving(2.9, 1.72, { thickness: .2, finish: 'pavers' }));
+    } else if (['wood-floor', 'carpet', 'deck', 'baseboard', 'tiled-wall', 'joinery-paint', 'waterproof-wall', 'insulation', 'hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
       floor();
       if (id === 'carpet') { box([2.9, .06, 1.8], [0, -.06, 0], surface('fabric')); tube(.14, .1, 1.8, [1.35, .08, 0], surface('fabric'), [0, 0, 1]); }
-      else if (['wood-floor', 'deck', 'pavers'].includes(id)) {
-        for (let x = -1.35; x <= 1.36; x += id === 'pavers' ? .4 : .23) for (const z of [-.5, .35]) box([id === 'pavers' ? .36 : .2, .08, .8], [x, -.05, z], id === 'pavers' ? surface('concrete', '#a09c91') : wood);
+      else if (id === 'wood-floor' || id === 'deck') {
+        for (let x = -1.35; x <= 1.36; x += .23) for (const z of [-.5, .35]) box([.2, .08, .8], [x, -.05, z], wood);
       } else if (id === 'drywall-frame') { for (let x = -1.2; x <= 1.21; x += .6) { box([.04, 1.8, .12], [x, .8, -.3], steel); box([.09, 1.8, .03], [x, .8, -.35], steel); } for (const y of [-.1, 1.7]) box([2.5, .04, .15], [0, y, -.3], steel); }
       else { wall(id === 'hcca-wall' ? surface('cellular', '#e3e4de') : id === 'concrete-wall' ? concrete : undefined); if (id === 'tiled-wall') for (let x = -1.2; x < 1.3; x += .4) for (let y = .1; y < 1.8; y += .4) box([.38, .38, .025], [x, y, -.51], surface('ceramic', '#91b0b3')); else if (id === 'baseboard') box([2.8, .16, .08], [0, .03, -.49], wood); else if (id === 'insulation') { box([1.3, 1.75, .15], [-.7, .8, -.46], surface('rockWool', '#cfbf83')); for (const x of [-1.35, -.7, 0]) box([.04, 1.8, .2], [x, .8, -.4], steel); } else if (id === 'waterproof-wall' || id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat(id === 'cement-wall' ? '#7d8a8b' : '#5b6e6d')); else if (id === 'joinery-paint') { box([1.1, 1.6, .08], [0, .8, -.4], wood); material('pintura-rodillo-y-repuesto', .8, [.95, .6, .15]); } }
     } else if (['railing', 'glazing'].includes(id)) {
@@ -178,7 +181,11 @@ export function buildWorkScene(id) {
       else if (id === 'service-time') { material('seguridad-casco-de-seguridad', .95, [-.6, .45, 0]); cyl(.5, .12, [.65, .58, .1], white, [0, 0, 1]); rod([.65, .58, .18], [.65, .94, .18], .018, dark); rod([.65, .58, .18], [.95, .45, .18], .018, dark); }
       else { round([.7, 1.05, .2], [-.5, .56, .1], mat('#bd8a42')); box([.48, .3, .025], [-.5, .84, .22], mat('#92ac9c')); cyl(.17, .04, [-.5, .45, .23], dark, [0, 0, 1]); for (const x of [-.65, -.35]) path([[x, .1, .17], [x + .8, .05, .3], [x + 1.2, .15, .1]], .02, x < -.5 ? dark : mat('#b45a50')); }
     } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'excavation', 'skip', 'landscape', 'extinguisher'].includes(id)) {
-      floor(id === 'landscape' ? surface('soil', '#7c9569') : undefined);
+      if (id === 'landscape' || id === 'site-layout') {
+        const ground = buildLandscapeGround(3.2, 2.1, .23);
+        ground.position.y = -.1;
+        c.model.add(ground);
+      } else floor();
       if (id === 'site-sign') { for (const x of [-.85, .85]) rod([x, -.05, 0], [x, 1.9, 0], .045, wood); box([2, 1, .07], [0, 1.2, 0], white); for (let y = .95; y < 1.55; y += .15) box([1.5, .03, .01], [0, y, .04], mat('#7e9299')); }
       else if (id === 'site-fence') for (let x = -1.4; x < 1.5; x += .4) { box([.38, 1.6, .07], [x, .7, 0], surface('galvanized', '#7d9490')); }
       else if (id === 'site-hut') { box([2.2, 1.5, 1.2], [0, .65, 0], surface('paintedSheet', '#94a5a4')); box([2.4, .08, 1.4], [0, 1.45, 0], steel); box([.5, 1.2, .02], [-.55, .5, .62], wood); box([.6, .45, .02], [.55, .9, .62], mat('#b4d1d6')); }
@@ -186,7 +193,11 @@ export function buildWorkScene(id) {
       else if (id === 'excavation') { for (const z of [-.7, .7]) box([2.9, .4, .55], [0, .04, z], surface('soil', '#ac977a')); rubble(); }
       else if (id === 'skip') { box([2, .06, 1.1], [0, .05, 0], mat('#b88742')); for (const z of [-.55, .55]) box([2.1, .8, .07], [0, .4, z], mat('#b88742')); for (const x of [-1, 1]) box([.07, .8, 1.1], [x, .4, 0], mat('#b88742')); rubble(); }
       else if (id === 'extinguisher') { wall(); cyl(.25, 1.1, [0, .65, -.2], mat('#ac433c')); round([.3, .1, .15], [0, 1.3, -.2], dark); path([[0, 1.25, -.2], [.3, 1.15, -.2], [.35, .7, -.2]], .025, dark); }
-      else if (id === 'landscape') { for (let i = 0; i < 50; i++) rod([Math.sin(i * 2.3) * 1.3, -.08, Math.cos(i * 3) * .85], [Math.sin(i * 2.3) * 1.3, .08, Math.cos(i * 3) * .85], .012, mat('#538256')); }
+      else if (id === 'landscape') {
+        const walkway = buildPaving(.78, 2.1, { thickness: .025, finish: 'entry' });
+        walkway.position.set(.52, -.082, 0);
+        c.model.add(walkway);
+      }
       else { rubble(); rod([.6, .1, .5], [1, 1.4, .5], .035, wood); box([.6, .12, .2], [.6, .05, .5], dark); }
     } else throw new Error(`Work scene not implemented: ${id}`);
     const model = c.finish(); model.userData.workScene = id; return model;
