@@ -149,8 +149,8 @@
       "visiblePixels": 21344
     },
     "ceiling-fan": {
-      "sha256": "0d123f5b67286873820f1b9af2f07e16697d251e245f1a475698681660e706fa",
-      "visiblePixels": 14211
+      "sha256": "fd72ee02ef846b917431802da940e007a1efb1b820d0c20fcba2f1aaceeb1fe7",
+      "visiblePixels": 10169
     },
     "cement-wall": {
       "sha256": "81469bd8ba8118becaf0a219175ec38d57a1cdacf0efaf880e3166a5dacb1d40",
@@ -333,16 +333,16 @@
       "visiblePixels": 9075
     },
     "lighting": {
-      "sha256": "daaa1be0c59b5c97bb1b7db1a6e642f34d6d55f8ab5e58046233b90e91af4b6e",
-      "visiblePixels": 14756
+      "sha256": "30e12010a24a87e4eba94e13833136a78caedd51d595213d036494861331e9a3",
+      "visiblePixels": 16368
     },
     "pavers": {
       "sha256": "58a1701522fd2167aa2a06be855049f8e61c7fc1469618133f41ca8d223a2bda",
       "visiblePixels": 8675
     },
     "pendant-light": {
-      "sha256": "9f27307e0c4791da897355d19b44539f0992167da7085884a27aa19f4f47efc8",
-      "visiblePixels": 14756
+      "sha256": "b1483ca32517f0976a39bf1d429e5355a216cba44556ba3f49c2d6364ee7367f",
+      "visiblePixels": 15665
     },
     "pipe-repair": {
       "sha256": "89ec397d71c2fb3efce974776c2a81d187b74961abe25ef863b3d7c000c4e6e7",
@@ -457,8 +457,8 @@
       "visiblePixels": 14894
     },
     "tube-light": {
-      "sha256": "418e902831d46e80fc7b9638e5cd0e3adbf68cfb582df64e6aee0346e5c4a85c",
-      "visiblePixels": 14882
+      "sha256": "f049fefde6b483e40b4d02cd7629aa729b19c459c9041a0037bc614746e31ee1",
+      "visiblePixels": 18913
     },
     "tv-mount": {
       "sha256": "a9054235e589bd186fc2624264483bea4da1f8769bc17943b27b46eac7999537",
@@ -676,8 +676,9 @@
     "src/lib/gasWorkModels.js": "49ecd7237aeec69e56656fa2723a0e20b22a2285d2db5a7c62648ed8fb9c1fd1",
     "src/lib/wetRoomWorkModels.js": "e53eabc6374d0b19e62ee879fed33e2058e2486fc30d532ae4ae1c8f05ee0a61",
     "src/lib/ceilingWorkModels.js": "357ffc2405bb41871f325c4b2d1ab764c72a1b78ff3e935a816e754b376cd38f",
+    "src/lib/lightingWorkModels.js": "b39f3061d1b25dff994a639552449fdf0c51118abc5edaf894b6e872a1c525e6",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "ad12047fa6ade175830bddaadae5ef63a5817ad4d18c0a9ad909e3b144bcdcbe"
+    "mobile/embedded-design/workScenes.js": "9017d9d185e1ff7e83319b837736e4b0b3568e0ea1d98988f419953435439bd0"
   }
 }

@@ -19,8 +19,12 @@ import { HEATING_INSPECTION, HEATING_WORK_EXAMPLES, drawHeatingWorkExample } fro
 import { GAS_INSPECTION, GAS_WORK_EXAMPLES, drawGasWorkExample } from '@/lib/gasWorkModels.js';
 import { WET_ROOM_EXAMPLES, WET_ROOM_INSPECTION, drawWetRoomExample } from '@/lib/wetRoomWorkModels.js';
 import { CEILING_INSPECTION, CEILING_WORK_EXAMPLES, drawCeilingWorkExample } from '@/lib/ceilingWorkModels.js';
+import { LIGHTING_INSPECTION, LIGHTING_WORK_EXAMPLES, drawLightingWorkExample } from '@/lib/lightingWorkModels.js';
 
-export const WORK_INSPECTION = { ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION, ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION };
+export const WORK_INSPECTION = {
+  ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION,
+};
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -154,11 +158,11 @@ export function buildWorkScene(id) {
       furnishing('cocina', { width: 1.23, depth: .94, height: 1.34 }, [0, -.1, 0]);
     } else if (ELECTRICAL_WORK_EXAMPLES.includes(id)) {
       drawElectricalWorkExample(c, id);
-    } else if (['intercom', 'tv-mount', 'lighting', 'pendant-light', 'tube-light', 'ceiling-fan', 'generator'].includes(id)) {
+    } else if (LIGHTING_WORK_EXAMPLES.includes(id)) {
+      drawLightingWorkExample(c, id);
+    } else if (['intercom', 'tv-mount', 'generator'].includes(id)) {
       floor(); wall();
-      if (id === 'lighting') material('electricidad-reflector-led', 1.3, [0, 1.1, -.1]);
-      else if (id === 'pendant-light' || id === 'ceiling-fan' || id === 'tube-light') { rod([0, 1.8, -.3], [0, 1.05, -.3], .035, steel); if (id === 'tube-light') { box([2.4, .1, .6], [0, 1.2, -.1], steel); for (const z of [-.15, .15]) cyl(.065, 2.2, [0, 1.1, z], white, [1, 0, 0]); } else if (id === 'ceiling-fan') { cyl(.2, .18, [0, 1, -.3], steel); for (let i = 0; i < 3; i++) { const blade = box([1.2, .04, .2], [Math.cos(i * 2.094) * .55, .98, -.3 + Math.sin(i * 2.094) * .55], wood); blade.rotation.y = -i * 2.094; } } else { cyl(.5, .45, [0, .95, -.3], white, [0, 1, 0], .7); } }
-      else if (id === 'intercom') { round([.5, .85, .2], [-.5, 1, -.35], white); round([.45, .7, .12], [.65, 1, -.4], steel); for (const y of [.85, .95, 1.05]) box([.22, .025, .01], [.65, y, -.33], dark); }
+      if (id === 'intercom') { round([.5, .85, .2], [-.5, 1, -.35], white); round([.45, .7, .12], [.65, 1, -.4], steel); for (const y of [.85, .95, 1.05]) box([.22, .025, .01], [.65, y, -.33], dark); }
       else if (id === 'tv-mount') { for (const x of [-.5, .5]) box([.1, .9, .3], [x, .95, -.3], steel); round([2.3, 1.25, .08], [0, 1, 0], dark); }
       else { round([1.7, .9, .9], [0, .4, 0], mat('#526e6a')); cyl(.3, .5, [.65, .45, .1], steel, [1, 0, 0]); }
     } else if (['wall-demolition', 'concrete-demolition', 'floor-removal', 'plaster-removal', 'wall-chase'].includes(id)) {

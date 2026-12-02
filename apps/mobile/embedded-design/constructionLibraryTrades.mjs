@@ -49,6 +49,11 @@ export const constructionLibraryTrades = [
     ['electric-buried', 'Canalización eléctrica enterrada', 'Corte con conductos corrugados, aislamiento y lecho de arena.'],
     ['cable-tray', 'Bandeja portacables', 'Bandeja galvanizada ranurada con ménsulas y cables.'],
   ]),
+  reference('luminarias', 'Electricidad', 'Iluminación y luminarias', [
+    ['lighting', 'Aplique LED orientable', 'Base de pared, cabezal giratorio y óptica protegida por vidrio.'],
+    ['pendant-light', 'Luminaria colgante', 'Florón, cable con cubierta tejida y pantalla con lámpara opalina.'],
+    ['tube-light', 'Luminaria lineal de tubos', 'Carcasa, dos tubos y sus portalámparas. El difusor retirado deja ver el interior.'],
+  ]),
   reference('instalaciones-de-gas', 'Gas', 'Instalaciones de gas', [
     ['gas-network', 'Tendido de gas', 'Cañería de acero revestido con derivación en tee, unión roscada y abrazaderas.'],
     ['gas-valve', 'Llave de corte de gas', 'Cuerpo de bronce, extremos roscados y manija amarilla de mariposa.'],
@@ -106,7 +111,7 @@ export const constructionLibraryTrades = [
   ]),
   reference('ventilacion-de-ambientes', 'Ventilación', 'Ventilación de ambientes', [
     ['hood', 'Campana con conducto', 'Campana de chapa con filtros de grasa, difusores y conducto abierto.'],
-    ['ceiling-fan', 'Ventilador de techo', 'Ventilador y su fijación superior.'],
+    ['ceiling-fan', 'Ventilador de techo', 'Aspas de madera, motor ventilado, difusor opalino y florón de fijación.'],
   ]),
   reference('proteccion-contra-incendios', 'Agua e incendio', 'Protección contra incendios', [
     ['hydrant', 'Gabinete de incendio', 'Gabinete, válvula y manguera de referencia.'],
