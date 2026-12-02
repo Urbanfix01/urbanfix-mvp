@@ -313,7 +313,7 @@
       "visiblePixels": 14753
     },
     "joinery-paint": {
-      "sha256": "253fbf95250d7d2c88b131d5b7dea44d97531699c07ff758bcfc4f1baaa01e63",
+      "sha256": "23f2e83de666c236474d2d993547118d12ea9eef84ad963e7ffb22cdd439934a",
       "visiblePixels": 14756
     },
     "kitchen-cabinet": {
@@ -510,7 +510,7 @@
     "src/lib/materialsCatalog.js": "eceaa32b22cda8e5a1d88c40a7816972ed230736ee4a88ff13dd225135912e4d",
     "src/lib/plumbingVisuals.js": "5a4a30a21e882be48da5b7bf9c1a0800072b5a71cfade980ee87723bbd337f98",
     "src/lib/constructionMaterialVisuals.js": "9ec496a5cf3fe58e3590d6b15c650051c73d7f2d777c3c2f33a4e41d742fe627",
-    "src/lib/catalogMaterialVisuals.js": "424708ddd2e4bf45c6271a7a423438acfbfd6857f49d1c26456d2eb8f9799b9f",
+    "src/lib/catalogMaterialVisuals.js": "c58c2863e836dc7f313005ee7cf2dda4528d7418a5b91ef368865ff6fdde5b23",
     "src/lib/materialVisuals.js": "e1bfa6129a118f961cd9914350168870782f8a2d3006864470d3a37573275cab",
     "src/lib/pipeJointProfiles.js": "6ad18ba9cacf18b1c5d3c621b6a5ad636bb82cf195a2e9831a816e6fb8432443",
     "src/lib/pipePvcGeometry.js": "3b3066e4cbc5d75d4d8001f6d97aa7bcc3e3c4dcedab06ac87c188268bb09740",
@@ -527,6 +527,7 @@
     "src/lib/catalogElectricalGeometry.js": "4cf80d5aeb9f84e6bd5c02834425151c88a2db2712f883ddf9f055b04b58d395",
     "src/lib/catalogFixtureSurfaces.js": "9d4e5a774592559d1958180dce4621ecf8d4a6989d0845956da00a42f71cad2d",
     "src/lib/catalogBasinModels.js": "6cd2621e4eb9b132936c862ec648ceea983ae7edc59becbb3c75be89e52dd816",
+    "src/lib/catalogPaintingModels.js": "56b41eae2c3961a5ae105d729ec8b8e709d50e2e23cf123c9dfb30794b94cfb6",
     "src/lib/catalogConcreteSample.js": "280506792f11d0294e576d4a63ed3ea7a6e3f0b33b57ca053e2bc3f5f1b56cf2",
     "src/lib/catalogDrainModels.js": "5fe46449bdb6449e7cb9d92bf34e28b2bd10a1456377d1967cda0c87e643f295",
     "src/lib/catalogExteriorModels.js": "60c188ac34f41d5e034f69dbce99b6a1d1b9626158746a6da17c3eb051e76dca",
@@ -540,7 +541,7 @@
     "src/lib/catalogGlazingModels.js": "a3dce26376a88397d0bdf76b602cc419e1555c21dba2204031dc36212bde3964",
     "src/lib/catalogOpeningModels.js": "752276c084cc93eda11d9fe4b11ddea17b2453b7be63424ba037d4e8801f1d26",
     "src/lib/catalogJoineryHardware.js": "9bc1b5d8f7d0f7ac636060aff16dcd3f99fbe83cb9e89f84f23205072c1357ae",
-    "src/lib/catalogConstructionModels.js": "92207840212c4ace64e9c8121e13478bfb64ed34fa484cad2cf44505ae72806b",
+    "src/lib/catalogConstructionModels.js": "c98a5fca61fc35214c94bc3ad08726425199b6cccf88a9acce74efd15d64e4cd",
     "src/lib/catalogCisternModels.js": "d9a262d5e89977f880227fce2b12883d3b1840b5f3dfea21fc0a048fe9f7a626",
     "src/lib/catalogTapFixtures.js": "082e8a0cf1ad90c968f96f4e50cc2a10cd7c111a85819ddd68a87b9916a54c65",
     "src/lib/catalogBathroomFixtures.js": "41595aefef5c324563fed097e940af5a88cc9f42d6dba40ee59ce58e4e37e621",
@@ -575,7 +576,8 @@
     "src/lib/catalogCuttingPowerTools.js": "dfa15480bc1141e5ce8e5715c182070e33b66f76a907b21521fd4362947c9858",
     "src/lib/catalogPlumbingToolModels.js": "8f17031e316e5f1fb7a174cbd8027e90d648a86ddf57e6396f4d2c955d8f1c12",
     "src/lib/catalogManualWorkshopTools.js": "a1a1e1796a1f4c029b8e9286b95126edaf4386e7bca1453473bbd9015828bdda",
-    "src/lib/catalogEquipmentModels.js": "e2ca279de1a483e7107e9c6210feb25fd9cb6562813e01bddb9d7eac7e39eff1",
+    "src/lib/catalogTileSettingModels.js": "275db9248585de675ef47b68569eeb119f1d15f0447b260e94021d84a7143c04",
+    "src/lib/catalogEquipmentModels.js": "b2de9f88f7f12a86d11f4c65c6d98845fc2adbcae78cd03343963b0bceeea639",
     "src/lib/catalogDistributionModels.js": "b66742c7c77723d13b6bd3c924bf04518e8e1d2c9f0f95e6fe73036c97e0ebd3",
     "src/lib/catalogControlsModels.js": "8239c085497365f9fb847464017f4a3b27bfb0d2b45f78dd4820315cc63dff64",
     "src/lib/catalogLightingModels.js": "8ed9041510d6443fea13e8b69b2ca0bdfc83ac53e9570e51c1562f3504f6e48a",
