@@ -15,6 +15,9 @@ import { drawTankOutlet, drawWaterTankBody, waterTankRadiusAt } from '@/lib/wate
 import { BURIED_WATER_EXAMPLES, drawBuriedWaterExample } from '@/lib/buriedWaterModels.js';
 import { ELECTRICAL_WORK_EXAMPLES, drawElectricalWorkExample } from '@/lib/electricalWorkModels.js';
 import { CLIMATE_INSPECTION, CLIMATE_WORK_EXAMPLES, drawClimateWorkExample } from '@/lib/climateWorkModels.js';
+import { HEATING_INSPECTION, HEATING_WORK_EXAMPLES, drawHeatingWorkExample } from '@/lib/heatingWorkModels.js';
+
+export const WORK_INSPECTION = { ...CLIMATE_INSPECTION, ...HEATING_INSPECTION };
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -141,19 +144,19 @@ export function buildWorkScene(id) {
       }
       if (id === 'downpipe') material('sanitaria-rejilla-de-desague', .45, [.72, -.07, .64]);
       if (/maintenance|repair/.test(id)) { material(id === 'pipe-repair' ? 'sanitaria-llave-de-cano' : 'sanitaria-guia-destapacanerias', 1.2, [.7, .3, .7]); material('sanitaria-tapon-sanitario-pvc', .3, [-.7, .05, .55]); }
-    } else if (['faucet-repair', 'heater-maintenance'].includes(id)) {
+    } else if (id === 'faucet-repair') {
       floor(); wall();
-      if (id === 'faucet-repair') { material('sanitaria-griferia-monocomando-de-lavatorio', 1, [-.5, .5, .15]); material('sanitaria-cartucho-de-monocomando', .6, [.35, .7, .2]); material('sanitaria-manija-de-griferia', .5, [.9, 1, .2]); }
-      else { round([.9, 1.6, .5], [-.4, .9, -.2], white); material('sanitaria-flexible-para-termotanque', 1, [.6, .5, .2]); }
+      material('sanitaria-griferia-monocomando-de-lavatorio', 1, [-.5, .5, .15]);
+      material('sanitaria-cartucho-de-monocomando', .6, [.35, .7, .2]);
+      material('sanitaria-manija-de-griferia', .5, [.9, 1, .2]);
       material('sanitaria-llave-de-cano', .95, [.8, .05, .6]);
     } else if (CLIMATE_WORK_EXAMPLES.includes(id)) {
       drawClimateWorkExample(c, id);
-    } else if (['gas-heater', 'instant-heater', 'water-heater', 'solar-heater', 'stove'].includes(id)) {
+    } else if (HEATING_WORK_EXAMPLES.includes(id)) {
+      drawHeatingWorkExample(c, id);
+    } else if (id === 'stove') {
       floor(); wall();
-      if (id === 'water-heater') { cyl(.48, 1.5, [0, .72, 0], white); for (const x of [-.2, .2]) rod([x, 1.5, 0], [x, 1.8, -.35], .035, x < 0 ? mat('#5195b4') : mat('#bd7460')); }
-      else if (id === 'solar-heater') { cyl(.25, 2, [0, 1.3, 0], white, [1, 0, 0]); for (let x = -.85; x <= .86; x += .17) rod([x, 1.25, .05], [x, .2, .8], .055, mat('#35546b')); }
-      else if (id === 'stove') furnishing('cocina', { width: 1.23, depth: .94, height: 1.34 }, [0, -.1, 0]);
-      else { round([1.4, 1.25, .35], [0, .9, -.25], white); for (let y = .45; y < 1.2; y += .12) box([1.1, .035, .02], [0, y, -.06], dark); if (id === 'instant-heater') tube(.13, .1, .65, [0, 1.85, -.25], steel, [0, 1, 0]); }
+      furnishing('cocina', { width: 1.23, depth: .94, height: 1.34 }, [0, -.1, 0]);
     } else if (ELECTRICAL_WORK_EXAMPLES.includes(id)) {
       drawElectricalWorkExample(c, id);
     } else if (['intercom', 'tv-mount', 'lighting', 'pendant-light', 'tube-light', 'ceiling-fan', 'generator'].includes(id)) {
@@ -231,7 +234,7 @@ export function buildWorkScene(id) {
     } else throw new Error(`Work scene not implemented: ${id}`);
     const model = c.finish();
     model.userData.workScene = id;
-    const detail = CLIMATE_INSPECTION[id];
+    const detail = WORK_INSPECTION[id];
     if (detail) {
       model.updateMatrixWorld(true);
       model.userData.inspectionBounds = new THREE.Box3().setFromObject(model.getObjectByName(detail.target));

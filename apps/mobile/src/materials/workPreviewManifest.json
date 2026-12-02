@@ -253,8 +253,8 @@
       "visiblePixels": 7779
     },
     "gas-heater": {
-      "sha256": "97a0b1ba8eecbf24cad5eebae79fd2584c12bd4ce34cdf60bcdeda1eb7aa37f2",
-      "visiblePixels": 14735
+      "sha256": "52f8961b17815ea305ff3144a76e0e0971c6fc930c3a32ab9a1f14c03af510a0",
+      "visiblePixels": 15845
     },
     "gas-network": {
       "sha256": "b7509c2f2d8c8aff50fcba20487f0c7c288403e10e162ad6ce7ff7701f3812f8",
@@ -285,8 +285,8 @@
       "visiblePixels": 14700
     },
     "heater-maintenance": {
-      "sha256": "8e589ee6b60f6c8ca0f2e933c79570d37fde0051e1391d7dc0c28fba96bbb514",
-      "visiblePixels": 14090
+      "sha256": "47725a11f41cab50980a191313c4226bfe51d3d90af3444e39f388f3722a08ca",
+      "visiblePixels": 16317
     },
     "hood": {
       "sha256": "e333771b2de0cf148ba418e334ba82fd221d0b5cb5e1684e7fce541c9623a84a",
@@ -305,8 +305,8 @@
       "visiblePixels": 8957
     },
     "instant-heater": {
-      "sha256": "6708acc77c2ff0b436599877f8f8242ea1e2d601873d9939d55c03bfa1a25c6a",
-      "visiblePixels": 13844
+      "sha256": "d05791156bf93628784e462e6be0b56c493b77955bac706ce952a2d12e6bccf3",
+      "visiblePixels": 15115
     },
     "insulation": {
       "sha256": "e3eecac80d726707757ccd263fab6b640d8bd7b9983d2d9d28ce79f1904e11ec",
@@ -409,8 +409,8 @@
       "visiblePixels": 14395
     },
     "solar-heater": {
-      "sha256": "0aef12ddb0e510d4ff6f4c85179a61765300dd69bf1b896e23bb1561c7d46f98",
-      "visiblePixels": 14681
+      "sha256": "703ae6e348e3aac392cf9969dd0551393912d0f0eddd7e38e599ce961f639c66",
+      "visiblePixels": 13717
     },
     "stairs": {
       "sha256": "033445efbb746ad567ed2d547ce58c034c3a1c0279ff5fb717d8204953d7e52d",
@@ -481,8 +481,8 @@
       "visiblePixels": 13588
     },
     "water-heater": {
-      "sha256": "d371c41ba0c688a7c47426a7e46790d3fd0e6a0333323858c5cb4181ae0eccdf",
-      "visiblePixels": 14756
+      "sha256": "ef0d8f5191a25ae35cf614f4214fe72c22179e641c86f8e8be92c877ea25a682",
+      "visiblePixels": 16036
     },
     "water-network": {
       "sha256": "087dcff4f9454920629cf1b9caf1bc92b522d103d9e4da253257eda09d4b61b7",
@@ -668,8 +668,9 @@
     "src/lib/electricalWorkModels.js": "bf700a0ae8d2e6b127070191972252920ddf61762521c6347e0dfedd3ee0bdf5",
     "src/lib/hvacComponentModels.js": "e115ecfe074506a818ff1585f77513b83aea6be07aada8418da176969dc43d6d",
     "src/lib/climateWorkModels.js": "f89114876a86ff89b78c90d055939bdee02666ec53d1c82e5d0b4337481b9161",
+    "src/lib/heatingWorkModels.js": "c5bc7c3a00cbcb6196c1feb5ab048fb9b537ca237491fae6c5599f452992ac7e",
     "src/lib/pipeMaterialScene.js": "dff3f0d0adf2b02fee705dc4a6ec2de8f87adff9813b8db72623720a55bd057d",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "142210f87d919cabfd8d851ab62f3dd3b12eae42a4eb28d79e7827bdc52b640e"
+    "mobile/embedded-design/workScenes.js": "d44cebc215932f30a29344995bda7462aed3e009a0760f7fcc51422a4fba128a"
   }
 }

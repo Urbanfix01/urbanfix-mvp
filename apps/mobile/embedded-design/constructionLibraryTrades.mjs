@@ -47,7 +47,10 @@ export const constructionLibraryTrades = [
   reference('instalaciones-de-gas', 'Gas', 'Instalaciones de gas', [
     ['gas-network', 'Tendido de gas', 'Recorrido esquemático de cañería y accesorios.'],
     ['gas-valve', 'Llave de corte de gas', 'Llave de corte sobre un tramo de la red.'],
-    ['instant-heater', 'Calefón y conducto de evacuación', 'Artefacto y conducto de evacuación ilustrativos.'],
+    ['instant-heater', 'Calefón y conducto de evacuación', 'Carcasa ranurada, mandos y conducto de chapa con boca abierta.'],
+    ['heater-maintenance', 'Mantenimiento de calefón', 'Cubierta retirada para ver el intercambiador aleteado, el cuerpo de mando y el quemador.'],
+    ['water-heater', 'Termotanque de acumulación', 'Depósito de pie con carcasa esmaltada, conexiones de agua y salida superior.'],
+    ['gas-heater', 'Calefactor de tiro balanceado', 'Equipo mural con rejillas abiertas, selector y manguito posterior concéntrico.'],
   ], 'El gasista matriculado debe verificar materiales, ventilación y condiciones de instalación.'),
   reference('equipos-de-climatizacion', 'Refrigeración y aire acondicionado', 'Instalación de aire acondicionado', [
     ['ac-preinstall', 'Preinstalación de split', 'Caja abierta, cañerías de cobre con aislación y salida de condensado.'],
@@ -103,7 +106,7 @@ export const constructionLibraryTrades = [
     ['extinguisher', 'Extintor portátil', 'Extintor y ubicación mural ilustrativa.'],
   ], 'La cobertura y el equipamiento se definen según el uso de la obra y sus requisitos.'),
   reference('agua-caliente-solar', 'Energía solar', 'Agua caliente solar', [
-    ['solar-heater', 'Termotanque solar', 'Depósito y captador solar para calentamiento de agua.'],
+    ['solar-heater', 'Termotanque solar', 'Tubos de vacío, juntas de entrada al depósito y bastidor sobre una muestra de cubierta.'],
   ]),
   reference('preparacion-de-obra', 'Preliminares y excavaciones', 'Preparación de obra', [
     ['site-layout', 'Replanteo de obra', 'Estacas y líneas de referencia del trazado.'],

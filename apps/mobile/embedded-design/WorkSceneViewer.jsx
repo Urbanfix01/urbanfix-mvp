@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import Viewer from '@/components/urbanfix/SubfloorViewer3D.jsx';
-import { CLIMATE_INSPECTION } from '@/lib/climateWorkModels.js';
-import { WORK_SCENE_IDS, buildWorkScene } from './workScenes.js';
+import { WORK_INSPECTION, WORK_SCENE_IDS, buildWorkScene } from './workScenes.js';
 
 const buildWork = (result) => buildWorkScene(result.workId);
 
@@ -13,6 +12,6 @@ export default function WorkSceneViewer({ workId }) {
   return <div data-work-scene={workId}>
     <Viewer result={result} modelBuilder={buildWork} hideBaseToggle hideLayerToggle
       dimensionLabel="Vista orientativa del trabajo" layerLabel="Escena de referencia, sin cantidades computadas"
-      viewKey={workId} inspectionLabel={CLIMATE_INSPECTION[workId]?.label} onDownload={() => {}} />
+      viewKey={workId} inspectionLabel={WORK_INSPECTION[workId]?.label} onDownload={() => {}} />
   </div>;
 }
