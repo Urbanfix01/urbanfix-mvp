@@ -118,7 +118,7 @@ export const constructionLibraryTrades = [
     ['stairs', 'Escalera revestida', 'Losa inclinada con huellas, contrahuellas y un perfil de canto en corte.'],
   ], 'Cortes ilustrativos. El armado, los anclajes y las dimensiones se verifican en cada proyecto.'),
   reference('espacios-exteriores', 'Jardinería y exteriores', 'Espacios exteriores', [
-    ['landscape', 'Superficie parquizada', 'Área exterior con cobertura vegetal.'],
+    ['landscape', 'Superficie parquizada', 'Cantero con plantas, borde de piezas y sendero junto al césped.'],
     ['deck', 'Deck de tablas', 'Tablas de WPC con cámaras abiertas, clips de fijación y viguetas de apoyo.'],
     ['pavers', 'Pavimento de adoquines', 'Piezas modulares de un pavimento exterior.'],
   ]),
@@ -134,8 +134,12 @@ export const constructionLibraryTrades = [
     ['solar-heater', 'Termotanque solar', 'Tubos de vacío, juntas de entrada al depósito y bastidor sobre una muestra de cubierta.'],
   ]),
   reference('preparacion-de-obra', 'Preliminares y excavaciones', 'Preparación de obra', [
-    ['site-layout', 'Replanteo de obra', 'Estacas y líneas de referencia del trazado.'],
-    ['site-fence', 'Cerramiento provisorio', 'Paños que delimitan el área de obra.'],
+    ['site-layout', 'Replanteo de obra', 'Caballete de madera, clavos, cordeles tensados y marcas en el suelo.'],
+    ['site-fence', 'Cerramiento provisorio', 'Chapas onduladas solapadas, travesaños, puntales y fijaciones.'],
+    ['site-hut', 'Obrador provisorio', 'Módulo de chapa con puerta abierta, umbral, ventana y cubierta plegada.'],
+    ['site-sign', 'Cartel de obra', 'Panel impreso con bastidor, parantes galvanizados, pernos y riostras.'],
+    ['site-cleaning', 'Limpieza de obra', 'Bolsa de rafia abierta, escombros, escobillón y pala.'],
+    ['skip', 'Volquete de obra', 'Contenedor abierto con testeros inclinados, nervios, orejas de izaje y escombros.'],
     ['excavation', 'Excavación en zanja', 'Zanja abierta en corte, con cambios de estrato y tierra retirada a un lado.'],
   ]),
   reference('retiro-y-demolicion', 'Demoliciones', 'Retiro y demolición', [

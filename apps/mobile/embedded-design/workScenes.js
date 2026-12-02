@@ -9,7 +9,7 @@ import { drawingWallSystem } from '@/lib/houseDrawingConstruction.js';
 import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
 import { createFurniture } from '@/lib/roomFurniture.js';
 import { buildFurnitureModel } from '@/lib/roomFurnitureModel.js';
-import { buildLandscapeGround, buildPaving } from '@/lib/siteSurfaceModels.js';
+import { buildPaving } from '@/lib/siteSurfaceModels.js';
 import { buildHouseSanitaryModel } from '@/lib/houseSanitaryModel.js';
 import { drawTankOutlet, drawWaterTankBody, waterTankRadiusAt } from '@/lib/waterTankBodyModel.js';
 import { BURIED_WATER_EXAMPLES, drawBuriedWaterExample } from '@/lib/buriedWaterModels.js';
@@ -25,10 +25,11 @@ import { ROOF_WORK_EXAMPLES, ROOF_WORK_INSPECTION, drawRoofWorkExample } from '@
 import { FINISH_WORK_EXAMPLES, FINISH_WORK_INSPECTION, drawFinishWorkExample } from '@/lib/finishWorkModels.js';
 import { STRUCTURE_WORK_EXAMPLES, STRUCTURE_WORK_INSPECTION, drawStructureWorkExample } from '@/lib/structureWorkModels.js';
 import { DEMOLITION_WORK_EXAMPLES, DEMOLITION_WORK_INSPECTION, drawDemolitionWorkExample } from '@/lib/demolitionWorkModels.js';
+import { SITE_WORK_EXAMPLES, SITE_WORK_INSPECTION, drawSiteWorkExample } from '@/lib/siteWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
-  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION, ...DEMOLITION_WORK_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION, ...DEMOLITION_WORK_INSPECTION, ...SITE_WORK_INSPECTION,
 };
 
 const drawingScenes = {
@@ -110,7 +111,6 @@ export function buildWorkScene(id) {
     path([[-1.3, y, 0], [-.6, y, 0], [-.55, y + .5, 0], [.5, y + .5, 0], [.55, y + 1.2, 0]], .055, color, .038);
     for (const p of [[-.95, y, 0], [.55, y + 1, 0]]) { ring(.075, .055, .045, p, steel, [1, 0, 0]); box([.2, .04, .1], [p[0], p[1], -.07], steel); }
   };
-  const rubble = () => { for (let i = 0; i < 18; i++) c.add(new THREE.IcosahedronGeometry(.08 + i % 3 * .025, 0), [Math.sin(i * 2.3) * 1.2, -.02 + i % 2 * .05, Math.cos(i * 3.1) * .65], i % 2 ? concrete : surface('clay', '#b2785c')); };
   const tool = () => material('herramientas-martillo', .9, [1, .1, .3], [0, 0, -.5]);
   const furnishing = (type, dimensions, position, { showInterior = false, angle = 0 } = {}) => {
     const model = buildFurnitureModel(createFurniture(type, dimensions), { showInterior });
@@ -190,23 +190,8 @@ export function buildWorkScene(id) {
       if (id === 'documentation') { round([1.45, .07, 1.5], [-.4, .1, 0], mat('#61767b')); box([1.25, .015, 1.25], [-.4, .15, 0], white); for (let i = 0; i < 6; i++) box([.75 + i % 2 * .25, .005, .015], [-.4, .16, -.4 + i * .16], mat('#88989b')); box([.4, .07, .13], [-.4, .2, -.67], steel); rod([.55, .15, -.5], [1.05, .15, .45], .03, mat('#d38d3f')); }
       else if (id === 'service-time') { material('seguridad-casco-de-seguridad', .95, [-.6, .45, 0]); cyl(.5, .12, [.65, .58, .1], white, [0, 0, 1]); rod([.65, .58, .18], [.65, .94, .18], .018, dark); rod([.65, .58, .18], [.95, .45, .18], .018, dark); }
       else { round([.7, 1.05, .2], [-.5, .56, .1], mat('#bd8a42')); box([.48, .3, .025], [-.5, .84, .22], mat('#92ac9c')); cyl(.17, .04, [-.5, .45, .23], dark, [0, 0, 1]); for (const x of [-.65, -.35]) path([[x, .1, .17], [x + .8, .05, .3], [x + 1.2, .15, .1]], .02, x < -.5 ? dark : mat('#b45a50')); }
-    } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'skip', 'landscape'].includes(id)) {
-      if (id === 'landscape' || id === 'site-layout') {
-        const ground = buildLandscapeGround(3.2, 2.1, .23);
-        ground.position.y = -.1;
-        c.model.add(ground);
-      } else floor();
-      if (id === 'site-sign') { for (const x of [-.85, .85]) rod([x, -.05, 0], [x, 1.9, 0], .045, wood); box([2, 1, .07], [0, 1.2, 0], white); for (let y = .95; y < 1.55; y += .15) box([1.5, .03, .01], [0, y, .04], mat('#7e9299')); }
-      else if (id === 'site-fence') for (let x = -1.4; x < 1.5; x += .4) { box([.38, 1.6, .07], [x, .7, 0], surface('galvanized', '#7d9490')); }
-      else if (id === 'site-hut') { box([2.2, 1.5, 1.2], [0, .65, 0], surface('paintedSheet', '#94a5a4')); box([2.4, .08, 1.4], [0, 1.45, 0], steel); box([.5, 1.2, .02], [-.55, .5, .62], wood); box([.6, .45, .02], [.55, .9, .62], mat('#b4d1d6')); }
-      else if (id === 'site-layout') { for (const x of [-1, 1]) for (const z of [-.6, .6]) { rod([x, -.1, z], [x, .4, z], .03, wood); } for (const z of [-.6, .6]) rod([-1, .3, z], [1, .3, z], .009, mat('#d78c4c')); for (const x of [-1, 1]) rod([x, .3, -.6], [x, .3, .6], .009, mat('#d78c4c')); }
-      else if (id === 'skip') { box([2, .06, 1.1], [0, .05, 0], mat('#b88742')); for (const z of [-.55, .55]) box([2.1, .8, .07], [0, .4, z], mat('#b88742')); for (const x of [-1, 1]) box([.07, .8, 1.1], [x, .4, 0], mat('#b88742')); rubble(); }
-      else if (id === 'landscape') {
-        const walkway = buildPaving(.78, 2.1, { thickness: .025, finish: 'entry' });
-        walkway.position.set(.52, -.082, 0);
-        c.model.add(walkway);
-      }
-      else { rubble(); rod([.6, .1, .5], [1, 1.4, .5], .035, wood); box([.6, .12, .2], [.6, .05, .5], dark); }
+    } else if (SITE_WORK_EXAMPLES.includes(id)) {
+      drawSiteWorkExample(c, id);
     } else throw new Error(`Work scene not implemented: ${id}`);
     const model = c.finish();
     model.userData.workScene = id;

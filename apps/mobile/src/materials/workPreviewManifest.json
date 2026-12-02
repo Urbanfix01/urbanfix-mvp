@@ -329,8 +329,8 @@
       "visiblePixels": 15130
     },
     "landscape": {
-      "sha256": "99ffe61f84cb031dd17a8652d4a4bd4d3daaccad3e4b4b412b446e2892c2809e",
-      "visiblePixels": 9075
+      "sha256": "7a8a54ee142ea4a778373e336b99f271374512c3b06bfa14119b658964aae077",
+      "visiblePixels": 8869
     },
     "lighting": {
       "sha256": "30e12010a24a87e4eba94e13833136a78caedd51d595213d036494861331e9a3",
@@ -385,28 +385,28 @@
       "visiblePixels": 12114
     },
     "site-cleaning": {
-      "sha256": "e61f60d33e483c42e485c47151be77957856e8beeab9867537636d7a22cf4ea1",
-      "visiblePixels": 7572
+      "sha256": "d3fa58eaa2db2703641808f248e8fd9b55356499b8b6eba801c460e927473938",
+      "visiblePixels": 9088
     },
     "site-fence": {
-      "sha256": "5b61c211a637c7b4e38c501e80913ca9132a93bd2c5d82a01a46d55cf3c8d795",
-      "visiblePixels": 14084
+      "sha256": "ed0948a85b4ababb2ac51e753e826570f725459a30c9598442107e1d32ad87c2",
+      "visiblePixels": 12961
     },
     "site-hut": {
-      "sha256": "9a93e9de890a502124906177deb9aa8827f49e9ae14febe1953c1a706005ba55",
-      "visiblePixels": 14292
+      "sha256": "63aed28a034f4a9839e852dcbf5c6dce6cc3c60d55b68b5550bd3d710493f61b",
+      "visiblePixels": 15167
     },
     "site-layout": {
-      "sha256": "a633492725f9c3885f2ce2f1e1a4c3a239e66640b197d0bf6664423361062908",
-      "visiblePixels": 9374
+      "sha256": "7ded8b9e07cd887dcf80f77a654894d54070b387ccd289d5cbe1fbd985767745",
+      "visiblePixels": 9616
     },
     "site-sign": {
-      "sha256": "a5b2ba1318551277869fb152ba50e11fba3871f942e32a212df754720061711a",
-      "visiblePixels": 10493
+      "sha256": "71a3507c0f7debedd68282fd4971541239b2c1adc087cbff70327ff760ba0ab8",
+      "visiblePixels": 11491
     },
     "skip": {
-      "sha256": "d6c25fe36e5a923a2f737307d157ba4a2eecf4149a403f3d4798bebe1532ceec",
-      "visiblePixels": 11441
+      "sha256": "5d8c4b7b2774b1f143e6f3bffd56506f8ed7fe878238a79732639e452af72968",
+      "visiblePixels": 19499
     },
     "soak-pit": {
       "sha256": "5853554b6fcc8e1f4efa259286e310be7d765f493fc2fe96e31ba07dcd1762fe",
@@ -682,8 +682,9 @@
     "src/lib/finishWorkModels.js": "cfba234cc2d6cc2f71a8ceef58d4566a0e4de617a70d34b6023c136a2698f8b3",
     "src/lib/structureWorkModels.js": "13412ab6cc98e36e4d0d2b4c5f43a40ca437c83755b05537fed55d5c984f56b1",
     "src/lib/demolitionWorkModels.js": "45832d14585c0b0c996ac10313807cbd9e1e55293dd817901f2c49f8cef7f09a",
+    "src/lib/siteWorkModels.js": "32622d28d5126dd0c4c43dc1922d4bc8700d29e15b2098f8fcd0e699a88fc870",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "32f5b2989996b8bc1d3d734da4e154bb79fcd631d041bdaffcee54946d6fdd02"
+    "mobile/embedded-design/workScenes.js": "5d14f226789eac45da8d9739e810c37912258a93525711dbf1bf0f3f1476b2f8"
   }
 }
