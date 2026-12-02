@@ -32,10 +32,18 @@ export const constructionLibraryTrades = [
     ['infiltration', 'Drenaje de infiltración', 'Ramales perforados sobre grava con geotextil visible en el corte.'],
   ], 'La capacidad de desagüe y la aptitud del terreno se verifican en obra.'),
   reference('instalaciones-electricas', 'Electricidad', 'Instalaciones eléctricas', [
-    ['electric-panel', 'Tablero eléctrico', 'Gabinete, protecciones y espacio de distribución.'],
-    ['conduit-wall', 'Canalización y cajas de embutir', 'Cañería de pared con caja y punto de toma.'],
-    ['earthing', 'Puesta a tierra', 'Jabalina y caja de inspección.'],
+    ['electric-panel', 'Tablero eléctrico', 'Gabinete abierto con protecciones, riel DIN y borneras.'],
+    ['conduit-wall', 'Canalización y cajas de embutir', 'Pared en corte con caño corrugado y cajas de embutir.'],
+    ['earthing', 'Puesta a tierra', 'Corte del terreno con jabalina y registro de inspección abierto.'],
+    ['breaker-mount', 'Protecciones sobre riel DIN', 'Protecciones montadas y un módulo separado para ver su encastre.'],
+    ['electric-control', 'Contactor y protecciones', 'Contactor modular con bornes y ventana de estado.'],
+    ['switch-outlet', 'Interruptor y tomacorriente', 'Caja de embutir, bastidor, tecla y toma en vista separada.'],
   ], 'La instalación y sus protecciones requieren verificación de un profesional matriculado.'),
+  reference('canalizaciones-electricas', 'Electricidad', 'Canalizaciones eléctricas', [
+    ['conduit-surface', 'Canalización a la vista', 'Caño galvanizado, abrazaderas y caja a la vista.'],
+    ['electric-buried', 'Canalización eléctrica enterrada', 'Corte con conductos corrugados, aislamiento y lecho de arena.'],
+    ['cable-tray', 'Bandeja portacables', 'Bandeja galvanizada ranurada con ménsulas y cables.'],
+  ]),
   reference('instalaciones-de-gas', 'Gas', 'Instalaciones de gas', [
     ['gas-network', 'Tendido de gas', 'Recorrido esquemático de cañería y accesorios.'],
     ['gas-valve', 'Llave de corte de gas', 'Llave de corte sobre un tramo de la red.'],

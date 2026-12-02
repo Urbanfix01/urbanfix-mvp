@@ -13,6 +13,7 @@ import { buildLandscapeGround, buildPaving } from '@/lib/siteSurfaceModels.js';
 import { buildHouseSanitaryModel } from '@/lib/houseSanitaryModel.js';
 import { drawTankOutlet, drawWaterTankBody, waterTankRadiusAt } from '@/lib/waterTankBodyModel.js';
 import { BURIED_WATER_EXAMPLES, drawBuriedWaterExample } from '@/lib/buriedWaterModels.js';
+import { ELECTRICAL_WORK_EXAMPLES, drawElectricalWorkExample } from '@/lib/electricalWorkModels.js';
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -164,14 +165,11 @@ export function buildWorkScene(id) {
       if (id === 'rooftop-ac') { floor(); round([2.2, .9, 1.25], [0, .4, 0], steel); for (const x of [-.55, .55]) { ring(.38, .32, .06, [x, .9, 0], dark, [0, 1, 0]); } }
       else if (id === 'ac-preinstall') { floor(); wall(); for (const x of [-.1, .1]) path([[x, 1.5, -.35], [x + .5, 1.5, -.35], [x + .5, .2, -.35]], .045, surface('copper')); box([.6, .35, .08], [0, 1.5, -.45], white); }
       else ac(id === 'ac-maintenance', id === 'ac-removal');
-    } else if (['conduit-wall', 'conduit-surface', 'switch-outlet', 'electric-panel', 'breaker-mount', 'electric-control', 'intercom', 'tv-mount', 'lighting', 'pendant-light', 'tube-light', 'ceiling-fan', 'cable-tray', 'electric-buried', 'earthing', 'generator'].includes(id)) {
+    } else if (ELECTRICAL_WORK_EXAMPLES.includes(id)) {
+      drawElectricalWorkExample(c, id);
+    } else if (['intercom', 'tv-mount', 'lighting', 'pendant-light', 'tube-light', 'ceiling-fan', 'generator'].includes(id)) {
       floor(); wall();
-      if (/conduit/.test(id) || id === 'switch-outlet') { pipeRun(mat('#717c83')); material('electricidad-conjunto-punto-y-toma', .55, [-.55, .75, .1]); material('electricidad-caja-octogonal-de-chapa', .35, [.55, 1.35, -.15]); if (id === 'conduit-wall') box([.35, 1.6, .02], [-.55, .7, -.51], mat('#ad997f')); }
-      else if (/panel|breaker|control/.test(id)) { material('electricidad-tablero-electrico', 1.5, [-.25, 1, -.1]); if (id !== 'electric-panel') material('electricidad-interruptor-termomagnetico', .65, [.95, .8, .25]); }
-      else if (id === 'earthing') material('electricidad-jabalina-y-caja-de-inspeccion', 2.4, [0, .9, .1]);
-      else if (id === 'electric-buried') { for (const z of [-.5, .5]) box([3, .3, .5], [0, 0, z], mat('#aa987d')); for (const z of [-.08, .08]) rod([-1.3, .05, z], [1.3, .05, z], .04, dark); box([.5, .25, .5], [1, .15, 0], concrete); }
-      else if (id === 'cable-tray') { for (const z of [-.23, .23]) box([2.8, .2, .035], [0, 1.2, z], steel); for (let x = -1.3; x < 1.4; x += .2) box([.045, .045, .46], [x, 1.1, 0], steel); for (const z of [-.12, .12]) rod([-1.3, 1.2, z], [1.3, 1.2, z], .025, dark); }
-      else if (id === 'lighting') material('electricidad-reflector-led', 1.3, [0, 1.1, -.1]);
+      if (id === 'lighting') material('electricidad-reflector-led', 1.3, [0, 1.1, -.1]);
       else if (id === 'pendant-light' || id === 'ceiling-fan' || id === 'tube-light') { rod([0, 1.8, -.3], [0, 1.05, -.3], .035, steel); if (id === 'tube-light') { box([2.4, .1, .6], [0, 1.2, -.1], steel); for (const z of [-.15, .15]) cyl(.065, 2.2, [0, 1.1, z], white, [1, 0, 0]); } else if (id === 'ceiling-fan') { cyl(.2, .18, [0, 1, -.3], steel); for (let i = 0; i < 3; i++) { const blade = box([1.2, .04, .2], [Math.cos(i * 2.094) * .55, .98, -.3 + Math.sin(i * 2.094) * .55], wood); blade.rotation.y = -i * 2.094; } } else { cyl(.5, .45, [0, .95, -.3], white, [0, 1, 0], .7); } }
       else if (id === 'intercom') { round([.5, .85, .2], [-.5, 1, -.35], white); round([.45, .7, .12], [.65, 1, -.4], steel); for (const y of [.85, .95, 1.05]) box([.22, .025, .01], [.65, y, -.33], dark); }
       else if (id === 'tv-mount') { for (const x of [-.5, .5]) box([.1, .9, .3], [x, .95, -.3], steel); round([2.3, 1.25, .08], [0, 1, 0], dark); }
