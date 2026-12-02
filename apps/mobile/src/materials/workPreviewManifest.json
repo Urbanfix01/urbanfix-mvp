@@ -193,8 +193,8 @@
       "visiblePixels": 8036
     },
     "downpipe": {
-      "sha256": "aeaf5b993e7eb37ff6c9299c26b0448666349172ddb65612bec31fc19c30528f",
-      "visiblePixels": 14770
+      "sha256": "4aee665418e2b6ef9bf97cd7a8bf2587d08ca45d1ec7694daa226f39945c2770",
+      "visiblePixels": 14756
     },
     "drain-chamber": {
       "sha256": "085f005653dcfd7fb3c8d0f534eaefc79c2849cf85415c4e838c8df702a97b0a",
@@ -205,8 +205,8 @@
       "visiblePixels": 14770
     },
     "drain-network": {
-      "sha256": "69848042b205307a5f0fb25ea1ff5919519d19bae91ceb6e76b636db2537f430",
-      "visiblePixels": 14770
+      "sha256": "930f23b5a851b3f7e6cb39ce8b1d621694fe635f4a8e31904763b7e635d15cd9",
+      "visiblePixels": 14792
     },
     "drywall-frame": {
       "sha256": "02bf336b82055868235fe411dcb8c05698a5c517f6ab991e4d4b7cc3099e5370",
@@ -429,16 +429,16 @@
       "visiblePixels": 14770
     },
     "tank": {
-      "sha256": "37eb8017c0640dbe78ff340514701a41e1a181fda5cddd91bff305da2b344c66",
-      "visiblePixels": 10435
+      "sha256": "e581ed51e4026834efd6d4c819ddbe89d9be270136a95757adada48a0b1f76d6",
+      "visiblePixels": 10331
     },
     "tank-float": {
-      "sha256": "795201b4d4abe375510bd3e765cf648e17344afe51d22748d0cb5a7e087dcc64",
-      "visiblePixels": 10756
+      "sha256": "c4b62ac85c5709820973b3329a8db25821d150bc2fad6d3a0acb87d50dc70f8f",
+      "visiblePixels": 10277
     },
     "tank-maintenance": {
-      "sha256": "196a32c18fe8d3cef9df0a9c04c2183eeefe43567eafcc346391e1c128c01705",
-      "visiblePixels": 10257
+      "sha256": "cc6d80bfc9272a83b9842a8c9030e109f7afddc4bcd3f7d91d7959a740713a68",
+      "visiblePixels": 9992
     },
     "tile-roof": {
       "sha256": "bc13897470c1bc9a14fe99f87972041e75e374b0d132b6ab6c6f541e7610615e",
@@ -485,8 +485,8 @@
       "visiblePixels": 14756
     },
     "water-network": {
-      "sha256": "7c637457948b4dec2a973a1cf104ba0bc24b366613798a04eac6cbb2ba68e620",
-      "visiblePixels": 14817
+      "sha256": "087dcff4f9454920629cf1b9caf1bc92b522d103d9e4da253257eda09d4b61b7",
+      "visiblePixels": 14763
     },
     "water-valve": {
       "sha256": "ca7bea692e988b311411bf775ec3a573f07d1a8e48047d2b05ade80415703159",
@@ -652,8 +652,20 @@
     "src/lib/roomFurnitureModel.js": "26ff1a25d223e1ed981c5817bef17b15ac60459a8f0e6b719206a00018e74bdb",
     "src/lib/siteSurfaceModels.js": "7a44f7ae31fa421edfba137e86ae7b573fbea9b2c90638c7c9bdc8bcdb18ffa9",
     "src/lib/houseDrawingModel.js": "9ddc224d4d72fb15dcf26375362f2c032737c5115f11091d8f2ee160ac21b132",
+    "src/lib/waterFixtures.js": "1d7b50a3ccffe5bd9e14a37529431c6086e9556e0b109075061b2ff7b45b610b",
+    "src/lib/waterTankBodyModel.js": "b796347c8c1fd8099a8852f050b3ed130e2fa1df687868046eb878030b2bd7b3",
+    "src/lib/waterEquipmentModel.js": "2b2eebd6f4763bce926cd6b62d1910b352875669dc521d76b23118797da31118",
+    "src/lib/houseWaterSupply.js": "912bd6205bd0564d39dc76f204051bd82293eb7a33a381971e6e8495c97075b6",
+    "src/lib/houseInstallationContacts.js": "566813640f4e85a68e46b53f836effb8554802d400b12b3936e38b0fb6be8cf4",
+    "src/lib/houseElectricSupply.js": "2f8d46c6015407566e5c3da9eb64f1644c402eed8c0d203ec96b42cab306f796",
+    "src/lib/houseServiceWalls.js": "006c914fcad947857786d223718d56277dd1f73dfed631f097b3f3dae9218c3a",
+    "src/lib/houseElectricalLayout.js": "dd7732248f7aa7e9602d4a58c7eacf025cc36c66d84248a16f650d4ac9386824",
+    "src/lib/houseInstallationRouting.js": "5ae3ddebbc22a5b9dcdffc74cddcb2c6b5fa3bf87cab731b6fb79d45ba782000",
+    "src/lib/houseElectricalLoads.js": "0368786c234acb92e9a888e2ef4eb468c4ce7a25f3685a0adc40a283b8f7e975",
+    "src/lib/houseInstallations.js": "3c452c58df5efe5073bf35cf2ee25fc667f082b19cc115b4bb13fc0a556c55e6",
+    "src/lib/houseSanitaryModel.js": "6a386ef299e8933c24453a5e941f4c71af7051e34b919f03aa5a51cb37903aba",
     "src/lib/pipeMaterialScene.js": "dff3f0d0adf2b02fee705dc4a6ec2de8f87adff9813b8db72623720a55bd057d",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "6355fccde44540d97c55bd41b7aa4cf80257062beb8a39d5ffe21f952e77a4c6"
+    "mobile/embedded-design/workScenes.js": "065cd518c9bc501bfb818f604d8495a061f1ce1924432fff5b7b5c1414061de1"
   }
 }

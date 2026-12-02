@@ -10,6 +10,8 @@ import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
 import { createFurniture } from '@/lib/roomFurniture.js';
 import { buildFurnitureModel } from '@/lib/roomFurnitureModel.js';
 import { buildLandscapeGround, buildPaving } from '@/lib/siteSurfaceModels.js';
+import { buildHouseSanitaryModel } from '@/lib/houseSanitaryModel.js';
+import { drawTankOutlet, drawWaterTankBody, waterTankRadiusAt } from '@/lib/waterTankBodyModel.js';
 
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
@@ -19,6 +21,42 @@ const drawingScenes = {
 };
 const customIds = `ac-install ac-maintenance ac-preinstall ac-removal baseboard basin bath bath-accessories bidet breaker-mount cable-tray carpet ceiling ceiling-fan cement-wall cistern concrete-demolition concrete-tank concrete-wall conduit-surface conduit-wall countertop deck documentation downpipe drain-chamber drain-maintenance drain-network drywall-frame earthing electric-buried electric-control electric-panel excavation extinguisher faucet faucet-repair flat-roof floor-removal gas-heater gas-network gas-valve generator glazing green-roof grid-ceiling hcca-wall heater-maintenance hood hydrant infiltration inspection instant-heater insulation intercom joinery-paint kitchen-cabinet landscape lighting pavers pendant-light pipe-repair plaster-removal pressure-test pump railing reinforcement rooftop-ac septic service-time sink site-cleaning site-fence site-hut site-layout site-sign skip soak-pit solar-heater stairs steel-frame stove switch-outlet tank tank-float tank-maintenance tile-roof tiled-wall toilet tube-light tv-mount wall-chase wall-demolition wardrobe washer water-buried water-heater water-network water-valve waterproof-wall wood-ceiling wood-floor`.split(' ');
 export const WORK_SCENE_IDS = [...Object.keys(drawingScenes), ...customIds];
+
+const sanitaryRoutes = {
+  'water-network': [
+    ['cold', [[-1.28, .21, -.36], [1.33, .21, -.36]]],
+    ['cold', [[-.88, .21, -.36], [-.88, 1.29, -.36], [-.19, 1.29, -.36]]],
+    ['cold', [[.63, .21, -.36], [.63, 1.08, -.36], [1.34, 1.08, -.36]]],
+    ['hot', [[-1.28, .39, -.21], [-.61, .39, -.21], [-.61, 1.46, -.21], [-.19, 1.46, -.21]]],
+    ['hot', [[-.61, .39, -.21], [.37, .39, -.21], [.37, 1.25, -.21], [1.34, 1.25, -.21]]],
+  ],
+  'drain-network': [
+    ['drainage', [[-1.31, .26, 0], [1.34, .26, 0]]],
+    ['drainage', [[-.46, .26, 0], [.02, .26, -.48], [.02, 1.43, -.48]]],
+    ['drainage', [[.52, .26, 0], [1.06, .26, .54], [1.06, .91, .54]]],
+  ],
+  downpipe: [
+    ['drainage', [[.72, 1.74, -.36], [.72, .61, -.36], [.72, .61, .64], [.72, .08, .64]]],
+  ],
+};
+
+function drawTankExample(c, kind) {
+  const section = kind === 'tank-float', service = kind === 'tank-maintenance';
+  const diameter = 1.36, height = 1.54, color = '#d8d2be';
+  c.assembly(() => {
+    const { outer } = drawWaterTankBody(c, diameter, height, { section, lidRemoved: service, color });
+    const lower = .17;
+    drawTankOutlet(c, [waterTankRadiusAt(outer, lower) - .008, lower, 0], [.82, lower, 0], .051, color, 'salida-de-reserva');
+    if (section) {
+      const upper = 1.25, inner = waterTankRadiusAt(outer, upper) - .025;
+      const brass = c.surface('brass'), black = c.surface('blackPlastic');
+      c.ring(.071, .023, .072, [-inner, upper, 0], brass, [1, 0, 0], 6).name = 'union-del-flotante';
+      c.ring(.056, .024, .054, [-inner + .06, upper, 0], black, [1, 0, 0]).name = 'cuerpo-del-flotante';
+      c.rod([-inner + .07, upper, 0], [-.12, .98, .02], .012, brass).name = 'brazo-del-flotante';
+      c.sphere([.122, .103, .122], [-.08, .965, .02], c.surface('plastic', '#438b8b')).name = 'flotador-del-tanque';
+    }
+  }, [-.16, .04, 0]);
+}
 
 function drawingModel(spec) {
   let project = createHouseDrawing();
@@ -89,17 +127,24 @@ export function buildWorkScene(id) {
     } else if (['tank', 'tank-float', 'tank-maintenance', 'cistern', 'pump', 'water-valve', 'gas-valve', 'pressure-test', 'hydrant'].includes(id)) {
       floor();
       if (id === 'cistern') { box([2.8, .3, 1.8], [0, .02, 0], mat('#aa9f82')); material('sanitaria-tanque-de-agua-de-perfil-bajo', 1.8, [0, .35, 0]); }
-      else if (id.startsWith('tank')) { box([1.5, .25, 1.4], [0, .05, 0], concrete); material('sanitaria-tanque-de-agua', 1.8, [0, 1, 0]); if (id !== 'tank') { material('sanitaria-flotante-para-tanque', .65, [.9, 1.5, .2]); material('sanitaria-tapa-para-tanque-de-agua', .6, [-1, 1.1, .1]); } }
+      else if (id.startsWith('tank')) {
+        c.round([1.63, .14, 1.52], [-.16, -.03, 0], concrete, 'apoyo-ilustrativo-de-tanque');
+        drawTankExample(c, id);
+      }
       else if (id === 'hydrant') { wall(); box([1.2, 1.2, .45], [0, 1, -.23], mat('#ae4039')); material('sanitaria-canilla-de-servicio', .65, [0, .95, .05]); ring(.4, .3, .16, [0, .5, .1], white); }
       else { wall(); pipeRun(id === 'gas-valve' ? mat('#c7a35a') : mat('#5e9990')); const key = id === 'pressure-test' ? 'sanitaria-bomba-de-prueba-hidraulica' : id === 'pump' ? 'sanitaria-bomba-centrifuga-elevadora' : id === 'gas-valve' ? 'gas-llave-de-paso-para-gas' : 'sanitaria-valvula-esferica-de-paso-total'; material(key, 1.1, [.15, .5, .2]); }
       if (id === 'tank-maintenance') tool();
     } else if (['water-network', 'water-buried', 'drain-network', 'downpipe', 'gas-network', 'pipe-repair', 'drain-maintenance'].includes(id)) {
       floor(); if (id !== 'water-buried') wall();
-      const color = id === 'gas-network' ? surface('paintedMetal', '#b79a53') : /drain|downpipe/.test(id) ? surface('sanitary', '#7e9296') : surface('ppr', '#579987');
-      pipeRun(color);
-      if (id === 'water-network') path([[-1.3, .35, .18], [-.7, .35, .18], [-.7, 1.3, .18], [.8, 1.3, .18]], .05, surface('ppr', '#b57560'), .035);
+      if (sanitaryRoutes[id]) {
+        const routes = sanitaryRoutes[id].map(([system, points], index) => ({ id: `tramo-${index}`, system, points }));
+        c.model.add(buildHouseSanitaryModel({ valid: true, fixtures: [], nodes: [], routes }));
+      } else {
+        const color = id === 'gas-network' ? surface('paintedMetal', '#b79a53') : id === 'drain-maintenance' ? surface('sanitary', '#7e9296') : surface('ppr', '#579987');
+        pipeRun(color);
+      }
       if (id === 'water-buried') { for (const z of [-.55, .55]) box([3, .32, .5], [0, -.03, z], surface('soil', '#9e9279')); }
-      if (id === 'downpipe') material('sanitaria-rejilla-de-desague', .45, [.55, .03, .2]);
+      if (id === 'downpipe') material('sanitaria-rejilla-de-desague', .45, [.72, -.07, .64]);
       if (/maintenance|repair/.test(id)) { material(id === 'pipe-repair' ? 'sanitaria-llave-de-cano' : 'sanitaria-guia-destapacanerias', 1.2, [.7, .3, .7]); material('sanitaria-tapon-sanitario-pvc', .3, [-.7, .05, .55]); }
     } else if (['drain-chamber', 'septic', 'soak-pit', 'infiltration', 'concrete-tank'].includes(id)) {
       floor(surface('soil', '#9e9279'));
