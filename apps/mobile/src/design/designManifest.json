@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "858f32b65921814a342f8b645f21310ff7a888bf",
-  "generatedAt": "2026-12-02T06:56:23.995Z",
+  "webCommit": "b942bd0fe4474311021cdfa2d2e5c5722d7c6fee",
+  "generatedAt": "2026-12-02T07:03:06.347Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -60,17 +60,18 @@
     "src/lib/beamReinforcement.js": "3f6532de05a6c10e9b907b938113d5323c5ad1cbcc0410f385b5e03624a3bdcc",
     "src/lib/beamReinforcementModel.js": "f53c870f7a02762283939c5c0a5e528320133b640d72db0d81ae43f29bfe0d1e",
     "src/lib/catalogConnectionModels.js": "a97b0d84928cd348067a6ff92db44da22658cbf63d2c6a73ec7655355dfe8889",
-    "src/lib/catalogConstructionModels.js": "1e492a1403bfe02a70c5ee839c689d7e2582897975f3b4069a234779d2a77cc5",
+    "src/lib/catalogConstructionModels.js": "e53f7f5bfd806c91afcd3298c4afae931fc090a0f0acfb516c9deaa21eceaeb8",
     "src/lib/catalogConsumableModels.js": "4c43db3ff120f21a9b08918f8fd72eeadea2d88df09f5c0594cba1bae622985c",
     "src/lib/catalogDrainModels.js": "9ab965bf5b8de7ad8feb93c83a36e107bda33a27c96ed8ac8b74080fa772c2fc",
     "src/lib/catalogDuctModels.js": "624b6123b85aa199cd5d84b7d3798e3402c84a608ff4703f350398a0f0fbd12d",
     "src/lib/catalogElectricalModels.js": "d7a673ca44768f7c77cf701a565bbf0e31f3c8cd3a7952d864aa55edff7c0c5b",
     "src/lib/catalogEquipmentModels.js": "f5e5e0a8351e04363be68071d2c21e41141be52753cd05f6b6f6f525d8300498",
-    "src/lib/catalogFinishSamples.js": "929bc72b8af77bdf665ac00a44a84d7a393b543b76430aef84d087fe8fb58e43",
+    "src/lib/catalogFinishSamples.js": "708122b0de0a4ea65916ab361be07813aa86ae0c7df1a2a16abc8315625291b7",
     "src/lib/catalogHoseModels.js": "ad1bcdba3b107ddc92e0ea297a8e1ae83c0d1a9c41ea193b64cf89f7b0097d50",
     "src/lib/catalogJunctionModels.js": "ebb47869d5bea9acfa6c04231d727f06969d9142d4f9866f611603d3713c0458",
     "src/lib/catalogMaterialModel.js": "b04aeae63286b5b3fd8c935dba102a905f33195435d5311a373f511e5eef9a8f",
-    "src/lib/catalogMaterialVisuals.js": "d946f9f55b6b93e9796437ac73b837349c4b5f95a4170a0dca270b2e292ba836",
+    "src/lib/catalogMaterialVisuals.js": "b9e5e817334e5c1ebba672cd154331a34e5e83f99718a5f6515ff7ca89b20351",
+    "src/lib/catalogMountModels.js": "5a260e045c703ad6d1e3f221ef79c21f83b4273f98528b8bd0a1b16f7d85dc1a",
     "src/lib/catalogPackageLabels.js": "a296fb60c8f4d75f287b3cc89331c2b748e3e0a751e1e0a7492da13ee2359c7c",
     "src/lib/catalogPlumbingModels.js": "903531d54c58b9b27a82da7ffe896fc5581ff6815f98283b7b5cb604fb7e3e57",
     "src/lib/catalogPowderModels.js": "40c7c4361592c7137b6b05dc576a7efd96f6b329ad8f62f2db9480153f8af979",
@@ -155,6 +156,6 @@
     "src/lib/utils.js": "4f592359765d69c32c3617700fa111af9a6a9cac8f18cb1987c25503a343c203",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "7efa2c9f876027c8c52097ed355f5884dc7090318198b922ef02f2d9ecee656e",
-  "bytes": 4164795
+  "htmlSha256": "89da4db1e8ac3ecb00dae59806c96f4283dda44686cc8a74a87d9f009b4a128e",
+  "bytes": 4168426
 }
