@@ -161,8 +161,8 @@
       "visiblePixels": 10510
     },
     "concrete-demolition": {
-      "sha256": "b5c319634eaa1bdd37d7f15c4835c1380e38750341f9b62531f9806ff935e2dd",
-      "visiblePixels": 10015
+      "sha256": "da8648a16260ae27f8042cca2526e703eee351d342ab706fc53c8e739b572cf5",
+      "visiblePixels": 10821
     },
     "concrete-tank": {
       "sha256": "668ec5bf409d000ba0db807eced9fcf9b5b41466a623684b4926e4ffd4147d65",
@@ -229,8 +229,8 @@
       "visiblePixels": 15827
     },
     "excavation": {
-      "sha256": "24a33fa8571e1457d745ea2bd831d76a30c43b1884133d22b29c49f24d5dc580",
-      "visiblePixels": 10125
+      "sha256": "35424c561b026ae07162bba8dde2302bad2940bbbea987efaf3646d6b55c0fe3",
+      "visiblePixels": 13435
     },
     "extinguisher": {
       "sha256": "73e064feadcc9f4e1eac02348bc8d70b5b73ea5e76507df2965ca336a46a1778",
@@ -249,8 +249,8 @@
       "visiblePixels": 19559
     },
     "floor-removal": {
-      "sha256": "e71d0d31609bd08a3374b05ae64b3afb823d882a1078b1320542bdec036b52b9",
-      "visiblePixels": 7779
+      "sha256": "8416b90f5c52ce24ff337456160097e1ddb15a2e2872e6cbcf49c4f9a51bf0e8",
+      "visiblePixels": 9745
     },
     "gas-heater": {
       "sha256": "52f8961b17815ea305ff3144a76e0e0971c6fc930c3a32ab9a1f14c03af510a0",
@@ -349,8 +349,8 @@
       "visiblePixels": 14518
     },
     "plaster-removal": {
-      "sha256": "337c3b384deea9c395dcf5c72ee2e285b5f00da74bbf72096192d4dc4e77fc32",
-      "visiblePixels": 9710
+      "sha256": "c414d3346e6f8f6ecf76d13c386e389027648f9a3f551bc5ae0ee480902cc64f",
+      "visiblePixels": 14729
     },
     "pressure-test": {
       "sha256": "671a64d661b5ad19c40ac7505e17b614d1d0ec5172d4780729d3637a127a920d",
@@ -465,12 +465,12 @@
       "visiblePixels": 17437
     },
     "wall-chase": {
-      "sha256": "2a85d62ee0b7022c6d3357c596fbae875589efd364caeabc42d87afc1ec66aa6",
-      "visiblePixels": 12798
+      "sha256": "76b618b2fff245c5fcb191c6b7353eb070ad36e8a1b7eb1f594fe4cf9332126d",
+      "visiblePixels": 14944
     },
     "wall-demolition": {
-      "sha256": "337c3b384deea9c395dcf5c72ee2e285b5f00da74bbf72096192d4dc4e77fc32",
-      "visiblePixels": 9710
+      "sha256": "a14a77f8787afb6ca7f36adda853adb5d4acc05e62573b84ca3e7d22a44704fa",
+      "visiblePixels": 11610
     },
     "wardrobe": {
       "sha256": "c91d5fb72d1860f9a6a1c3e6ca66e251e746c2157a9916d549429dde7a9b4cd8",
@@ -681,8 +681,9 @@
     "src/lib/roofWorkModels.js": "d1aa29b0d729196e1c88c6d5930f64e29707aa13365a30d7a1ee6bc9ddcf578f",
     "src/lib/finishWorkModels.js": "cfba234cc2d6cc2f71a8ceef58d4566a0e4de617a70d34b6023c136a2698f8b3",
     "src/lib/structureWorkModels.js": "13412ab6cc98e36e4d0d2b4c5f43a40ca437c83755b05537fed55d5c984f56b1",
+    "src/lib/demolitionWorkModels.js": "45832d14585c0b0c996ac10313807cbd9e1e55293dd817901f2c49f8cef7f09a",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "34a5bd4239157285bc543941ccdcf1908d80a1206c7aedc28d2a31b54ed02c28"
+    "mobile/embedded-design/workScenes.js": "32f5b2989996b8bc1d3d734da4e154bb79fcd631d041bdaffcee54946d6fdd02"
   }
 }

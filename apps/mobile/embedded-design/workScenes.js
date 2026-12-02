@@ -24,10 +24,11 @@ import { SERVICE_EQUIPMENT_EXAMPLES, SERVICE_EQUIPMENT_INSPECTION, drawServiceEq
 import { ROOF_WORK_EXAMPLES, ROOF_WORK_INSPECTION, drawRoofWorkExample } from '@/lib/roofWorkModels.js';
 import { FINISH_WORK_EXAMPLES, FINISH_WORK_INSPECTION, drawFinishWorkExample } from '@/lib/finishWorkModels.js';
 import { STRUCTURE_WORK_EXAMPLES, STRUCTURE_WORK_INSPECTION, drawStructureWorkExample } from '@/lib/structureWorkModels.js';
+import { DEMOLITION_WORK_EXAMPLES, DEMOLITION_WORK_INSPECTION, drawDemolitionWorkExample } from '@/lib/demolitionWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
-  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION, ...DEMOLITION_WORK_INSPECTION,
 };
 
 const drawingScenes = {
@@ -122,6 +123,8 @@ export function buildWorkScene(id) {
       drawWetRoomExample(c, id);
     } else if (STRUCTURE_WORK_EXAMPLES.includes(id)) {
       drawStructureWorkExample(c, id);
+    } else if (DEMOLITION_WORK_EXAMPLES.includes(id)) {
+      drawDemolitionWorkExample(c, id);
     } else if (FINISH_WORK_EXAMPLES.includes(id)) {
       drawFinishWorkExample(c, id);
     } else if (ROOF_WORK_EXAMPLES.includes(id)) {
@@ -169,12 +172,6 @@ export function buildWorkScene(id) {
       drawElectricalWorkExample(c, id);
     } else if (LIGHTING_WORK_EXAMPLES.includes(id)) {
       drawLightingWorkExample(c, id);
-    } else if (['wall-demolition', 'concrete-demolition', 'floor-removal', 'plaster-removal', 'wall-chase'].includes(id)) {
-      floor();
-      if (id === 'floor-removal') { for (let x = -1; x < 1.1; x += .5) box([.46, .05, .8], [x, -.05, -.35], surface('ceramic', '#91a9ab')); box([.8, .06, .8], [.5, .25, .5], surface('ceramic', '#91a9ab')).rotation.z = .45; }
-      else if (id === 'wall-chase') { box([1.1, 1.8, .2], [-.75, .8, -.4], surface('clay', '#b68d73')); box([1.1, 1.8, .2], [.75, .8, -.4], surface('clay', '#b68d73')); rod([0, 0, -.4], [0, 1.6, -.4], .04, steel); }
-      else { box([1, 1.8, .25], [-.9, .8, -.4], id === 'concrete-demolition' ? concrete : surface('clay', '#ac7d63')); box([1.2, .55, .25], [.4, .18, -.4], concrete); if (id === 'concrete-demolition') for (const x of [-.2, .2, .6]) rod([x, .3, -.4], [x, 1.3, -.4], .025, steel); }
-      rubble(); tool();
     } else if (['kitchen-cabinet', 'wardrobe', 'countertop'].includes(id)) {
       floor();
       wall();
@@ -193,7 +190,7 @@ export function buildWorkScene(id) {
       if (id === 'documentation') { round([1.45, .07, 1.5], [-.4, .1, 0], mat('#61767b')); box([1.25, .015, 1.25], [-.4, .15, 0], white); for (let i = 0; i < 6; i++) box([.75 + i % 2 * .25, .005, .015], [-.4, .16, -.4 + i * .16], mat('#88989b')); box([.4, .07, .13], [-.4, .2, -.67], steel); rod([.55, .15, -.5], [1.05, .15, .45], .03, mat('#d38d3f')); }
       else if (id === 'service-time') { material('seguridad-casco-de-seguridad', .95, [-.6, .45, 0]); cyl(.5, .12, [.65, .58, .1], white, [0, 0, 1]); rod([.65, .58, .18], [.65, .94, .18], .018, dark); rod([.65, .58, .18], [.95, .45, .18], .018, dark); }
       else { round([.7, 1.05, .2], [-.5, .56, .1], mat('#bd8a42')); box([.48, .3, .025], [-.5, .84, .22], mat('#92ac9c')); cyl(.17, .04, [-.5, .45, .23], dark, [0, 0, 1]); for (const x of [-.65, -.35]) path([[x, .1, .17], [x + .8, .05, .3], [x + 1.2, .15, .1]], .02, x < -.5 ? dark : mat('#b45a50')); }
-    } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'excavation', 'skip', 'landscape'].includes(id)) {
+    } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'skip', 'landscape'].includes(id)) {
       if (id === 'landscape' || id === 'site-layout') {
         const ground = buildLandscapeGround(3.2, 2.1, .23);
         ground.position.y = -.1;
@@ -203,7 +200,6 @@ export function buildWorkScene(id) {
       else if (id === 'site-fence') for (let x = -1.4; x < 1.5; x += .4) { box([.38, 1.6, .07], [x, .7, 0], surface('galvanized', '#7d9490')); }
       else if (id === 'site-hut') { box([2.2, 1.5, 1.2], [0, .65, 0], surface('paintedSheet', '#94a5a4')); box([2.4, .08, 1.4], [0, 1.45, 0], steel); box([.5, 1.2, .02], [-.55, .5, .62], wood); box([.6, .45, .02], [.55, .9, .62], mat('#b4d1d6')); }
       else if (id === 'site-layout') { for (const x of [-1, 1]) for (const z of [-.6, .6]) { rod([x, -.1, z], [x, .4, z], .03, wood); } for (const z of [-.6, .6]) rod([-1, .3, z], [1, .3, z], .009, mat('#d78c4c')); for (const x of [-1, 1]) rod([x, .3, -.6], [x, .3, .6], .009, mat('#d78c4c')); }
-      else if (id === 'excavation') { for (const z of [-.7, .7]) box([2.9, .4, .55], [0, .04, z], surface('soil', '#ac977a')); rubble(); }
       else if (id === 'skip') { box([2, .06, 1.1], [0, .05, 0], mat('#b88742')); for (const z of [-.55, .55]) box([2.1, .8, .07], [0, .4, z], mat('#b88742')); for (const x of [-1, 1]) box([.07, .8, 1.1], [x, .4, 0], mat('#b88742')); rubble(); }
       else if (id === 'landscape') {
         const walkway = buildPaving(.78, 2.1, { thickness: .025, finish: 'entry' });

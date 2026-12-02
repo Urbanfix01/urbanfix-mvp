@@ -136,6 +136,13 @@ export const constructionLibraryTrades = [
   reference('preparacion-de-obra', 'Preliminares y excavaciones', 'Preparación de obra', [
     ['site-layout', 'Replanteo de obra', 'Estacas y líneas de referencia del trazado.'],
     ['site-fence', 'Cerramiento provisorio', 'Paños que delimitan el área de obra.'],
-    ['excavation', 'Excavación en zanja', 'Zanja y suelo retirado mostrados en una vista de referencia.'],
+    ['excavation', 'Excavación en zanja', 'Zanja abierta en corte, con cambios de estrato y tierra retirada a un lado.'],
+  ]),
+  reference('retiro-y-demolicion', 'Demoliciones', 'Retiro y demolición', [
+    ['wall-demolition', 'Demolición de mampostería', 'Hiladas de ladrillo hueco, celdas abiertas y restos cerámicos sobre el piso.'],
+    ['concrete-demolition', 'Demolición de hormigón', 'Borde fracturado con áridos, recubrimiento y barras de acero a la vista.'],
+    ['floor-removal', 'Retiro de piso cerámico', 'Piezas del solado, adhesivo peinado y carpeta de nivelación expuesta.'],
+    ['plaster-removal', 'Picado de revoque', 'Encuentro entre mampostería, revoque grueso y terminación fina.'],
+    ['wall-chase', 'Canaleta en mampostería', 'Canal abierto en el muro, con caño corrugado y caja de embutir.'],
   ]),
 ];
