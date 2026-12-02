@@ -153,8 +153,8 @@
       "visiblePixels": 10169
     },
     "cement-wall": {
-      "sha256": "81469bd8ba8118becaf0a219175ec38d57a1cdacf0efaf880e3166a5dacb1d40",
-      "visiblePixels": 14756
+      "sha256": "da000738cef2d89f0a257985519715a0410867dd4675a2f8cd94260edab3f898",
+      "visiblePixels": 24357
     },
     "cistern": {
       "sha256": "90093601043f260c448434e2f97d9c14d96ffde52997c02230d1e28b6b88898c",
@@ -169,8 +169,8 @@
       "visiblePixels": 14271
     },
     "concrete-wall": {
-      "sha256": "a987e1d5cf7dfe893b69af5bd5a75fdd05d007ca5764fa5111b9e133e0fc302c",
-      "visiblePixels": 14826
+      "sha256": "06d4e0e33cc1eaf439c8bc9d39b1667309b494c7c9614b9f5257fab2a877520f",
+      "visiblePixels": 24630
     },
     "conduit-surface": {
       "sha256": "a2634d66292263501f7dee34eb39eef0be3b829d163e43887e783eae7d1815ee",
@@ -209,8 +209,8 @@
       "visiblePixels": 14792
     },
     "drywall-frame": {
-      "sha256": "02bf336b82055868235fe411dcb8c05698a5c517f6ab991e4d4b7cc3099e5370",
-      "visiblePixels": 9262
+      "sha256": "b8e68ad99ef62791344033cf34d8c3d595f1137a86ccb4ca51583112100e935b",
+      "visiblePixels": 16983
     },
     "earthing": {
       "sha256": "00b5676b04ecb19052d7957efc6487961f36a90eba169c3206a2d536ef10ee03",
@@ -285,8 +285,8 @@
       "visiblePixels": 18899
     },
     "hcca-wall": {
-      "sha256": "02a6e45cd4936896f594f6411ce7fa324f0296f8045cf9fc3ade5e73677a674d",
-      "visiblePixels": 14700
+      "sha256": "929e9652e8d1693b8dae48ffd88017a639b3d51862cb92312564bdc83eeff1f7",
+      "visiblePixels": 23331
     },
     "heater-maintenance": {
       "sha256": "47725a11f41cab50980a191313c4226bfe51d3d90af3444e39f388f3722a08ca",
@@ -361,12 +361,12 @@
       "visiblePixels": 14770
     },
     "railing": {
-      "sha256": "44ac1fb674f3dbf0b215b8228b1fbfb4c0ed976f5df935e87e71d45061eeae71",
-      "visiblePixels": 9101
+      "sha256": "cd964e565246645d8568f5a902a56a9cdcee07a7d84521f7b572eb2631d928d3",
+      "visiblePixels": 18214
     },
     "reinforcement": {
-      "sha256": "202c10894088070bec34b465f79eb097770387817034bee4b4473728f4a4e9f5",
-      "visiblePixels": 8222
+      "sha256": "c5c79c15b3bd6ccdb6224dd841268e2adf0a7ba251315bdbd7411123dcf9714a",
+      "visiblePixels": 12171
     },
     "rooftop-ac": {
       "sha256": "b12c234a348340d42341cdf736a075ecb94f7c3666f2c86884d15688dae903dd",
@@ -417,12 +417,12 @@
       "visiblePixels": 13717
     },
     "stairs": {
-      "sha256": "033445efbb746ad567ed2d547ce58c034c3a1c0279ff5fb717d8204953d7e52d",
-      "visiblePixels": 9744
+      "sha256": "f4be87e72961036bf52b92558b5bcbacaa881725608fe7a6707a9ddf3260ca84",
+      "visiblePixels": 16319
     },
     "steel-frame": {
-      "sha256": "b8862a4dd27496a00581fd7237f7d3867d50b9be067de04bf5e39dd380fca3f7",
-      "visiblePixels": 9433
+      "sha256": "317184410fc8da097835c2f0518b7701b5ea8103cf9d6c9fa96a66db5bfab377",
+      "visiblePixels": 15789
     },
     "stove": {
       "sha256": "1c35d091357a13a347f24f926e7cdc21b1b55938a3d24799b4abb68767d922af",
@@ -531,7 +531,7 @@
     "src/lib/catalogInsulationModels.js": "c6ee4b413095c3efc8d7a0411fb3f5d468f38fddf64a5a701b5f44baf593a7c9",
     "src/lib/catalogFinishSamples.js": "a650a2ac717ab91f8420564e30f5025c96c8ba4a4afde745eebf88faa2165c77",
     "src/lib/catalogPanelModels.js": "6d2d369a27c95ad34ca17ca1c173bcb493e32f4ff6217d24b24a4fb7af53799a",
-    "src/lib/catalogReinforcementModels.js": "808388fe6ca8a66fc4419e79ed1c65e63ba2b533c7f6d8f54b85e341b9505022",
+    "src/lib/catalogReinforcementModels.js": "f26b7da82c0cc7e68a20361c4255b69696772faa338fe72135dc935080dd6b81",
     "src/lib/constructionMaterialModel.js": "6de00cbc806abad55287762ff2961cf63e6854c968cee45d7984bb380432b50b",
     "src/lib/catalogElectricalGeometry.js": "4cf80d5aeb9f84e6bd5c02834425151c88a2db2712f883ddf9f055b04b58d395",
     "src/lib/catalogFixtureSurfaces.js": "9d4e5a774592559d1958180dce4621ecf8d4a6989d0845956da00a42f71cad2d",
@@ -680,8 +680,9 @@
     "src/lib/serviceEquipmentWorkModels.js": "4aeca97bc7962e7226a16a7cb78000faee3172ff721e707db428fed67db9ea13",
     "src/lib/roofWorkModels.js": "d1aa29b0d729196e1c88c6d5930f64e29707aa13365a30d7a1ee6bc9ddcf578f",
     "src/lib/finishWorkModels.js": "cfba234cc2d6cc2f71a8ceef58d4566a0e4de617a70d34b6023c136a2698f8b3",
+    "src/lib/structureWorkModels.js": "13412ab6cc98e36e4d0d2b4c5f43a40ca437c83755b05537fed55d5c984f56b1",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "f44edec50e28c6927b1be3989805a51699d4e440279eb8503c236e1f3f953191"
+    "mobile/embedded-design/workScenes.js": "34a5bd4239157285bc543941ccdcf1908d80a1206c7aedc28d2a31b54ed02c28"
   }
 }

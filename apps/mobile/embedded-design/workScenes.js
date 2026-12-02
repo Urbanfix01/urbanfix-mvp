@@ -23,10 +23,11 @@ import { LIGHTING_INSPECTION, LIGHTING_WORK_EXAMPLES, drawLightingWorkExample } 
 import { SERVICE_EQUIPMENT_EXAMPLES, SERVICE_EQUIPMENT_INSPECTION, drawServiceEquipmentExample } from '@/lib/serviceEquipmentWorkModels.js';
 import { ROOF_WORK_EXAMPLES, ROOF_WORK_INSPECTION, drawRoofWorkExample } from '@/lib/roofWorkModels.js';
 import { FINISH_WORK_EXAMPLES, FINISH_WORK_INSPECTION, drawFinishWorkExample } from '@/lib/finishWorkModels.js';
+import { STRUCTURE_WORK_EXAMPLES, STRUCTURE_WORK_INSPECTION, drawStructureWorkExample } from '@/lib/structureWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
-  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION,
+  ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION, ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION,
 };
 
 const drawingScenes = {
@@ -119,6 +120,8 @@ export function buildWorkScene(id) {
   try {
     if (WET_ROOM_EXAMPLES.includes(id)) {
       drawWetRoomExample(c, id);
+    } else if (STRUCTURE_WORK_EXAMPLES.includes(id)) {
+      drawStructureWorkExample(c, id);
     } else if (FINISH_WORK_EXAMPLES.includes(id)) {
       drawFinishWorkExample(c, id);
     } else if (ROOF_WORK_EXAMPLES.includes(id)) {
@@ -182,24 +185,9 @@ export function buildWorkScene(id) {
       c.model.add(buildPaving(2.9, 1.72, { thickness: .2, finish: 'pavers' }));
     } else if (CEILING_WORK_EXAMPLES.includes(id)) {
       drawCeilingWorkExample(c, id);
-    } else if (['hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
+    } else if (id === 'glazing') {
       floor();
-      if (id === 'drywall-frame') {
-        for (let x = -1.2; x <= 1.21; x += .6) { box([.04, 1.8, .12], [x, .8, -.3], steel); box([.09, 1.8, .03], [x, .8, -.35], steel); }
-        for (const y of [-.1, 1.7]) box([2.5, .04, .15], [0, y, -.3], steel);
-      } else {
-        wall(id === 'hcca-wall' ? surface('cellular', '#e3e4de') : id === 'concrete-wall' ? concrete : undefined);
-        if (id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat('#7d8a8b'));
-      }
-    } else if (['railing', 'glazing'].includes(id)) {
-      floor();
-      if (id === 'glazing') material('aberturas-vidrio-laminado', 2.1, [0, 1, 0]);
-      else { for (let x = -1.2; x <= 1.21; x += .3) rod([x, .1, 0], [x, 1.5, 0], .025, steel); for (const y of [.1, 1.5]) rod([-1.3, y, 0], [1.3, y, 0], .04, steel); }
-    } else if (['stairs', 'steel-frame', 'reinforcement'].includes(id)) {
-      floor();
-      if (id === 'stairs') for (let i = 0; i < 7; i++) box([1, .18 * (i + 1), .28], [0, .09 * (i + 1), i * .27 - .9], concrete);
-      else if (id === 'steel-frame') { for (const x of [-1, 1]) { box([.1, 1.8, .35], [x, .8, 0], steel); box([.3, .06, .35], [x, 1.7, 0], steel); } box([2.4, .2, .15], [0, 1.75, 0], steel); }
-      else { for (const x of [-.23, .23]) for (const z of [-.23, .23]) rod([x, -.05, z], [x, 1.9, z], .025, steel); for (let y = .05; y < 1.9; y += .18) path([[-.26, y, -.26], [.26, y, -.26], [.26, y, .26], [-.26, y, .26], [-.26, y, -.26]], .016, steel); }
+      material('aberturas-vidrio-laminado', 2.1, [0, 1, 0]);
     } else if (['documentation', 'service-time', 'inspection'].includes(id)) {
       box([2.8, .12, 1.7], [0, 0, 0], wood);
       if (id === 'documentation') { round([1.45, .07, 1.5], [-.4, .1, 0], mat('#61767b')); box([1.25, .015, 1.25], [-.4, .15, 0], white); for (let i = 0; i < 6; i++) box([.75 + i % 2 * .25, .005, .015], [-.4, .16, -.4 + i * .16], mat('#88989b')); box([.4, .07, .13], [-.4, .2, -.67], steel); rod([.55, .15, -.5], [1.05, .15, .45], .03, mat('#d38d3f')); }

@@ -104,9 +104,19 @@ export const constructionLibraryTrades = [
     ['wardrobe', 'Interior de placard', 'Divisiones y estantes de un mueble de guardado.'],
   ]),
   reference('piezas-metalicas', 'Herrería y estructuras metálicas', 'Piezas metálicas', [
-    ['railing', 'Baranda metálica', 'Postes, barrotes y pasamanos.'],
-    ['steel-frame', 'Pórtico metálico', 'Montantes y travesaño de un pórtico ilustrativo.'],
+    ['railing', 'Baranda metálica', 'Postes sobre placas abulonadas, pasamanos y barrotes con encuentros soldados.'],
+    ['steel-frame', 'Pórtico metálico', 'Perfiles doble T, placas de base y nudo de viga con cartela y pernos.'],
   ], 'Los perfiles, uniones y anclajes requieren verificación para cada obra.'),
+  reference('muros-y-bastidores', 'Muros y tabiques', 'Muros y bastidores', [
+    ['hcca-wall', 'Muro de hormigón celular', 'Bloques de hormigón celular curado en autoclave, juntas delgadas y dintel sobre una abertura.'],
+    ['drywall-frame', 'Bastidor galvanizado', 'Montantes C con perforaciones, soleras U y fijaciones de una placa parcial.'],
+    ['cement-wall', 'Muro de placa cementicia', 'Bastidor, membrana y acabado de junta en el borde de las placas exteriores.'],
+    ['concrete-wall', 'Muro de hormigón en corte', 'Cara colada, marcas de encofrado y dos mallas de armadura con un separador visible.'],
+  ]),
+  reference('armaduras-y-escaleras', 'Estructuras', 'Armaduras y escaleras', [
+    ['reinforcement', 'Armadura de columna', 'Barras nervuradas, estribos cerrados y ataduras visibles en un arranque en corte.'],
+    ['stairs', 'Escalera revestida', 'Losa inclinada con huellas, contrahuellas y un perfil de canto en corte.'],
+  ], 'Cortes ilustrativos. El armado, los anclajes y las dimensiones se verifican en cada proyecto.'),
   reference('espacios-exteriores', 'Jardinería y exteriores', 'Espacios exteriores', [
     ['landscape', 'Superficie parquizada', 'Área exterior con cobertura vegetal.'],
     ['deck', 'Deck de tablas', 'Tablas de WPC con cámaras abiertas, clips de fijación y viguetas de apoyo.'],
