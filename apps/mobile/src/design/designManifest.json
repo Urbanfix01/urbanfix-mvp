@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "2207322f49ed3ec06eedfaf5538c7ef5cfdb0a67",
-  "generatedAt": "2026-12-02T15:09:35.634Z",
+  "webCommit": "d1756744197a8d6cf9ce813e405a31de3e06ef5d",
+  "generatedAt": "2026-12-02T15:31:09.426Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,7 +10,7 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "f4198cf5ce5542fd5bccfb2e3699df42ae84ec7957d2ac856b367b19fd2afff3",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "d4011643bda514393e3fdb535634de90f189217016fa0a8d7233d2f4aaa3c4c2",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "85c8ab8d0ca013e5aee9c35e625d3b2b0faadd61995d47739d7522bb7b41948f",
     "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "181a265115bdac2640b8868f8f73427d150fc3ba03b219d602bfcba214a65baa",
     "apps/mobile/embedded-design/workScenes.js": "7f29ac5e577f9a989c0910fec390ccbb072803dfbc6692dbe1de18ddcd2a2ba1",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
@@ -29,7 +29,7 @@
     "src/components/urbanfix/DesignWorkspaceContext.jsx": "06fff7a6a6021106a0f2e9f45880c027d1d15885946adb29b777656b47c0ff1d",
     "src/components/urbanfix/ElectricalPillarDesigner.jsx": "a8b9a409edd359e2a785b598c0356a356d005bc26695e13379d76ffbbd2bf0f5",
     "src/components/urbanfix/ElectricalPillarLaborCalculator.jsx": "6a363622d8fcfe7e274e248ec189ac6be367cd1cb409b5bd57c2bf6e0064108a",
-    "src/components/urbanfix/ElectricalPillarViewer3D.jsx": "a0b0cbe9243571135cc282025ceffebe6433830ec5ff483ef1d9762d68b3f3ed",
+    "src/components/urbanfix/ElectricalPillarViewer3D.jsx": "dd26d9f32320450a7e3cb4fc51962f891ff8600b63e037cdecf42eb00ff45fdf",
     "src/components/urbanfix/FenceCalculator.jsx": "ab139ca298a34f43386075117cf7f9196d376c3732b9f087e2dd6c6c5cb8164e",
     "src/components/urbanfix/FenceSegmentEditor.jsx": "166f4bb46a27bb4c71ffb1d505ba0417f24d1d91faecff7d3d738515725b2745",
     "src/components/urbanfix/FenceViewer3D.jsx": "4aecc56608f626f2b38a9a0c183ca32a5ce39015df75786be80115c3eb32409f",
@@ -150,9 +150,10 @@
     "src/lib/drawingLaborQuotation.js": "19cce5e1a1a1d36950a0bfbd7daee483f51040f50a9a3447a3959eb6cae6c6bb",
     "src/lib/drywallMaterials.js": "62ae262bb7f9048a4341a2468dd799513f2c61f6c17d32dcc50e86dbb1d03ebc",
     "src/lib/electricalPillar.js": "c20233552623a6210a1115c44e13f09f7826edb13188931430bdae1f3871ccc2",
+    "src/lib/electricalPillarEnclosures.js": "f47639d21f6e7b81d33e02eceac873aff9212b89c2ee4cfb99cc3a1fd843ab81",
     "src/lib/electricalPillarFinish.js": "45d7555e02e53a5adff87be3456be56554c7ef475b047174a799a3c91c55ef8f",
     "src/lib/electricalPillarLabor.js": "48baa953f9462d46e0ca424ab76f1a48f9107e35a294a155fe26d325b37899c1",
-    "src/lib/electricalPillarModel.js": "407c5c77678ebca6d999f18068542d913d8325878f36f0a59eb960e5d1384d16",
+    "src/lib/electricalPillarModel.js": "6e50df81491c6f8fe1747ff97dc7a0048c35a115048fc61f1e1d7f2d075510a2",
     "src/lib/fenceCalculator.js": "5be37683030d9287df1a80efdbe23bb6ca88444d622f8694c1d1837a4fbe8ebe",
     "src/lib/fenceFabric.js": "f5b145946f65a579cf16bfc5b4f5ab1eaec38ff70476b79ff4c7cf577f7b439a",
     "src/lib/fenceLayout.js": "d3944c5014ca225de6f61643961e234ca97ada69f94e6f2c9b2c8c4dbbcd9b86",
@@ -219,6 +220,6 @@
     "src/lib/utils.js": "4f592359765d69c32c3617700fa111af9a6a9cac8f18cb1987c25503a343c203",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "32f319f58d2441c504b0df5c8367881b5a7d7c0f785d591f85140cb66320184a",
-  "bytes": 4456431
+  "htmlSha256": "2118d7d3d727ab9b7a5d2eeca393ce185e6603b70c93f4e3d7da3f2520a2c80e",
+  "bytes": 4459754
 }
