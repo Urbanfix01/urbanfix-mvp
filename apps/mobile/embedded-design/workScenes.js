@@ -3,7 +3,7 @@ import { MATERIALS_CATALOG } from '@/lib/materialsCatalog.js';
 import { getMaterialVisual } from '@/lib/materialVisuals.js';
 import { buildMaterialModel } from '@/lib/materialModel.js';
 import { createMaterialPrimitives } from '@/lib/materialModelPrimitives.js';
-import { createHouseDrawing, addDrawingElement, addDrawingWalls, normalizeHouseDrawing, calculateHouseDrawing } from '@/lib/houseDrawing.js';
+import { createHouseDrawing, addDrawingElement, addDrawingOpening, addDrawingWalls, normalizeHouseDrawing, calculateHouseDrawing, updateDrawingOpening } from '@/lib/houseDrawing.js';
 import { buildHouseDrawingModel } from '@/lib/houseDrawingModel.js';
 import { drawingWallSystem } from '@/lib/houseDrawingConstruction.js';
 import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
@@ -11,8 +11,10 @@ import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
 const drawingScenes = {
   pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
   'brick-wall': { wall: 'ladrillo-comun' }, 'hollow-wall': { wall: 'ceramico-hueco' }, 'block-wall': { wall: 'bloque-hormigon' }, drywall: { wall: 'tabique-yeso-simple' }, 'drywall-double': { wall: 'tabique-yeso-doble' }, 'drywall-insulated': { wall: 'tabique-acustico' }, 'drywall-rh': { wall: 'tabique-humedo' }, 'drywall-half': { wall: 'tabique-yeso-simple', height: 1.1 }, 'wall-finish': { wall: 'ladrillo-comun', finish: 'full' }, 'plaster-wall': { wall: 'ladrillo-comun', finish: 'rough' },
+  'door-install': { wall: 'ladrillo-comun', finish: 'full', opening: { type: 'door', variant: 'door-hinged', open: 32 } },
+  'window-install': { wall: 'ladrillo-comun', finish: 'rough', opening: { type: 'window', variant: 'window-sliding', open: 38, glazing: 'dvh' } },
 };
-const customIds = `ac-install ac-maintenance ac-preinstall ac-removal baseboard basin bath bath-accessories bidet breaker-mount cable-tray carpet ceiling ceiling-fan cement-wall cistern concrete-demolition concrete-tank concrete-wall conduit-surface conduit-wall countertop deck documentation door-install downpipe drain-chamber drain-maintenance drain-network drywall-frame earthing electric-buried electric-control electric-panel excavation extinguisher faucet faucet-repair flat-roof floor-removal gas-heater gas-network gas-valve generator glazing green-roof grid-ceiling hcca-wall heater-maintenance hood hydrant infiltration inspection instant-heater insulation intercom joinery-paint kitchen-cabinet landscape lighting pavers pendant-light pipe-repair plaster-removal pressure-test pump railing reinforcement rooftop-ac septic service-time sink site-cleaning site-fence site-hut site-layout site-sign skip soak-pit solar-heater stairs steel-frame stove switch-outlet tank tank-float tank-maintenance tile-roof tiled-wall toilet tube-light tv-mount wall-chase wall-demolition wardrobe washer water-buried water-heater water-network water-valve waterproof-wall window-install wood-ceiling wood-floor`.split(' ');
+const customIds = `ac-install ac-maintenance ac-preinstall ac-removal baseboard basin bath bath-accessories bidet breaker-mount cable-tray carpet ceiling ceiling-fan cement-wall cistern concrete-demolition concrete-tank concrete-wall conduit-surface conduit-wall countertop deck documentation downpipe drain-chamber drain-maintenance drain-network drywall-frame earthing electric-buried electric-control electric-panel excavation extinguisher faucet faucet-repair flat-roof floor-removal gas-heater gas-network gas-valve generator glazing green-roof grid-ceiling hcca-wall heater-maintenance hood hydrant infiltration inspection instant-heater insulation intercom joinery-paint kitchen-cabinet landscape lighting pavers pendant-light pipe-repair plaster-removal pressure-test pump railing reinforcement rooftop-ac septic service-time sink site-cleaning site-fence site-hut site-layout site-sign skip soak-pit solar-heater stairs steel-frame stove switch-outlet tank tank-float tank-maintenance tile-roof tiled-wall toilet tube-light tv-mount wall-chase wall-demolition wardrobe washer water-buried water-heater water-network water-valve waterproof-wall wood-ceiling wood-floor`.split(' ');
 export const WORK_SCENE_IDS = [...Object.keys(drawingScenes), ...customIds];
 
 function drawingModel(spec) {
@@ -21,6 +23,12 @@ function drawingModel(spec) {
   else {
     project = addDrawingWalls(project, [[[0, 0], [3, 0]], [[3, 0], [3, 1.2]]]);
     project = normalizeHouseDrawing({ ...project, walls: project.walls.map((wall) => ({ ...wall, height: spec.height || 2.4, thickness: drawingWallSystem(spec.wall).thickness, construction: { system: spec.wall, finish: spec.finish || 'none' } })) });
+    if (spec.opening) {
+      const { type, variant, open, glazing } = spec.opening;
+      project = addDrawingOpening(project, project.walls[0].id, [1.5, 0], type, variant);
+      const wall = project.walls[0], opening = wall.openings[0];
+      project = updateDrawingOpening(project, wall.id, opening.id, { assembly: { ...opening.assembly, open, glazing } });
+    }
   }
   return buildHouseDrawingModel(calculateHouseDrawing(project), { showLot: false });
 }
@@ -135,11 +143,10 @@ export function buildWorkScene(id) {
         for (let x = -1.35; x <= 1.36; x += id === 'pavers' ? .4 : .23) for (const z of [-.5, .35]) box([id === 'pavers' ? .36 : .2, .08, .8], [x, -.05, z], id === 'pavers' ? surface('concrete', '#a09c91') : wood);
       } else if (id === 'drywall-frame') { for (let x = -1.2; x <= 1.21; x += .6) { box([.04, 1.8, .12], [x, .8, -.3], steel); box([.09, 1.8, .03], [x, .8, -.35], steel); } for (const y of [-.1, 1.7]) box([2.5, .04, .15], [0, y, -.3], steel); }
       else { wall(id === 'hcca-wall' ? surface('cellular', '#e3e4de') : id === 'concrete-wall' ? concrete : undefined); if (id === 'tiled-wall') for (let x = -1.2; x < 1.3; x += .4) for (let y = .1; y < 1.8; y += .4) box([.38, .38, .025], [x, y, -.51], surface('ceramic', '#91b0b3')); else if (id === 'baseboard') box([2.8, .16, .08], [0, .03, -.49], wood); else if (id === 'insulation') { box([1.3, 1.75, .15], [-.7, .8, -.46], surface('rockWool', '#cfbf83')); for (const x of [-1.35, -.7, 0]) box([.04, 1.8, .2], [x, .8, -.4], steel); } else if (id === 'waterproof-wall' || id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat(id === 'cement-wall' ? '#7d8a8b' : '#5b6e6d')); else if (id === 'joinery-paint') { box([1.1, 1.6, .08], [0, .8, -.4], wood); material('pintura-rodillo-y-repuesto', .8, [.95, .6, .15]); } }
-    } else if (['door-install', 'window-install', 'railing', 'glazing'].includes(id)) {
+    } else if (['railing', 'glazing'].includes(id)) {
       floor();
       if (id === 'glazing') material('aberturas-vidrio-laminado', 2.1, [0, 1, 0]);
-      else if (id === 'railing') { for (let x = -1.2; x <= 1.21; x += .3) rod([x, .1, 0], [x, 1.5, 0], .025, steel); for (const y of [.1, 1.5]) rod([-1.3, y, 0], [1.3, y, 0], .04, steel); }
-      else { for (const x of [-1.15, 1.15]) box([.5, 2, .16], [x, .9, -.4], surface('gypsum', '#dedbd2')); box([2.8, .25, .16], [0, 1.85, -.4], surface('gypsum', '#dedbd2')); const width = id === 'door-install' ? .95 : 1.7, h = id === 'door-install' ? 1.8 : 1.1, y = id === 'door-install' ? .8 : 1; for (const x of [-width / 2, width / 2]) box([.07, h, .12], [x, y, -.4], wood); for (const dy of [-h / 2, h / 2]) box([width, .07, .12], [0, y + dy, -.4], wood); box([width - .08, h - .08, .04], [0, y, -.4], id === 'door-install' ? wood : surface('translucent', '#92b3be')); }
+      else { for (let x = -1.2; x <= 1.21; x += .3) rod([x, .1, 0], [x, 1.5, 0], .025, steel); for (const y of [.1, 1.5]) rod([-1.3, y, 0], [1.3, y, 0], .04, steel); }
     } else if (['ceiling', 'wood-ceiling', 'grid-ceiling', 'flat-roof', 'green-roof', 'tile-roof'].includes(id)) {
       for (const x of [-1.25, 1.25]) box([.15, 1.25, 1.8], [x, .5, 0], concrete);
       const roofMaterial = id === 'wood-ceiling' ? wood : id === 'green-roof' ? mat('#7e9a68') : white;
