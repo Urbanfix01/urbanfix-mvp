@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "56586120067684c0253b48d19b92bcda9cced7db",
-  "generatedAt": "2026-12-02T20:13:12.393Z",
+  "webCommit": "182ec464918a8962cf8ee311a4e0fba3d8a05fb4",
+  "generatedAt": "2026-12-02T20:27:27.111Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,9 +10,9 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "d6ad3d49ff9a30e6bb300fe696acecd90101ac8be561b3018636fa6147a8fa12",
-    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "3673d4ffe86b27e6abc4d1ed58528f595928baaa7565235091be060dce41e14c",
-    "apps/mobile/embedded-design/workScenes.js": "d44cebc215932f30a29344995bda7462aed3e009a0760f7fcc51422a4fba128a",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "a700d989a08b531324334ccce9def4ec34c7142f8e90e6b6e98281d069d75239",
+    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "a0c55c52f0e4d4fc777ccd94882f2f57ce2c7c63f7dca0b8f63cfd27c4abfec2",
+    "apps/mobile/embedded-design/workScenes.js": "34d4f21cc84b4853a166d5365f6581323f7d2d4c9c99f87769cb95fc63d9b974",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
     "apps/mobile/node_modules/@expo-google-fonts/raleway/400Regular/Raleway_400Regular.ttf": "bf386500b0655a15f11a20c06a459aec2002fa2d1f44e0bc2549a08bb69a8f76",
@@ -133,7 +133,7 @@
     "src/lib/catalogTileSettingModels.js": "fe75baed5d09ba6c3db4e71ab9d1e15368935be81b6de963f0f46221739bf71d",
     "src/lib/catalogTrapModels.js": "61a682addfe11f3f065440568c58004f96e648ab955d133e4f126ef715b40edd",
     "src/lib/catalogTubeSweep.js": "1a17aa62eeb70bddd3aec06293c4c92e42cb58ca149df20562f35389db73a584",
-    "src/lib/catalogValveModels.js": "2d40e10d20cfdb5d0f4921a3f173f57ee1da1a368ebe5c49b9168bd143278f41",
+    "src/lib/catalogValveModels.js": "2f2b43ea21c95f1f090e4256aafac4b955c77ea0b1c5c59f2958bb31a6b7277d",
     "src/lib/catalogVentilationModels.js": "06468f0bbf93521109ae64196821c31a2cd4d0c6dcc9d7f92cda9c3d4a2e3317",
     "src/lib/catalogWaterRegulationModels.js": "0e9a0aa6d8842747dbda2c8466d184fc5a0ab9dbef72f6adc6dce0cc9080ec7b",
     "src/lib/catalogWearableProtection.js": "f52d3dc8bfd646bbd7b70ed3b5fbfee0668188f68b6a0d5ad7d85e3fe7064da9",
@@ -165,6 +165,7 @@
     "src/lib/furnitureAppliances.js": "5e68c610861ea5ec8a044e5b31cafc734ca66be11e51d784eede0d19da02e3d4",
     "src/lib/furnitureCabinetModel.js": "7d8b82b4f5d9b79842344ab944a71cbeb9931bcb28316ba9334563ad7813a893",
     "src/lib/furnitureUpholstery.js": "8c06d8d16465da5edfc6adfa0a102a3a440222b51c8c95b760429d96e87cf610",
+    "src/lib/gasWorkModels.js": "a48eb440633cb50467c7306a6aa6b6aae0f532a732d25ba263e74f60c2d80069",
     "src/lib/heatingWorkModels.js": "88d6006c2aabba7567ae29b61c43fb812e4531d3548748930f0dc0a71972e429",
     "src/lib/houseDrawing.js": "cb156ca5e531d81a7594d3ba0b593d95904f08894870a8bc6d18a535037ce4ff",
     "src/lib/houseDrawingConstruction.js": "1ac97b4fd3661428219ffb3df721b807e1d6457c329088d97923024bf1a9a6c4",
@@ -245,6 +246,6 @@
     "src/lib/waterTankBodyModel.js": "67459e78e59a2729c7ac93322a40217f2eacd21b0e85fe818326daee42d6258d",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "84fee9c1622fa0b3a500b2934dc4019774c40d442a20992ab6303b23e35c491e",
-  "bytes": 4643012
+  "htmlSha256": "f6b411496e671bc9fa138990463626988729fd2d6411218e0af02cb4d0a71ef0",
+  "bytes": 4659759
 }

@@ -66,6 +66,7 @@ export const workPreviews: Record<string, ImageSourcePropType> = {
   "floor-removal": require('../../assets/work-renders/floor-removal.webp'),
   "gas-heater": require('../../assets/work-renders/gas-heater.webp'),
   "gas-network": require('../../assets/work-renders/gas-network.webp'),
+  "gas-regulator": require('../../assets/work-renders/gas-regulator.webp'),
   "gas-valve": require('../../assets/work-renders/gas-valve.webp'),
   "generator": require('../../assets/work-renders/generator.webp'),
   "glazing": require('../../assets/work-renders/glazing.webp'),

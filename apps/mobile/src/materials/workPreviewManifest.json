@@ -257,12 +257,16 @@
       "visiblePixels": 15845
     },
     "gas-network": {
-      "sha256": "b7509c2f2d8c8aff50fcba20487f0c7c288403e10e162ad6ce7ff7701f3812f8",
-      "visiblePixels": 14770
+      "sha256": "2fd9fe43e5e24d3c92fc47e72d150bbe20f21ceac7dab13a38ccc80709ddf522",
+      "visiblePixels": 15457
+    },
+    "gas-regulator": {
+      "sha256": "b8e6aef2ff752888c60d15dca52db15c0d81e7a71437399c5ad429c91a01f5ce",
+      "visiblePixels": 12383
     },
     "gas-valve": {
-      "sha256": "fa7b38e8ea1885542b02f15db0eb22b7200a7689c7fd750303625cadf7fb872f",
-      "visiblePixels": 14770
+      "sha256": "b6c20c09349c191bc5587123fa79064ce835a86798d440dc6c23dba3a977c4b2",
+      "visiblePixels": 13407
     },
     "generator": {
       "sha256": "137f18d3cd9cc812a1b2806b4debae42c24bc5c5b904a7a2a7851313aaa38349",
@@ -568,7 +572,7 @@
     "src/lib/catalogConnectionModels.js": "3b3221371c019ca1e37ce36809e77d31dfc5d6c5b9728a9695b96a023a51988f",
     "src/lib/catalogDuctModels.js": "20f7c2f26219b6455cc278216981f6362e3f1f42934350388021d0edbe87d7af",
     "src/lib/catalogPipeSections.js": "6ce0c65254693a645e6ce259458feb601c6794c4c41611ba337bc779374c0d49",
-    "src/lib/catalogValveModels.js": "b2263a56ba7f0a739a29af9bf87c6941cf90206d08222318c2a1256dd7ce7506",
+    "src/lib/catalogValveModels.js": "bf86e3c6d61711344f73ae3f57b79718718271ff39ea42ab787ff90904bd5b3c",
     "src/lib/catalogPumpModels.js": "a0dc728028693270656df9789d4c01192920c9079f6248b64b33f26d80b47507",
     "src/lib/catalogPumpAccessories.js": "614ee30bee2aaa65b9554d0b58d24663b8603b60299a378658f748724f1afcdf",
     "src/lib/catalogRainModels.js": "18877e30d2347e0c1224b0e33bf177dc890f4a7c0c092b8f5d5bf548cdd6a06e",
@@ -669,8 +673,9 @@
     "src/lib/hvacComponentModels.js": "e115ecfe074506a818ff1585f77513b83aea6be07aada8418da176969dc43d6d",
     "src/lib/climateWorkModels.js": "f89114876a86ff89b78c90d055939bdee02666ec53d1c82e5d0b4337481b9161",
     "src/lib/heatingWorkModels.js": "c5bc7c3a00cbcb6196c1feb5ab048fb9b537ca237491fae6c5599f452992ac7e",
+    "src/lib/gasWorkModels.js": "49ecd7237aeec69e56656fa2723a0e20b22a2285d2db5a7c62648ed8fb9c1fd1",
     "src/lib/pipeMaterialScene.js": "dff3f0d0adf2b02fee705dc4a6ec2de8f87adff9813b8db72623720a55bd057d",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "d44cebc215932f30a29344995bda7462aed3e009a0760f7fcc51422a4fba128a"
+    "mobile/embedded-design/workScenes.js": "34d4f21cc84b4853a166d5365f6581323f7d2d4c9c99f87769cb95fc63d9b974"
   }
 }

@@ -45,8 +45,9 @@ export const constructionLibraryTrades = [
     ['cable-tray', 'Bandeja portacables', 'Bandeja galvanizada ranurada con ménsulas y cables.'],
   ]),
   reference('instalaciones-de-gas', 'Gas', 'Instalaciones de gas', [
-    ['gas-network', 'Tendido de gas', 'Recorrido esquemático de cañería y accesorios.'],
-    ['gas-valve', 'Llave de corte de gas', 'Llave de corte sobre un tramo de la red.'],
+    ['gas-network', 'Tendido de gas', 'Cañería de acero revestido con derivación en tee, unión roscada y abrazaderas.'],
+    ['gas-valve', 'Llave de corte de gas', 'Cuerpo de bronce, extremos roscados y manija amarilla de mariposa.'],
+    ['gas-regulator', 'Regulador y gabinete', 'Gabinete abierto con puerta ventilada, regulador de fundición y uniones visibles.'],
     ['instant-heater', 'Calefón y conducto de evacuación', 'Carcasa ranurada, mandos y conducto de chapa con boca abierta.'],
     ['heater-maintenance', 'Mantenimiento de calefón', 'Cubierta retirada para ver el intercambiador aleteado, el cuerpo de mando y el quemador.'],
     ['water-heater', 'Termotanque de acumulación', 'Depósito de pie con carcasa esmaltada, conexiones de agua y salida superior.'],
