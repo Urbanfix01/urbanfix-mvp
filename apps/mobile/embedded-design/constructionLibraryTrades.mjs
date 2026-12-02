@@ -13,6 +13,8 @@ export const constructionLibraryTrades = [
     ['tank-float', 'Tanque con flotante', 'Tanque de reserva y flotante de llenado.'],
     ['cistern', 'Cisterna de reserva', 'Depósito bajo de reserva de agua y su apoyo.'],
     ['water-network', 'Tendidos de agua fría y caliente', 'Trazados de distribución con recorridos diferenciados.'],
+    ['water-buried', 'Cañería de agua enterrada', 'Caño de termofusión y unión sobre una cama de arena.'],
+    ['concrete-tank', 'Depósito de hormigón', 'Depósito en corte con revestimiento, registro y conexiones pasamuros.'],
   ]),
   reference('artefactos-sanitarios', 'Plomería', 'Sanitarios', [
     ['basin', 'Lavatorio y conexiones', 'Lavatorio, grifería y tomas de agua.'],
@@ -21,11 +23,13 @@ export const constructionLibraryTrades = [
   ]),
   reference('desagues-cloacales', 'Plomería', 'Agua y cloaca', [
     ['drain-network', 'Ramal cloacal en PVC', 'Tendido y cambios de dirección de una cañería de desagüe.'],
-    ['drain-chamber', 'Cámara de inspección', 'Cámara de inspección y tapa de acceso.'],
+    ['drain-chamber', 'Cámara de inspección', 'Tapa, empalmes y canaleta vistos en corte.'],
+    ['septic', 'Cámara séptica', 'Depósito en corte con dos compartimentos y registros separados.'],
+    ['soak-pit', 'Pozo absorbente', 'Anillos premoldeados perforados con su registro de inspección.'],
   ]),
   reference('desagues-pluviales', 'Plomería', 'Desagües pluviales', [
     ['downpipe', 'Bajada pluvial y rejilla', 'Recorrido del desagüe y rejilla de captación.'],
-    ['infiltration', 'Drenaje de infiltración', 'Ramales perforados de un sistema de infiltración.'],
+    ['infiltration', 'Drenaje de infiltración', 'Ramales perforados sobre grava con geotextil visible en el corte.'],
   ], 'La capacidad de desagüe y la aptitud del terreno se verifican en obra.'),
   reference('instalaciones-electricas', 'Electricidad', 'Instalaciones eléctricas', [
     ['electric-panel', 'Tablero eléctrico', 'Gabinete, protecciones y espacio de distribución.'],
