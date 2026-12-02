@@ -5,7 +5,7 @@
       "visiblePixels": 2887
     },
     "fence": {
-      "sha256": "7429ec48f371d3df7b17ea5085898e7a437e445c35b2fc287bd81b3d2d9004af",
+      "sha256": "e9e17761f8d2117434dbedd9e12beb50f17b74fd68be66b8847c974e1dca63ca",
       "visiblePixels": 8770
     },
     "subfloor": {
@@ -189,7 +189,7 @@
       "visiblePixels": 13280
     },
     "downpipe": {
-      "sha256": "a9cc5ab81760f58b260b51757fc12209dd67c8772b782fcf07d81055801f1a76",
+      "sha256": "aeaf5b993e7eb37ff6c9299c26b0448666349172ddb65612bec31fc19c30528f",
       "visiblePixels": 14770
     },
     "drain-chamber": {
@@ -237,7 +237,7 @@
       "visiblePixels": 14756
     },
     "faucet-repair": {
-      "sha256": "42644e316e60b1889f923a70dfc71fca34240dbc0a55fe6405f4d314130d47c9",
+      "sha256": "6ccf27e4d7aa38c4c864755280d574345ed5410f7882d0d9b3daf27f4330d27e",
       "visiblePixels": 13832
     },
     "flat-roof": {
@@ -281,8 +281,8 @@
       "visiblePixels": 14700
     },
     "heater-maintenance": {
-      "sha256": "898b1edaa3c7f2c07b2ce1fa327a58fc3e5831662cb7a6f1acb28423b817b94d",
-      "visiblePixels": 13808
+      "sha256": "13c53a05f156860ded729cbaaea6e3b26508b9beb9981c2409e89a1eac58853e",
+      "visiblePixels": 13809
     },
     "hood": {
       "sha256": "9de383181d96c82abbe647888f2db2c5bb5c0d1a4b57287048f95689a0c2000f",
@@ -510,16 +510,21 @@
     "src/lib/materialsCatalog.js": "eceaa32b22cda8e5a1d88c40a7816972ed230736ee4a88ff13dd225135912e4d",
     "src/lib/plumbingVisuals.js": "f87bb8c42391e62bfea355b059c6aae199449f4633ce67ea1a87a293143eaf76",
     "src/lib/constructionMaterialVisuals.js": "a032a77ac5200be2840a9be38a433196789a9af1c994a8aeb1048dbf89cd9c98",
-    "src/lib/catalogMaterialVisuals.js": "3169424ced8e5f35762c8aea4ae8736d397b77a05cc73effb6f7986f90e5e42c",
+    "src/lib/catalogMaterialVisuals.js": "5825bbcbe86d6722e8b2f80d860809fbcfda39788f92a897c97a2bfdf72a1205",
     "src/lib/materialVisuals.js": "e1bfa6129a118f961cd9914350168870782f8a2d3006864470d3a37573275cab",
-    "src/lib/materialSurfaces.js": "df4cea74d874505c2598749a1cfacca4983a27940ecec892a289e9ed7f1369fb",
+    "src/lib/materialSurfaces.js": "9fe74e282b2861f26e1ace273b680f654c78dfc98a9da023a424efabbab5eda0",
     "src/lib/pipeMaterialModel.js": "ba6f2b7055a7038ba08570e98db891e8f143245887c98ca193bf0f2d4eee7020",
     "src/lib/constructionMaterialModel.js": "640e44449cfe8b4af5d35c383fab63a9a9f01c6c2ece3e0fbc913953811337e0",
-    "src/lib/materialModelPrimitives.js": "458a66f2c05f001a7acbf61e745a51451a7cd0c40f20e7531ca5d72900ce4da9",
-    "src/lib/catalogConstructionModels.js": "50f5dbe09ad86f87602385be5c8873833fbef91825dde5d2fcfc5224c81a2243",
-    "src/lib/catalogPlumbingModels.js": "1532560ececd8ac9664454918ba01b99b9f17861110d21f7784d1bc351c6caff",
-    "src/lib/catalogEquipmentModels.js": "86a80bfd3456d270c37c1b0b8130df3f3fd4a291fdd28006dc82ece786ca632c",
-    "src/lib/catalogElectricalModels.js": "9c84f44d0ac690ba0a2f05995cc1205b9a801a6973ce038e82b631b56a4e1162",
+    "src/lib/materialModelPrimitives.js": "aadfe84c1762c450bcde287859aca2b87430b423647f617e4f22cd228b9827dc",
+    "src/lib/catalogFinishSamples.js": "b107f0c060fe27b523bb960c65540ee744c54e0716ca1256e5a96a60d132d769",
+    "src/lib/catalogConstructionModels.js": "0d7248eaec05c83bec0bbc004e6c7fab612639c12e3c137961bc2dbfd87785bd",
+    "src/lib/catalogDrainModels.js": "2c3c299b570eacd6c49c5c6b270ba00dac1578c2ad5e85350c22029cb8f723e7",
+    "src/lib/catalogTapCartridges.js": "5a37b9024b3c0896b57a2db7a40442e80ac86aafe3e20afd45911c828be34a9f",
+    "src/lib/catalogHoseModels.js": "70808d804b9efb7ee829466fcd051d0692ae7df2a7891d682b9214e1dfc1e195",
+    "src/lib/catalogPlumbingModels.js": "71cabc833c36025bcc1dfae043ddf496c3a665ed67d4b5da455ab84489788a08",
+    "src/lib/catalogWireModels.js": "3691625e0ecc9a210559b0d620d1be0adef51ff9ab8bfd926fc121417d3c4865",
+    "src/lib/catalogEquipmentModels.js": "be09b772432a22d802c17beac85733bab09037a900c56cede7d6a8bb1bcb87f1",
+    "src/lib/catalogElectricalModels.js": "1bb188ee339e70a74eaee7b7fd75cd3d6bc48b0fee6eefa8653ead98d0b9e70a",
     "src/lib/catalogMaterialModel.js": "27fdb6dcd42f903167ae8da2d4c9357790cbc336543943d077187af0933c6e18",
     "src/lib/materialModel.js": "cf423b172d893c23b1c1910be4cb48bccd1d6b0698dc399f2b1c712c2d7570b6",
     "src/lib/nisnovichMaterialTables.js": "40435b4d77f4e3ce97bafe35e60fc17a322b2e9d52c0fc7636719e3017869d6e",
