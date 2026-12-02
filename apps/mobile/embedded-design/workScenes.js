@@ -39,13 +39,13 @@ export function buildWorkScene(id) {
     model.scale.setScalar(size / Math.max(extent.x, extent.y, extent.z)); model.position.set(...p); model.rotation.set(...rotation); c.model.add(model); return model;
   };
   const floor = (color = concrete) => box([3.2, .1, 2.1], [0, -.15, 0], color);
-  const wall = (color = mat('#d9dfdc')) => box([2.9, 2, .1], [0, .9, -.58], color);
+  const wall = (color = surface('gypsum', '#dedbd2')) => box([2.9, 2, .1], [0, .9, -.58], color);
   const pipeRun = (color, elevated = false) => {
     const y = elevated ? .72 : .15;
     path([[-1.3, y, 0], [-.6, y, 0], [-.55, y + .5, 0], [.5, y + .5, 0], [.55, y + 1.2, 0]], .055, color, .038);
     for (const p of [[-.95, y, 0], [.55, y + 1, 0]]) { ring(.075, .055, .045, p, steel, [1, 0, 0]); box([.2, .04, .1], [p[0], p[1], -.07], steel); }
   };
-  const rubble = () => { for (let i = 0; i < 18; i++) c.add(new THREE.IcosahedronGeometry(.08 + i % 3 * .025, 0), [Math.sin(i * 2.3) * 1.2, -.02 + i % 2 * .05, Math.cos(i * 3.1) * .65], i % 2 ? concrete : mat('#b2785c')); };
+  const rubble = () => { for (let i = 0; i < 18; i++) c.add(new THREE.IcosahedronGeometry(.08 + i % 3 * .025, 0), [Math.sin(i * 2.3) * 1.2, -.02 + i % 2 * .05, Math.cos(i * 3.1) * .65], i % 2 ? concrete : surface('clay', '#b2785c')); };
   const tool = () => material('herramientas-martillo', .9, [1, .1, .3], [0, 0, -.5]);
   const ac = (open = false, detached = false) => {
     floor(); wall(); round([1.9, .58, .42], [-.2, 1.42, detached ? .65 : -.25], white);
@@ -59,8 +59,8 @@ export function buildWorkScene(id) {
   const cabinet = (wardrobe = false) => {
     floor(); wall(); const h = wardrobe ? 1.8 : .85;
     box([2.3, h, .65], [0, h / 2, -.05], wood);
-    for (const x of [-.75, 0, .75]) { box([.71, h - .06, .045], [x, h / 2, .3], mat('#d7ded9')); rod([x + .19, h / 2 - .09, .35], [x + .19, h / 2 + .09, .35], .018, steel); }
-    if (!wardrobe) { box([2.4, .08, .79], [0, h + .06, -.05], mat('#8c999d')); box([2.2, .5, .3], [0, 1.6, -.35], wood); }
+    for (const x of [-.75, 0, .75]) { box([.71, h - .06, .045], [x, h / 2, .3], surface('paintedSheet', '#d7ded9')); rod([x + .19, h / 2 - .09, .35], [x + .19, h / 2 + .09, .35], .018, steel); }
+    if (!wardrobe) { box([2.4, .08, .79], [0, h + .06, -.05], surface('concrete', '#a39f96')); box([2.2, .5, .3], [0, 1.6, -.35], wood); }
   };
   try {
     if (['toilet', 'bidet', 'basin', 'sink', 'bath-accessories', 'faucet', 'bath', 'washer'].includes(id)) {
@@ -82,14 +82,14 @@ export function buildWorkScene(id) {
       if (id === 'tank-maintenance') tool();
     } else if (['water-network', 'water-buried', 'drain-network', 'downpipe', 'gas-network', 'pipe-repair', 'drain-maintenance'].includes(id)) {
       floor(); if (id !== 'water-buried') wall();
-      const color = id === 'gas-network' ? mat('#b79a53') : /drain|downpipe/.test(id) ? mat('#7e9296') : mat('#579987');
+      const color = id === 'gas-network' ? surface('paintedMetal', '#b79a53') : /drain|downpipe/.test(id) ? surface('sanitary', '#7e9296') : surface('ppr', '#579987');
       pipeRun(color);
-      if (id === 'water-network') path([[-1.3, .35, .18], [-.7, .35, .18], [-.7, 1.3, .18], [.8, 1.3, .18]], .05, mat('#b57560'), .035);
-      if (id === 'water-buried') { for (const z of [-.55, .55]) box([3, .32, .5], [0, -.03, z], mat('#9e9279')); }
+      if (id === 'water-network') path([[-1.3, .35, .18], [-.7, .35, .18], [-.7, 1.3, .18], [.8, 1.3, .18]], .05, surface('ppr', '#b57560'), .035);
+      if (id === 'water-buried') { for (const z of [-.55, .55]) box([3, .32, .5], [0, -.03, z], surface('soil', '#9e9279')); }
       if (id === 'downpipe') material('sanitaria-rejilla-de-desague', .45, [.55, .03, .2]);
       if (/maintenance|repair/.test(id)) { material(id === 'pipe-repair' ? 'sanitaria-llave-de-cano' : 'sanitaria-guia-destapacanerias', 1.2, [.7, .3, .7]); material('sanitaria-tapon-sanitario-pvc', .3, [-.7, .05, .55]); }
     } else if (['drain-chamber', 'septic', 'soak-pit', 'infiltration', 'concrete-tank'].includes(id)) {
-      floor(mat('#9e9279'));
+      floor(surface('soil', '#9e9279'));
       if (id === 'infiltration') { for (const z of [-.5, 0, .5]) { tube(.09, .065, 2.4, [0, .03, z], mat('#788d93')); for (let x = -1; x <= 1; x += .25) cyl(.022, .01, [x, .12, z], dark); } }
       else if (id === 'septic' || id === 'soak-pit') { cyl(.68, 1.2, [0, .5, 0], id === 'septic' ? mat('#59696c') : concrete); cyl(.7, .08, [0, 1.16, 0], concrete); tube(.12, .085, 1.1, [1, .8, 0], mat('#7d9294')); }
       else { material('sanitaria-camara-de-inspeccion', id === 'concrete-tank' ? 2 : 1.4, [0, .5, 0]); material('sanitaria-tapa-de-camara-de-inspeccion', 1.2, [0, 1.4, .3]); }
@@ -123,33 +123,33 @@ export function buildWorkScene(id) {
       else { round([1.7, .9, .9], [0, .4, 0], mat('#526e6a')); cyl(.3, .5, [.65, .45, .1], steel, [1, 0, 0]); }
     } else if (['wall-demolition', 'concrete-demolition', 'floor-removal', 'plaster-removal', 'wall-chase'].includes(id)) {
       floor();
-      if (id === 'floor-removal') { for (let x = -1; x < 1.1; x += .5) box([.46, .05, .8], [x, -.05, -.35], mat('#91a9ab')); box([.8, .06, .8], [.5, .25, .5], mat('#91a9ab')).rotation.z = .45; }
-      else if (id === 'wall-chase') { box([1.1, 1.8, .2], [-.75, .8, -.4], mat('#b68d73')); box([1.1, 1.8, .2], [.75, .8, -.4], mat('#b68d73')); rod([0, 0, -.4], [0, 1.6, -.4], .04, steel); }
-      else { box([1, 1.8, .25], [-.9, .8, -.4], id === 'concrete-demolition' ? concrete : mat('#ac7d63')); box([1.2, .55, .25], [.4, .18, -.4], concrete); if (id === 'concrete-demolition') for (const x of [-.2, .2, .6]) rod([x, .3, -.4], [x, 1.3, -.4], .025, steel); }
+      if (id === 'floor-removal') { for (let x = -1; x < 1.1; x += .5) box([.46, .05, .8], [x, -.05, -.35], surface('ceramic', '#91a9ab')); box([.8, .06, .8], [.5, .25, .5], surface('ceramic', '#91a9ab')).rotation.z = .45; }
+      else if (id === 'wall-chase') { box([1.1, 1.8, .2], [-.75, .8, -.4], surface('clay', '#b68d73')); box([1.1, 1.8, .2], [.75, .8, -.4], surface('clay', '#b68d73')); rod([0, 0, -.4], [0, 1.6, -.4], .04, steel); }
+      else { box([1, 1.8, .25], [-.9, .8, -.4], id === 'concrete-demolition' ? concrete : surface('clay', '#ac7d63')); box([1.2, .55, .25], [.4, .18, -.4], concrete); if (id === 'concrete-demolition') for (const x of [-.2, .2, .6]) rod([x, .3, -.4], [x, 1.3, -.4], .025, steel); }
       rubble(); tool();
     } else if (['kitchen-cabinet', 'wardrobe', 'countertop'].includes(id)) cabinet(id === 'wardrobe');
     else if (['wood-floor', 'carpet', 'deck', 'pavers', 'baseboard', 'tiled-wall', 'joinery-paint', 'waterproof-wall', 'insulation', 'hcca-wall', 'cement-wall', 'drywall-frame', 'concrete-wall'].includes(id)) {
       floor();
       if (id === 'carpet') { box([2.9, .06, 1.8], [0, -.06, 0], surface('fabric')); tube(.14, .1, 1.8, [1.35, .08, 0], surface('fabric'), [0, 0, 1]); }
       else if (['wood-floor', 'deck', 'pavers'].includes(id)) {
-        for (let x = -1.35; x <= 1.36; x += id === 'pavers' ? .4 : .23) for (const z of [-.5, .35]) box([id === 'pavers' ? .36 : .2, .08, .8], [x, -.05, z], id === 'carpet' ? surface('fabric') : id === 'pavers' ? mat('#98a29b') : wood);
+        for (let x = -1.35; x <= 1.36; x += id === 'pavers' ? .4 : .23) for (const z of [-.5, .35]) box([id === 'pavers' ? .36 : .2, .08, .8], [x, -.05, z], id === 'pavers' ? surface('concrete', '#a09c91') : wood);
       } else if (id === 'drywall-frame') { for (let x = -1.2; x <= 1.21; x += .6) { box([.04, 1.8, .12], [x, .8, -.3], steel); box([.09, 1.8, .03], [x, .8, -.35], steel); } for (const y of [-.1, 1.7]) box([2.5, .04, .15], [0, y, -.3], steel); }
-      else { wall(id === 'hcca-wall' ? mat('#e3e4de') : id === 'concrete-wall' ? concrete : undefined); if (id === 'tiled-wall') for (let x = -1.2; x < 1.3; x += .4) for (let y = .1; y < 1.8; y += .4) box([.38, .38, .025], [x, y, -.51], mat('#91b0b3')); else if (id === 'baseboard') box([2.8, .16, .08], [0, .03, -.49], wood); else if (id === 'insulation') { box([1.3, 1.75, .15], [-.7, .8, -.46], mat('#cfbf83')); for (const x of [-1.35, -.7, 0]) box([.04, 1.8, .2], [x, .8, -.4], steel); } else if (id === 'waterproof-wall' || id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat(id === 'cement-wall' ? '#7d8a8b' : '#5b6e6d')); else if (id === 'joinery-paint') { box([1.1, 1.6, .08], [0, .8, -.4], wood); material('pintura-rodillo-y-repuesto', .8, [.95, .6, .15]); } }
+      else { wall(id === 'hcca-wall' ? surface('cellular', '#e3e4de') : id === 'concrete-wall' ? concrete : undefined); if (id === 'tiled-wall') for (let x = -1.2; x < 1.3; x += .4) for (let y = .1; y < 1.8; y += .4) box([.38, .38, .025], [x, y, -.51], surface('ceramic', '#91b0b3')); else if (id === 'baseboard') box([2.8, .16, .08], [0, .03, -.49], wood); else if (id === 'insulation') { box([1.3, 1.75, .15], [-.7, .8, -.46], surface('rockWool', '#cfbf83')); for (const x of [-1.35, -.7, 0]) box([.04, 1.8, .2], [x, .8, -.4], steel); } else if (id === 'waterproof-wall' || id === 'cement-wall') box([1.5, 1.85, .025], [-.65, .85, -.51], mat(id === 'cement-wall' ? '#7d8a8b' : '#5b6e6d')); else if (id === 'joinery-paint') { box([1.1, 1.6, .08], [0, .8, -.4], wood); material('pintura-rodillo-y-repuesto', .8, [.95, .6, .15]); } }
     } else if (['door-install', 'window-install', 'railing', 'glazing'].includes(id)) {
       floor();
       if (id === 'glazing') material('aberturas-vidrio-laminado', 2.1, [0, 1, 0]);
       else if (id === 'railing') { for (let x = -1.2; x <= 1.21; x += .3) rod([x, .1, 0], [x, 1.5, 0], .025, steel); for (const y of [.1, 1.5]) rod([-1.3, y, 0], [1.3, y, 0], .04, steel); }
-      else { for (const x of [-1.15, 1.15]) box([.5, 2, .16], [x, .9, -.4], mat('#d9dfdc')); box([2.8, .25, .16], [0, 1.85, -.4], mat('#d9dfdc')); const width = id === 'door-install' ? .95 : 1.7, h = id === 'door-install' ? 1.8 : 1.1, y = id === 'door-install' ? .8 : 1; for (const x of [-width / 2, width / 2]) box([.07, h, .12], [x, y, -.4], wood); for (const dy of [-h / 2, h / 2]) box([width, .07, .12], [0, y + dy, -.4], wood); box([width - .08, h - .08, .04], [0, y, -.4], id === 'door-install' ? wood : mat('#92b3be')); }
+      else { for (const x of [-1.15, 1.15]) box([.5, 2, .16], [x, .9, -.4], surface('gypsum', '#dedbd2')); box([2.8, .25, .16], [0, 1.85, -.4], surface('gypsum', '#dedbd2')); const width = id === 'door-install' ? .95 : 1.7, h = id === 'door-install' ? 1.8 : 1.1, y = id === 'door-install' ? .8 : 1; for (const x of [-width / 2, width / 2]) box([.07, h, .12], [x, y, -.4], wood); for (const dy of [-h / 2, h / 2]) box([width, .07, .12], [0, y + dy, -.4], wood); box([width - .08, h - .08, .04], [0, y, -.4], id === 'door-install' ? wood : surface('translucent', '#92b3be')); }
     } else if (['ceiling', 'wood-ceiling', 'grid-ceiling', 'flat-roof', 'green-roof', 'tile-roof'].includes(id)) {
       for (const x of [-1.25, 1.25]) box([.15, 1.25, 1.8], [x, .5, 0], concrete);
       const roofMaterial = id === 'wood-ceiling' ? wood : id === 'green-roof' ? mat('#7e9a68') : white;
       box([2.8, .14, 2], [0, 1.2, 0], roofMaterial);
       for (let x = -1.25; x < 1.3; x += .35) {
-        if (id === 'tile-roof') for (let z = -.75; z < .9; z += .35) cyl(.16, .4, [x, 1.35 + Math.abs(z) * .1, z], mat('#b87457'), [0, 0, 1]);
+        if (id === 'tile-roof') for (let z = -.75; z < .9; z += .35) cyl(.16, .4, [x, 1.35 + Math.abs(z) * .1, z], surface('clay', '#b87457'), [0, 0, 1]);
         else if (id === 'grid-ceiling') { box([.025, .04, 2], [x, 1.3, 0], steel); for (const z of [-.5, 0, .5]) box([2.7, .04, .025], [0, 1.3, z], steel); }
         else if (id === 'wood-ceiling') box([.025, .01, 2], [x, 1.28, 0], dark);
       }
-      if (id === 'flat-roof') { box([1.4, .05, 2], [-.7, 1.3, 0], mat('#70858b')); tube(.08, .06, .7, [1, 1.2, .65], steel, [0, 1, 0]); }
+      if (id === 'flat-roof') { box([1.4, .05, 2], [-.7, 1.3, 0], surface('rubber', '#586368')); tube(.08, .06, .7, [1, 1.2, .65], steel, [0, 1, 0]); }
       if (id === 'green-roof') for (let i = 0; i < 24; i++) sphere([.08, .06, .08], [Math.sin(i * 2.3) * 1.2, 1.32, Math.cos(i * 3) * .8], mat('#548361'));
     } else if (['stairs', 'steel-frame', 'reinforcement'].includes(id)) {
       floor();
@@ -162,12 +162,12 @@ export function buildWorkScene(id) {
       else if (id === 'service-time') { material('seguridad-casco-de-seguridad', .95, [-.6, .45, 0]); cyl(.5, .12, [.65, .58, .1], white, [0, 0, 1]); rod([.65, .58, .18], [.65, .94, .18], .018, dark); rod([.65, .58, .18], [.95, .45, .18], .018, dark); }
       else { round([.7, 1.05, .2], [-.5, .56, .1], mat('#bd8a42')); box([.48, .3, .025], [-.5, .84, .22], mat('#92ac9c')); cyl(.17, .04, [-.5, .45, .23], dark, [0, 0, 1]); for (const x of [-.65, -.35]) path([[x, .1, .17], [x + .8, .05, .3], [x + 1.2, .15, .1]], .02, x < -.5 ? dark : mat('#b45a50')); }
     } else if (['site-cleaning', 'site-sign', 'site-fence', 'site-hut', 'site-layout', 'excavation', 'skip', 'landscape', 'extinguisher'].includes(id)) {
-      floor(id === 'landscape' ? mat('#7c9569') : undefined);
+      floor(id === 'landscape' ? surface('soil', '#7c9569') : undefined);
       if (id === 'site-sign') { for (const x of [-.85, .85]) rod([x, -.05, 0], [x, 1.9, 0], .045, wood); box([2, 1, .07], [0, 1.2, 0], white); for (let y = .95; y < 1.55; y += .15) box([1.5, .03, .01], [0, y, .04], mat('#7e9299')); }
-      else if (id === 'site-fence') for (let x = -1.4; x < 1.5; x += .4) { box([.38, 1.6, .07], [x, .7, 0], mat('#7d9490')); }
-      else if (id === 'site-hut') { box([2.2, 1.5, 1.2], [0, .65, 0], mat('#94a5a4')); box([2.4, .08, 1.4], [0, 1.45, 0], steel); box([.5, 1.2, .02], [-.55, .5, .62], wood); box([.6, .45, .02], [.55, .9, .62], mat('#b4d1d6')); }
+      else if (id === 'site-fence') for (let x = -1.4; x < 1.5; x += .4) { box([.38, 1.6, .07], [x, .7, 0], surface('galvanized', '#7d9490')); }
+      else if (id === 'site-hut') { box([2.2, 1.5, 1.2], [0, .65, 0], surface('paintedSheet', '#94a5a4')); box([2.4, .08, 1.4], [0, 1.45, 0], steel); box([.5, 1.2, .02], [-.55, .5, .62], wood); box([.6, .45, .02], [.55, .9, .62], mat('#b4d1d6')); }
       else if (id === 'site-layout') { for (const x of [-1, 1]) for (const z of [-.6, .6]) { rod([x, -.1, z], [x, .4, z], .03, wood); } for (const z of [-.6, .6]) rod([-1, .3, z], [1, .3, z], .009, mat('#d78c4c')); for (const x of [-1, 1]) rod([x, .3, -.6], [x, .3, .6], .009, mat('#d78c4c')); }
-      else if (id === 'excavation') { for (const z of [-.7, .7]) box([2.9, .4, .55], [0, .04, z], mat('#ac977a')); rubble(); }
+      else if (id === 'excavation') { for (const z of [-.7, .7]) box([2.9, .4, .55], [0, .04, z], surface('soil', '#ac977a')); rubble(); }
       else if (id === 'skip') { box([2, .06, 1.1], [0, .05, 0], mat('#b88742')); for (const z of [-.55, .55]) box([2.1, .8, .07], [0, .4, z], mat('#b88742')); for (const x of [-1, 1]) box([.07, .8, 1.1], [x, .4, 0], mat('#b88742')); rubble(); }
       else if (id === 'extinguisher') { wall(); cyl(.25, 1.1, [0, .65, -.2], mat('#ac433c')); round([.3, .1, .15], [0, 1.3, -.2], dark); path([[0, 1.25, -.2], [.3, 1.15, -.2], [.35, .7, -.2]], .025, dark); }
       else if (id === 'landscape') { for (let i = 0; i < 50; i++) rod([Math.sin(i * 2.3) * 1.3, -.08, Math.cos(i * 3) * .85], [Math.sin(i * 2.3) * 1.3, .08, Math.cos(i * 3) * .85], .012, mat('#538256')); }

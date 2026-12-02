@@ -32,6 +32,7 @@ const bundle = await build({
       import * as THREE from 'three';
       import { buildWorkScene } from ${JSON.stringify(path.join(mobile, 'embedded-design/workScenes.js'))};
       import { createConstructionMaterialScene } from ${fromWeb('pipeMaterialScene.js')};
+      import { addMaterialReflections } from ${fromWeb('materialStudio.js')};
       import { disposeMaterialModel } from ${fromWeb('constructionMaterialModel.js')};
 
       window.renderPreviews = () => {
@@ -47,6 +48,7 @@ const bundle = await build({
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.1;
         const scene = createConstructionMaterialScene();
+        const releaseReflections = addMaterialReflections(renderer, scene, .5);
         scene.background.set('#F3ECE7');
         const pixels = new Uint8Array(width * height * 4);
         const results = [];
@@ -107,6 +109,7 @@ const bundle = await build({
             }
           }
         } finally {
+          releaseReflections();
           renderer.dispose();
           renderer.forceContextLoss();
         }

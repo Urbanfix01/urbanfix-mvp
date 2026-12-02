@@ -15,12 +15,14 @@ const entry = `
 import * as THREE from 'three';
 import { WORK_SCENE_IDS, buildWorkScene } from ${workSource};
 import { createConstructionMaterialScene, fitConstructionMaterialCamera } from ${moduleAt('pipeMaterialScene.js')};
+import { addMaterialReflections } from ${moduleAt('materialStudio.js')};
 import { disposeMaterialModel } from ${moduleAt('constructionMaterialModel.js')};
 window.captureWork = () => {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(320, 240); renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const scene = createConstructionMaterialScene(), camera = new THREE.PerspectiveCamera(38, 4 / 3, .01, 100), images = [];
+  const releaseReflections = addMaterialReflections(renderer, scene, .53);
   try {
     for (const id of WORK_SCENE_IDS) {
       const model = buildWorkScene(id);
@@ -55,7 +57,7 @@ window.captureWork = () => {
       }
     }
     return images;
-  } finally { renderer.dispose(); renderer.forceContextLoss(); }
+  } finally { releaseReflections(); renderer.dispose(); renderer.forceContextLoss(); }
 };`;
 const bundle = await build({ stdin: { contents: entry, resolveDir: web }, bundle: true, write: false, format: 'iife', target: 'es2020', metafile: true,
   plugins: [{ name: 'canonical-work-models', setup(build) { build.onResolve({ filter: /^@\// }, ({ path: id }) => ({ path: path.join(web, 'src', id.slice(2)) })); } }] });

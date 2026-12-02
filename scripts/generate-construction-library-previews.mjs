@@ -32,6 +32,7 @@ const bundle = await build({
     import { buildPipeNetwork, DEFAULT_PIPE_NETWORK } from ${lib('pipeNetwork')};
     import { buildPipeNetworkModel } from ${lib('pipeNetworkModel')};
     import { createConstructionMaterialScene } from ${lib('pipeMaterialScene')};
+    import { addMaterialReflections } from ${lib('materialStudio')};
     import { disposeMaterialModel } from ${lib('constructionMaterialModel')};
 
     function wall(id) {
@@ -96,6 +97,7 @@ const bundle = await build({
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
       const scene = createConstructionMaterialScene();
+      const releaseReflections = addMaterialReflections(renderer, scene, .5);
       scene.background.set('#F3ECE7');
       const camera = new THREE.OrthographicCamera(-width / height, width / height, 1, -1, .01, 100);
       const pixels = new Uint8Array(width * height * 4);
@@ -128,6 +130,7 @@ const bundle = await build({
           }
         })));
       } finally {
+        releaseReflections();
         renderer.dispose();
         renderer.forceContextLoss();
       }
