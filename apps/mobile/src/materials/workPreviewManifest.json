@@ -93,16 +93,16 @@
       "visiblePixels": 14735
     },
     "ac-maintenance": {
-      "sha256": "89512d3a7cfa10c5f41d8d17ef848ba8b1306a8022d424f56e41b8e23ab3fb27",
-      "visiblePixels": 14443
+      "sha256": "4e61c9de5d9aa61ccb3ee4ec009a42159de3730559c2916b07ad1a48abe6c7fd",
+      "visiblePixels": 14437
     },
     "ac-preinstall": {
       "sha256": "9c3eac6df3d9ce4af818f41263250840012248a3c2704f5e4b2845ebc3b0f4fb",
       "visiblePixels": 14756
     },
     "ac-removal": {
-      "sha256": "57595485021ec8dd37fe80c7ccabedb559ca414ccf845d7f8d5ee94a0415e5ef",
-      "visiblePixels": 14821
+      "sha256": "f03999f34e1fe7375837eecdac20bfefcac2ed7f25d78d50f0c068be0390a2f3",
+      "visiblePixels": 14798
     },
     "baseboard": {
       "sha256": "ea721dd4fc6282b4defc67de5f3b4b82268fb175efe06f94fa8aa34046bc1a97",
@@ -153,8 +153,8 @@
       "visiblePixels": 10510
     },
     "concrete-demolition": {
-      "sha256": "857518a0daa3f4251b32d27860296943137c5333e07fb4e665d1a5f622ae22b0",
-      "visiblePixels": 10021
+      "sha256": "b5c319634eaa1bdd37d7f15c4835c1380e38750341f9b62531f9806ff935e2dd",
+      "visiblePixels": 10015
     },
     "concrete-tank": {
       "sha256": "7fa985db044f91dd6a5787aa5c56649de1c838b3a47338cac86d4ebbe6721624",
@@ -237,16 +237,16 @@
       "visiblePixels": 13989
     },
     "faucet-repair": {
-      "sha256": "bad7f28273656515000b33e05a80e7f6585f4e3fbecee1ea29898de1f0151486",
-      "visiblePixels": 13828
+      "sha256": "a84c4ecd8990f0fae1da1e12b28ef637265f8b238acaa2adb72cc91f6e5b1a2c",
+      "visiblePixels": 14111
     },
     "flat-roof": {
       "sha256": "cc7e4ebfff46ebdaa798b805d271672b62f410510818adab89ee8af51ab3f0f4",
       "visiblePixels": 11697
     },
     "floor-removal": {
-      "sha256": "1f88651203c9914dc1f03017af9cf268c60d3aaedc929a453e8a94aaaca77447",
-      "visiblePixels": 7785
+      "sha256": "e71d0d31609bd08a3374b05ae64b3afb823d882a1078b1320542bdec036b52b9",
+      "visiblePixels": 7779
     },
     "gas-heater": {
       "sha256": "97a0b1ba8eecbf24cad5eebae79fd2584c12bd4ce34cdf60bcdeda1eb7aa37f2",
@@ -281,8 +281,8 @@
       "visiblePixels": 14700
     },
     "heater-maintenance": {
-      "sha256": "13c53a05f156860ded729cbaaea6e3b26508b9beb9981c2409e89a1eac58853e",
-      "visiblePixels": 13809
+      "sha256": "8e589ee6b60f6c8ca0f2e933c79570d37fde0051e1391d7dc0c28fba96bbb514",
+      "visiblePixels": 14090
     },
     "hood": {
       "sha256": "9de383181d96c82abbe647888f2db2c5bb5c0d1a4b57287048f95689a0c2000f",
@@ -337,15 +337,15 @@
       "visiblePixels": 14756
     },
     "pipe-repair": {
-      "sha256": "f917123d00f3e069cd110d8c4e6ba27bf08b44262fae9bbb2caa8f4387569a5d",
-      "visiblePixels": 14170
+      "sha256": "89ec397d71c2fb3efce974776c2a81d187b74961abe25ef863b3d7c000c4e6e7",
+      "visiblePixels": 14518
     },
     "plaster-removal": {
-      "sha256": "bf1130941ff2965911a7c8c454df8aed607a5c396ce9b505f35e6dd8eb7e6d62",
-      "visiblePixels": 9717
+      "sha256": "337c3b384deea9c395dcf5c72ee2e285b5f00da74bbf72096192d4dc4e77fc32",
+      "visiblePixels": 9710
     },
     "pressure-test": {
-      "sha256": "a9c7091fa39eb6d97a43b786f68ee95d77ddf7895ef178005d8744b9c653c0f7",
+      "sha256": "671a64d661b5ad19c40ac7505e17b614d1d0ec5172d4780729d3637a127a920d",
       "visiblePixels": 14770
     },
     "pump": {
@@ -433,8 +433,8 @@
       "visiblePixels": 10756
     },
     "tank-maintenance": {
-      "sha256": "7f3638877a4d2219b53c8ad68e22738e37b2dcb8d94057bd759f4ad0f3a9876c",
-      "visiblePixels": 10261
+      "sha256": "196a32c18fe8d3cef9df0a9c04c2183eeefe43567eafcc346391e1c128c01705",
+      "visiblePixels": 10257
     },
     "tile-roof": {
       "sha256": "bc13897470c1bc9a14fe99f87972041e75e374b0d132b6ab6c6f541e7610615e",
@@ -457,12 +457,12 @@
       "visiblePixels": 15019
     },
     "wall-chase": {
-      "sha256": "00f8f2f0c7192e1e0af2e216f63a76779b41a5e67e7c21d609a36a5c34e4f55d",
-      "visiblePixels": 12802
+      "sha256": "2a85d62ee0b7022c6d3357c596fbae875589efd364caeabc42d87afc1ec66aa6",
+      "visiblePixels": 12798
     },
     "wall-demolition": {
-      "sha256": "bf1130941ff2965911a7c8c454df8aed607a5c396ce9b505f35e6dd8eb7e6d62",
-      "visiblePixels": 9717
+      "sha256": "337c3b384deea9c395dcf5c72ee2e285b5f00da74bbf72096192d4dc4e77fc32",
+      "visiblePixels": 9710
     },
     "wardrobe": {
       "sha256": "f491e721ec0bbe3a14834868ffacd44fb123d08082ac7df7fc214c20ed5da358",
@@ -559,7 +559,10 @@
     "src/lib/catalogHeadProtection.js": "06a42f53c4e503a489c980bfa137d4e0998953f396ebf52de8fbb2ab9c301a9b",
     "src/lib/catalogWearableProtection.js": "1c070dc8e40566ff3908cbd82a3838bb9ace71246c07bb5aeff4fdb7ac0bb485",
     "src/lib/catalogMeasuringModels.js": "7d2e2fcd8c7bd41cb93d02f843a8c9ab7030f46e66c20afb1f6999dd3a243326",
-    "src/lib/catalogEquipmentModels.js": "2c96096afaf103ca320a4ce741da82fdb7a7fe8a94495f8bb7f4570904605842",
+    "src/lib/catalogCuttingPowerTools.js": "dfa15480bc1141e5ce8e5715c182070e33b66f76a907b21521fd4362947c9858",
+    "src/lib/catalogPlumbingToolModels.js": "8f17031e316e5f1fb7a174cbd8027e90d648a86ddf57e6396f4d2c955d8f1c12",
+    "src/lib/catalogManualWorkshopTools.js": "a1a1e1796a1f4c029b8e9286b95126edaf4386e7bca1453473bbd9015828bdda",
+    "src/lib/catalogEquipmentModels.js": "8af5a3ebfb7d027ebbcbb4d8d140d0310a626977d475f9e5654c5a6acc032654",
     "src/lib/catalogElectricalModels.js": "094cd529100ece9e4e6c86d6fc60f294a654f1f2a5a3ec256ec6c2e636e6c9cb",
     "src/lib/catalogMaterialModel.js": "27fdb6dcd42f903167ae8da2d4c9357790cbc336543943d077187af0933c6e18",
     "src/lib/materialModel.js": "cf423b172d893c23b1c1910be4cb48bccd1d6b0698dc399f2b1c712c2d7570b6",

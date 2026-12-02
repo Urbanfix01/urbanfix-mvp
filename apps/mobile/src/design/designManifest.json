@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "7bb666b2c62fda9793419104c627f1c04e7e285d",
-  "generatedAt": "2026-12-02T09:22:37.951Z",
+  "webCommit": "6f3278e0dce7586d4a1f740d60e23683879042d9",
+  "generatedAt": "2026-12-02T09:36:04.181Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -64,12 +64,13 @@
     "src/lib/catalogConnectionModels.js": "29ceb6edd7a093dbc7a525cbdcf15e48fc911ff9c97bbe44916c08f1fe483ade",
     "src/lib/catalogConstructionModels.js": "df931a86e6cf60e453ea1cc89be2f269e39b533755c3bb712181c87513530994",
     "src/lib/catalogConsumableModels.js": "4c43db3ff120f21a9b08918f8fd72eeadea2d88df09f5c0594cba1bae622985c",
+    "src/lib/catalogCuttingPowerTools.js": "92cda04dca7ceecdd57406045860031673eae8324266dc91f1f746d99cc862b5",
     "src/lib/catalogDrainModels.js": "9ab965bf5b8de7ad8feb93c83a36e107bda33a27c96ed8ac8b74080fa772c2fc",
     "src/lib/catalogDuctModels.js": "624b6123b85aa199cd5d84b7d3798e3402c84a608ff4703f350398a0f0fbd12d",
     "src/lib/catalogEdgeProfiles.js": "f1ce65403cd795e7928ec91f93d21402bc270cdfab542d612c75f92e300eced8",
     "src/lib/catalogElectricalEnclosures.js": "9336655d5f06cd68258e61031b79e6b77c6b67a0c85e41caf525e8416235ed3a",
     "src/lib/catalogElectricalModels.js": "c6c91e69bdb4307ffb4214d693cb65c9ff3cbb40a30feb04c764fb44f0422284",
-    "src/lib/catalogEquipmentModels.js": "e9a674c539c71be294c2181b2608da5822a140a448eebdbc27f9c6c2c224e4bd",
+    "src/lib/catalogEquipmentModels.js": "59955b622696d71f5238c7f4848a9e5a054deb45fa02c06271ebdcd8e2834694",
     "src/lib/catalogFastenerModels.js": "caf4b2e9780bf04532910357c187279c8ef23ab443eb11c2fe00ff8e05beef98",
     "src/lib/catalogFilterModels.js": "7b3aafa1ccd427eaf7045f9715fe561e32ccd23a51b7de0830b2f3dd6f9c42fd",
     "src/lib/catalogFinishSamples.js": "708122b0de0a4ea65916ab361be07813aa86ae0c7df1a2a16abc8315625291b7",
@@ -80,6 +81,7 @@
     "src/lib/catalogJoineryHardware.js": "a77eb405d43bdab44d71c3a47cf1d5954a7799e18a715bd9dcf52f2f30fa7725",
     "src/lib/catalogJunctionModels.js": "756894969e6481b2ae36c597295a87608d2c72636fa918eb8d8ad0bd685f1489",
     "src/lib/catalogManifoldModels.js": "964fee63984f4db78423f9b1919a48191a224ca65cceea09faf16d881c325744",
+    "src/lib/catalogManualWorkshopTools.js": "8b9e0355df871d9216c2f667b4f16f171a21765933733d97c6979375e03ebc03",
     "src/lib/catalogMaterialModel.js": "b04aeae63286b5b3fd8c935dba102a905f33195435d5311a373f511e5eef9a8f",
     "src/lib/catalogMaterialVisuals.js": "3205fb0d912c5c44746a42d4b6bfc50ebf53b42ca52573e6aaebf181b2175076",
     "src/lib/catalogMeasuringModels.js": "360ec985f24dc24d1415d6c20a78d9d0ecdc7a39b85d5b677738e861f17591f8",
@@ -88,6 +90,7 @@
     "src/lib/catalogPackageLabels.js": "a296fb60c8f4d75f287b3cc89331c2b748e3e0a751e1e0a7492da13ee2359c7c",
     "src/lib/catalogPipeSections.js": "ac924a9ae661bc3fe0cfa8fa6c0b3d8eece37b33c9b16eec9c14bd91f4f6e176",
     "src/lib/catalogPlumbingModels.js": "c98b642b0113082ab92a4f080b815ef97d2a03d09124f9e9c7ad498706719e69",
+    "src/lib/catalogPlumbingToolModels.js": "197ae30f25453e7f9ff4b22956a3ee29ae4f7a8be6535bdc32d0a09f4b0ce879",
     "src/lib/catalogPowderModels.js": "40c7c4361592c7137b6b05dc576a7efd96f6b329ad8f62f2db9480153f8af979",
     "src/lib/catalogPowerToolModels.js": "2188f6875def8e4677198fdd7cb131aa1d2c980308322803e541b839b68739a0",
     "src/lib/catalogPumpAccessories.js": "7a5a3fc75e6f32ec2cb6f8829a3163f0f618514c192b449ecf84fe6ffb56f375",
@@ -182,6 +185,6 @@
     "src/lib/utils.js": "4f592359765d69c32c3617700fa111af9a6a9cac8f18cb1987c25503a343c203",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "3ea7eac23435a5dfea5cc903f7101b96b0f13548f72ca4f47a4c2d957afd4ea1",
-  "bytes": 4272128
+  "htmlSha256": "17eba930f2464cbbc1997c1cc642585c3e44d31c6a451be6eddcc630448d9510",
+  "bytes": 4288656
 }
