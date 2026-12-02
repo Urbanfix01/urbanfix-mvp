@@ -25,8 +25,8 @@
       "visiblePixels": 7312
     },
     "roof": {
-      "sha256": "18ad44b29d202237baa25a2618ed6e52a9b53ef53bbc30df8a1cfb1975ba6f64",
-      "visiblePixels": 7589
+      "sha256": "2c0bcb4720e9ecab5d583b2addd4be9fe24a8e9dd928aded3fea65d50df64234",
+      "visiblePixels": 7326
     },
     "foundation": {
       "sha256": "89b7eb4a2531afc5e04f80e6cb24c87d5bc37c424ed31a7a1ad0cf920cb11daa",
@@ -637,7 +637,8 @@
     "src/lib/floorMaterials.js": "bcba7e25794258607c2f8035c5e2793d997e62205bd68d5770e3aea2f8de2a7d",
     "src/lib/subfloorModel.js": "a3830227408896340b849ef759f15e5bb8b5f738a4d71765131178f3754114de",
     "src/lib/tileFloorModel.js": "8683dc175e8e0e2ea2b7bab0c402f5460e0c99267c44d5addb6b9d5a7b1b08da",
-    "src/lib/metalRoofModel.js": "240c263135f394323c60b9e7f3d9345d5efe68f412d8f6a5da226bfc179a1f35",
+    "src/lib/roofSheetGeometry.js": "0f3ea882b3c79cf9c24ffd55b67f2914660aedc07d83e9ebf3d0c1933069adb6",
+    "src/lib/metalRoofModel.js": "bbf7bc2da5abfa1842c1362fe9da8ea583cd1495892a2970a0b2e2419e601ce6",
     "src/lib/structureModel.js": "89a5c6cf3e983ffdab8b6d10ebed7e33468d21f6790f0479c69f8ccb5dd55636",
     "src/lib/masonryModules.js": "1327e7c0c587eaab43a3709613a5123e711daf444851fc162630c2629db7dcda",
     "src/lib/houseDrawingFloorModel.js": "5a55a36be7ab5002dd85925ad287f30645433978715434d82384169e2952e24a",
