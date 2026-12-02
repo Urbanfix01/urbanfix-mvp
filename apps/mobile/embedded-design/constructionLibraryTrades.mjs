@@ -67,15 +67,16 @@ export const constructionLibraryTrades = [
   ]),
   reference('proteccion-de-muros', 'Aislaciones e impermeabilización', 'Protección de muros', [
     ['waterproof-wall', 'Protección hidrófuga de muro', 'Superficie de muro y su capa de protección.'],
-    ['insulation', 'Capa aislante', 'Aislación representada junto al soporte del muro.'],
+    ['insulation', 'Capa aislante', 'Lana mineral entre montantes, con fibras expuestas y revestimiento parcial.'],
   ]),
   reference('otras-cubiertas', 'Cubiertas y techos', 'Otras cubiertas', [
     ['tile-roof', 'Cubierta de tejas', 'Tejas y planos de apoyo de una cubierta inclinada.'],
     ['flat-roof', 'Cubierta plana', 'Cubierta plana con zona impermeabilizada y desagüe.'],
   ]),
   reference('cielorrasos-y-soportes', 'Cielorrasos', 'Cielorrasos y soportes', [
-    ['grid-ceiling', 'Cielorraso desmontable', 'Retícula y paño de cielorraso.'],
-    ['wood-ceiling', 'Cielorraso de madera', 'Paño de madera y modulación de tablas.'],
+    ['ceiling', 'Cielorraso de placas de yeso', 'Placas con borde rebajado, perfiles galvanizados, velas rígidas y aislación.'],
+    ['grid-ceiling', 'Cielorraso desmontable', 'Retícula de perfiles T suspendidos, con una placa separada para ver el encastre.'],
+    ['wood-ceiling', 'Cielorraso de madera', 'Machimbre con veta, lengüeta, ranura y listones de apoyo visibles.'],
   ]),
   reference('terminaciones-de-pisos-y-muros', 'Revestimientos y zócalos', 'Revestimientos y zócalos', [
     ['tiled-wall', 'Revestimiento cerámico de pared', 'Piezas y juntas sobre el soporte de pared.'],

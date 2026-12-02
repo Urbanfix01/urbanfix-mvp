@@ -145,8 +145,8 @@
       "visiblePixels": 8185
     },
     "ceiling": {
-      "sha256": "7240d19275a61b8ed0bbeb9ff16344961ca59af1f7f8ec00afdef20b66eb76ba",
-      "visiblePixels": 11167
+      "sha256": "96f866d70991b695e32b48ab72940c2cc61efb1d39131fb57ba0adf3c03b9d79",
+      "visiblePixels": 21344
     },
     "ceiling-fan": {
       "sha256": "0d123f5b67286873820f1b9af2f07e16697d251e245f1a475698681660e706fa",
@@ -281,8 +281,8 @@
       "visiblePixels": 11916
     },
     "grid-ceiling": {
-      "sha256": "32bbdebd8c06e3a1916b66384314e15a864fc84059bd37f015f3d314f5e6c984",
-      "visiblePixels": 11621
+      "sha256": "8eb6f3dc69142fcd64be71383d5d7150d6c99e23fc105dfa7e4ec7c455abce1c",
+      "visiblePixels": 18899
     },
     "hcca-wall": {
       "sha256": "02a6e45cd4936896f594f6411ce7fa324f0296f8045cf9fc3ade5e73677a674d",
@@ -313,8 +313,8 @@
       "visiblePixels": 15115
     },
     "insulation": {
-      "sha256": "e3eecac80d726707757ccd263fab6b640d8bd7b9983d2d9d28ce79f1904e11ec",
-      "visiblePixels": 14975
+      "sha256": "25c9b2c8c12919563c99ec0b787904833d82cf8c058d53015099bb3d81d3a886",
+      "visiblePixels": 31743
     },
     "intercom": {
       "sha256": "34562501bc87002db0658eecb8aae04f7b464ac7c64b87fefdc0507b1b2e5bac",
@@ -501,8 +501,8 @@
       "visiblePixels": 14756
     },
     "wood-ceiling": {
-      "sha256": "20537e1f0c81590e144874a1c1429b0de2905f430a908a535ea23660c15d619e",
-      "visiblePixels": 12071
+      "sha256": "481f5be09c5dd975bb15036fb65dcfc0502e603c23e2c8bef191eed9f3e98ef4",
+      "visiblePixels": 22734
     },
     "wood-floor": {
       "sha256": "ca497ebb71440ee7676e386fe25cef263d89e2ed9547dbdb5824374b01f87365",
@@ -528,7 +528,7 @@
     "src/lib/catalogPowderModels.js": "21c43df1707650a0d6292d293e25fad296be3794806d0bec53a7aaa86c1e8904",
     "src/lib/constructionProfileModels.js": "746ca1bcefafdc459f87996585d7a83986c8e044f2e5f2a1f5efbd85ea1bd99e",
     "src/lib/catalogDrywallModels.js": "3926c90506cf3124bafc01bd280813bf44afa308eea266d3dba19c75c54ee5ca",
-    "src/lib/catalogInsulationModels.js": "18e0b765b4f09118adfa65d3d79ee57b9a29fa7ad5cd6760c91f7ef9d3ae8705",
+    "src/lib/catalogInsulationModels.js": "c6ee4b413095c3efc8d7a0411fb3f5d468f38fddf64a5a701b5f44baf593a7c9",
     "src/lib/catalogFinishSamples.js": "a650a2ac717ab91f8420564e30f5025c96c8ba4a4afde745eebf88faa2165c77",
     "src/lib/catalogPanelModels.js": "6d2d369a27c95ad34ca17ca1c173bcb493e32f4ff6217d24b24a4fb7af53799a",
     "src/lib/catalogReinforcementModels.js": "808388fe6ca8a66fc4419e79ed1c65e63ba2b533c7f6d8f54b85e341b9505022",
@@ -675,8 +675,9 @@
     "src/lib/heatingWorkModels.js": "c5bc7c3a00cbcb6196c1feb5ab048fb9b537ca237491fae6c5599f452992ac7e",
     "src/lib/gasWorkModels.js": "49ecd7237aeec69e56656fa2723a0e20b22a2285d2db5a7c62648ed8fb9c1fd1",
     "src/lib/wetRoomWorkModels.js": "e53eabc6374d0b19e62ee879fed33e2058e2486fc30d532ae4ae1c8f05ee0a61",
-    "src/lib/pipeMaterialScene.js": "dff3f0d0adf2b02fee705dc4a6ec2de8f87adff9813b8db72623720a55bd057d",
+    "src/lib/ceilingWorkModels.js": "357ffc2405bb41871f325c4b2d1ab764c72a1b78ff3e935a816e754b376cd38f",
+    "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "98a099733be53bffdde9ddaf9f781de7810f70606734622c87b14e6532191722"
+    "mobile/embedded-design/workScenes.js": "ad12047fa6ade175830bddaadae5ef63a5817ad4d18c0a9ad909e3b144bcdcbe"
   }
 }
