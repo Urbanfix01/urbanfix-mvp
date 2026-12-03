@@ -157,8 +157,8 @@
       "visiblePixels": 24357
     },
     "cistern": {
-      "sha256": "90093601043f260c448434e2f97d9c14d96ffde52997c02230d1e28b6b88898c",
-      "visiblePixels": 10510
+      "sha256": "959e5b9a7117b64f024d21c74925b3ce169a0544d02742b005a6e581997d07cf",
+      "visiblePixels": 18990
     },
     "concrete-demolition": {
       "sha256": "da8648a16260ae27f8042cca2526e703eee351d342ab706fc53c8e739b572cf5",
@@ -201,12 +201,12 @@
       "visiblePixels": 12104
     },
     "drain-maintenance": {
-      "sha256": "5d58fb52c880a060ab68b8660762cf68828b23a7c177486ca6dfc33b9c9f5d62",
-      "visiblePixels": 14770
+      "sha256": "6d06f0cd64cb15bded71f3813f4691312326ba9e2170d3c09891b2fdb21ed2f1",
+      "visiblePixels": 8565
     },
     "drain-network": {
-      "sha256": "930f23b5a851b3f7e6cb39ce8b1d621694fe635f4a8e31904763b7e635d15cd9",
-      "visiblePixels": 14792
+      "sha256": "1c74c368975ebcc5b009dab29c328bfd9f34bd1c6dad86296a0762d5bd23daf1",
+      "visiblePixels": 14127
     },
     "drywall-frame": {
       "sha256": "b8e68ad99ef62791344033cf34d8c3d595f1137a86ccb4ca51583112100e935b",
@@ -241,8 +241,8 @@
       "visiblePixels": 11963
     },
     "faucet-repair": {
-      "sha256": "a84c4ecd8990f0fae1da1e12b28ef637265f8b238acaa2adb72cc91f6e5b1a2c",
-      "visiblePixels": 14111
+      "sha256": "f7b29571fc7ea80e38138c1ff6582cff494726df02032c286d8d7a3a832c094f",
+      "visiblePixels": 8095
     },
     "flat-roof": {
       "sha256": "cbbaf0d21018ccfde2795bf5425fc28a23d3603123b7c9d28cdfd2cba3193a8b",
@@ -345,20 +345,20 @@
       "visiblePixels": 15665
     },
     "pipe-repair": {
-      "sha256": "89ec397d71c2fb3efce974776c2a81d187b74961abe25ef863b3d7c000c4e6e7",
-      "visiblePixels": 14518
+      "sha256": "7966f3162b88f11b1618d118426baab179ddce8f793b47c6a22ef97d24e91d88",
+      "visiblePixels": 12185
     },
     "plaster-removal": {
       "sha256": "c414d3346e6f8f6ecf76d13c386e389027648f9a3f551bc5ae0ee480902cc64f",
       "visiblePixels": 14729
     },
     "pressure-test": {
-      "sha256": "671a64d661b5ad19c40ac7505e17b614d1d0ec5172d4780729d3637a127a920d",
-      "visiblePixels": 14770
+      "sha256": "9a341477c6d67a767429e2d97ccd19ae4120a074d9ed4389674b870b0b151275",
+      "visiblePixels": 14947
     },
     "pump": {
-      "sha256": "191ec4b28d2c6c5d8744440f9074354b322e03bcb655660b348b0cc1aa8d7aa8",
-      "visiblePixels": 14770
+      "sha256": "a55f75330d409cf3d2c528c518a99ef101ea315ff6d814d17394418a7941101d",
+      "visiblePixels": 13525
     },
     "railing": {
       "sha256": "cd964e565246645d8568f5a902a56a9cdcee07a7d84521f7b572eb2631d928d3",
@@ -433,16 +433,16 @@
       "visiblePixels": 8713
     },
     "tank": {
-      "sha256": "e581ed51e4026834efd6d4c819ddbe89d9be270136a95757adada48a0b1f76d6",
-      "visiblePixels": 10331
+      "sha256": "6b4c3e6e838ed5ee0e6a3cf2163fa8d92b2cfdc614a49319dbccb4697305d7a4",
+      "visiblePixels": 12106
     },
     "tank-float": {
-      "sha256": "c4b62ac85c5709820973b3329a8db25821d150bc2fad6d3a0acb87d50dc70f8f",
-      "visiblePixels": 10277
+      "sha256": "946fe9ed901aec1a06d425e11a6fe447fcffb0a6d648793cb0cf9b78647c608d",
+      "visiblePixels": 10379
     },
     "tank-maintenance": {
-      "sha256": "cc6d80bfc9272a83b9842a8c9030e109f7afddc4bcd3f7d91d7959a740713a68",
-      "visiblePixels": 9992
+      "sha256": "b522ee8757a19f486e0af8e16696b2bf15219f685c8e280ec84039985c383461",
+      "visiblePixels": 15119
     },
     "tile-roof": {
       "sha256": "43f23d56f0a0b0a62ff98126b8f7f7a730eaf1c0044627c6f41b6eee18071a24",
@@ -489,12 +489,12 @@
       "visiblePixels": 16036
     },
     "water-network": {
-      "sha256": "087dcff4f9454920629cf1b9caf1bc92b522d103d9e4da253257eda09d4b61b7",
-      "visiblePixels": 14763
+      "sha256": "40b00a9e57ac63a00ca3482919adf3acee7811b5e55ea25e732c19d28806b8ff",
+      "visiblePixels": 15932
     },
     "water-valve": {
-      "sha256": "ca7bea692e988b311411bf775ec3a573f07d1a8e48047d2b05ade80415703159",
-      "visiblePixels": 14770
+      "sha256": "922751b3d1107fe0f0de11a624664006bea49ba890c047c35478fc6965a9f940",
+      "visiblePixels": 15100
     },
     "waterproof-wall": {
       "sha256": "c57161095d8486793f10dee71897128f7f96d3381f5186b0b2c52fa95e9b22bd",
@@ -656,18 +656,6 @@
     "src/lib/roomFurnitureModel.js": "9d9be71dd47036afaec574b66cb365dfa9f91dee5a1fd339f4ab3d5f377b6fad",
     "src/lib/siteSurfaceModels.js": "4721db908b91fb6d8ca41199e8f452c2ef05ab0a49c5a62d4202cac8dcc57a9d",
     "src/lib/houseDrawingModel.js": "9ddc224d4d72fb15dcf26375362f2c032737c5115f11091d8f2ee160ac21b132",
-    "src/lib/waterFixtures.js": "1d7b50a3ccffe5bd9e14a37529431c6086e9556e0b109075061b2ff7b45b610b",
-    "src/lib/waterTankBodyModel.js": "b796347c8c1fd8099a8852f050b3ed130e2fa1df687868046eb878030b2bd7b3",
-    "src/lib/waterEquipmentModel.js": "2b2eebd6f4763bce926cd6b62d1910b352875669dc521d76b23118797da31118",
-    "src/lib/houseWaterSupply.js": "912bd6205bd0564d39dc76f204051bd82293eb7a33a381971e6e8495c97075b6",
-    "src/lib/houseInstallationContacts.js": "566813640f4e85a68e46b53f836effb8554802d400b12b3936e38b0fb6be8cf4",
-    "src/lib/houseElectricSupply.js": "2f8d46c6015407566e5c3da9eb64f1644c402eed8c0d203ec96b42cab306f796",
-    "src/lib/houseServiceWalls.js": "006c914fcad947857786d223718d56277dd1f73dfed631f097b3f3dae9218c3a",
-    "src/lib/houseElectricalLayout.js": "dd7732248f7aa7e9602d4a58c7eacf025cc36c66d84248a16f650d4ac9386824",
-    "src/lib/houseInstallationRouting.js": "5ae3ddebbc22a5b9dcdffc74cddcb2c6b5fa3bf87cab731b6fb79d45ba782000",
-    "src/lib/houseElectricalLoads.js": "0368786c234acb92e9a888e2ef4eb468c4ce7a25f3685a0adc40a283b8f7e975",
-    "src/lib/houseInstallations.js": "3c452c58df5efe5073bf35cf2ee25fc667f082b19cc115b4bb13fc0a556c55e6",
-    "src/lib/houseSanitaryModel.js": "6a386ef299e8933c24453a5e941f4c71af7051e34b919f03aa5a51cb37903aba",
     "src/lib/buriedWaterModels.js": "c390eaf0027c40b76598abd98ae4b7d02308b0700c2924e542e4d61169773858",
     "src/lib/electricalWorkModels.js": "bf700a0ae8d2e6b127070191972252920ddf61762521c6347e0dfedd3ee0bdf5",
     "src/lib/hvacComponentModels.js": "e115ecfe074506a818ff1585f77513b83aea6be07aada8418da176969dc43d6d",
@@ -683,8 +671,21 @@
     "src/lib/structureWorkModels.js": "13412ab6cc98e36e4d0d2b4c5f43a40ca437c83755b05537fed55d5c984f56b1",
     "src/lib/demolitionWorkModels.js": "45832d14585c0b0c996ac10313807cbd9e1e55293dd817901f2c49f8cef7f09a",
     "src/lib/siteWorkModels.js": "32622d28d5126dd0c4c43dc1922d4bc8700d29e15b2098f8fcd0e699a88fc870",
+    "src/lib/houseWaterSupply.js": "912bd6205bd0564d39dc76f204051bd82293eb7a33a381971e6e8495c97075b6",
+    "src/lib/houseInstallationContacts.js": "566813640f4e85a68e46b53f836effb8554802d400b12b3936e38b0fb6be8cf4",
+    "src/lib/houseElectricSupply.js": "2f8d46c6015407566e5c3da9eb64f1644c402eed8c0d203ec96b42cab306f796",
+    "src/lib/houseServiceWalls.js": "006c914fcad947857786d223718d56277dd1f73dfed631f097b3f3dae9218c3a",
+    "src/lib/houseElectricalLayout.js": "dd7732248f7aa7e9602d4a58c7eacf025cc36c66d84248a16f650d4ac9386824",
+    "src/lib/houseInstallationRouting.js": "5ae3ddebbc22a5b9dcdffc74cddcb2c6b5fa3bf87cab731b6fb79d45ba782000",
+    "src/lib/houseElectricalLoads.js": "0368786c234acb92e9a888e2ef4eb468c4ce7a25f3685a0adc40a283b8f7e975",
+    "src/lib/houseInstallations.js": "3c452c58df5efe5073bf35cf2ee25fc667f082b19cc115b4bb13fc0a556c55e6",
+    "src/lib/waterFixtures.js": "1d7b50a3ccffe5bd9e14a37529431c6086e9556e0b109075061b2ff7b45b610b",
+    "src/lib/waterTankBodyModel.js": "b796347c8c1fd8099a8852f050b3ed130e2fa1df687868046eb878030b2bd7b3",
+    "src/lib/waterEquipmentModel.js": "2b2eebd6f4763bce926cd6b62d1910b352875669dc521d76b23118797da31118",
+    "src/lib/houseSanitaryModel.js": "6a386ef299e8933c24453a5e941f4c71af7051e34b919f03aa5a51cb37903aba",
+    "src/lib/plumbingWorkModels.js": "2199d052e0f68cfeb4e8537573815f59340945bec80b6390b7708db56c2414b1",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "5d14f226789eac45da8d9739e810c37912258a93525711dbf1bf0f3f1476b2f8"
+    "mobile/embedded-design/workScenes.js": "7093a80f7e2e2e8c4e793743774eb6b3f926d99a42b85a25ef7aab70cdb9e8ea"
   }
 }
