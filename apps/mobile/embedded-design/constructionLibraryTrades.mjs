@@ -67,6 +67,7 @@ export const constructionLibraryTrades = [
   reference('instalaciones-de-gas', 'Gas', 'Instalaciones de gas', [
     ['gas-network', 'Tendido de gas', 'Cañería de acero revestido con derivación en tee, unión roscada y abrazaderas.'],
     ['gas-valve', 'Llave de corte de gas', 'Cuerpo de bronce, extremos roscados y manija amarilla de mariposa.'],
+    ['stove', 'Cocina con horno', 'Quemadores y parrillas sobre el plano de cocción, con vista a la conexión posterior.'],
     ['gas-regulator', 'Regulador y gabinete', 'Gabinete abierto con puerta ventilada, regulador de fundición y uniones visibles.'],
     ['instant-heater', 'Calefón y conducto de evacuación', 'Carcasa ranurada, mandos y conducto de chapa con boca abierta.'],
     ['heater-maintenance', 'Mantenimiento de calefón', 'Cubierta retirada para ver el intercambiador aleteado, el cuerpo de mando y el quemador.'],
@@ -107,11 +108,12 @@ export const constructionLibraryTrades = [
   reference('puertas-y-ventanas', 'Vidriería y aberturas', 'Puertas, ventanas y vidrios', [
     ['window-install', 'Ventana y marco', 'Ventana colocada en un vano con marco.'],
     ['door-install', 'Puerta y marco', 'Hoja y marco en el encuentro con la mampostería.'],
-    ['glazing', 'Paño de vidrio laminado', 'Paño laminado mostrado como pieza.'],
+    ['glazing', 'Paño de vidrio laminado', 'Paño en marco de aluminio y muestra del canto con dos vidrios y lámina de PVB.'],
   ]),
   reference('muebles-de-madera', 'Carpintería', 'Muebles y almacenamiento', [
-    ['kitchen-cabinet', 'Mueble de cocina', 'Módulos, puertas y superficie de apoyo.'],
-    ['wardrobe', 'Interior de placard', 'Divisiones y estantes de un mueble de guardado.'],
+    ['kitchen-cabinet', 'Mueble de cocina', 'Bajo mesada y alacenas, con bisagras de cazoleta y un cajón extendido sobre sus correderas.'],
+    ['wardrobe', 'Interior de placard', 'Tableros canteados, estantes regulables con pernos y barral.'],
+    ['countertop', 'Mesada con recorte', 'Piedra con recorte para bacha, canto pulido, zócalo y ménsulas.'],
   ]),
   reference('piezas-metalicas', 'Herrería y estructuras metálicas', 'Piezas metálicas', [
     ['railing', 'Baranda metálica', 'Postes sobre placas abulonadas, pasamanos y barrotes con encuentros soldados.'],
@@ -158,5 +160,10 @@ export const constructionLibraryTrades = [
     ['floor-removal', 'Retiro de piso cerámico', 'Piezas del solado, adhesivo peinado y carpeta de nivelación expuesta.'],
     ['plaster-removal', 'Picado de revoque', 'Encuentro entre mampostería, revoque grueso y terminación fina.'],
     ['wall-chase', 'Canaleta en mampostería', 'Canal abierto en el muro, con caño corrugado y caja de embutir.'],
+  ]),
+  reference('relevamiento-y-documentacion', 'Servicios profesionales', 'Relevamiento y documentación', [
+    ['documentation', 'Plano y cotas de obra', 'Planta acotada, con giros de puertas, escuadra y portaplanos.'],
+    ['service-time', 'Tiempo de trabajo en obra', 'Cronómetro con graduación, casco con suspensión y cinta métrica.'],
+    ['inspection', 'Inspección con multímetro', 'Instrumento con pantalla, selector y puntas de prueba conectadas.'],
   ]),
 ];
