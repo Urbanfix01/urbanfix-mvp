@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "c494df8ef63c2a8537b25dd104fa92c7b58969a8",
-  "generatedAt": "2026-12-03T15:45:50.419Z",
+  "webCommit": "a8d6817f97d4cc424f3fdfa15c1236c0bda135ea",
+  "generatedAt": "2026-12-03T15:50:50.820Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -39,7 +39,7 @@
     "src/components/urbanfix/HouseDrawingConstructionPanel.jsx": "00db41087aa5607322b6aeee2bef3175fd73072de56005778e91d2095a4287dd",
     "src/components/urbanfix/HouseDrawingOpenings.jsx": "c90289c9984a320146dbba5ff7654ba14134039cb624b6d86b1c7e0ceda0427d",
     "src/components/urbanfix/HouseDrawingWalkthrough.css": "4a103dd51d8a752cc85b3b88a66fd6b507c99a22f7391c7c781e76f8685e8a99",
-    "src/components/urbanfix/HouseDrawingWalkthrough.jsx": "8b910def9582d633da56460852f0c660a9163ff8423e837283f886e74aa60f72",
+    "src/components/urbanfix/HouseDrawingWalkthrough.jsx": "a0f3c8b5f931ce5cc338f6646d17b2634a1ddd944ab17f475e6aee2bac9bee90",
     "src/components/urbanfix/HouseWalkthroughDialog.jsx": "b86108e04bfa517be6b5500041cdea6a85e2a59f71e61eec63838827c9d5d91c",
     "src/components/urbanfix/LaborReferenceSelect.jsx": "bcf4bfee1013a1450855b7bcfbebc9b2813a2ea5d7fd124047a89b4ec3b9ddc5",
     "src/components/urbanfix/MaterialCalculationReference.jsx": "d1cebcd4c5a85f8bfa192e1be0793f5e2be44ef490f0e100ed7e9f69d726a4f4",
@@ -291,6 +291,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "b263e04bf383620ba854c76edf741ae360e301a94186b7722540e925259cc5c1",
-  "bytes": 5541564
+  "htmlSha256": "4c697e667296e59759f87c927ed3f3e5259320adece36a4fd9789f3fafb4a11b",
+  "bytes": 5541568
 }
