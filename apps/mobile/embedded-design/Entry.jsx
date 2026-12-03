@@ -10,7 +10,7 @@ import MaterialViewer from '@/components/urbanfix/MaterialViewer3D.jsx';
 import { DrawingConstructionLibrary, DrawingElementInspector, DrawingWallConstruction, DrawingConstructionField as Field } from '@/components/urbanfix/HouseDrawingConstructionPanel.jsx';
 import DrawingOpeningInspector, { DrawingOpeningLibrary } from '@/components/urbanfix/HouseDrawingOpenings.jsx';
 import LaborReferenceSelect from '@/components/urbanfix/LaborReferenceSelect.jsx';
-import { addDrawingElement, calculateHouseDrawing, normalizeHouseDrawing, updateDrawingWall, DRAWING_LIMITS } from '@/lib/houseDrawing.js';
+import { addDrawingElement, calculateHouseDrawing, moveDrawingFurnitureInWalk, normalizeHouseDrawing, updateDrawingWall, DRAWING_LIMITS } from '@/lib/houseDrawing.js';
 import { buildHouseDrawingModel } from '@/lib/houseDrawingModel.js';
 import { createDrawingQuote } from '@/lib/houseDrawingConstruction.js';
 import { updateDrawingEntryRate, drawingProjectCosts } from '@/lib/houseDrawingProject.js';
@@ -144,7 +144,8 @@ function Editor({ init }) {
           </div> : <Quotation key={project.id} {...{ project, result, changed, init, scopeKey, tab, save, saving, setError, status, setStatus, allowEstimates, setAllowEstimates, includeMaterials, setIncludeMaterials, quoteBusy, setQuoteBusy, quoteId, setQuoteId }} />}
     </main>
     {walking && <HouseWalkthroughDialog title={project.name} levels={walkLevels} initialLevel="ground" result={result}
-      triggerRef={walkTrigger} onExit={() => setWalking(false)} />}
+      triggerRef={walkTrigger} onExit={() => setWalking(false)}
+      onMoveFurniture={(...args) => changed(moveDrawingFurnitureInWalk(project, ...args))} />}
     {project && <footer className="notice">Anteproyecto · metros · {saving ? 'Guardando versión...' : 'Historial por versión'}. No apto para obra ni aprobación técnica.</footer>}
   </div>;
 }
