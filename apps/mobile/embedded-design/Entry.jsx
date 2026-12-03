@@ -104,7 +104,7 @@ function Editor({ init }) {
   }, [serialized]);
   const result = useMemo(() => project ? calculateHouseDrawing(project) : null, [project]);
   const model = useMemo(() => result ? { ...result, cutaway } : null, [result, cutaway]);
-  const walkLevels = useMemo(() => result?.walls.length
+  const walkLevels = useMemo(() => result?.valid && result.project.walls.length
     ? [{ id: 'ground', label: 'Planta baja', world: buildDrawingWalkWorld(result) }]
     : [], [result]);
   const canWalk = walkLevels.some(({ world }) => world.starts.length > 0);

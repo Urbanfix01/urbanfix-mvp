@@ -1,11 +1,11 @@
 {
   "hashFormat": "text-lf-v1",
   "webCommit": "336c00cd82764d4dbff19e1da8ead56efc059989",
-  "generatedAt": "2026-12-03T04:52:04.419Z",
+  "generatedAt": "2026-12-03T04:56:33.686Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
-    "apps/mobile/embedded-design/Entry.jsx": "a6e0bf9a786eb23618bf61e42f298e8bb910b2aaa83834a1a9b12ac09204bcca",
+    "apps/mobile/embedded-design/Entry.jsx": "c4415122e63ae2e8614d743e9385f524ad1facb7696417a0e11182a5c76b6143",
     "apps/mobile/embedded-design/ProjectCalculators.jsx": "4cf6562f0fc3e4a9bbbe32511296df22f60821c9c8062b59028950a4713dbaaa",
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
@@ -278,6 +278,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "40d00dc01959b71833406160f8990629b7ebe5b4e60cb39a1bc610e27a411002",
-  "bytes": 5466540
+  "htmlSha256": "70586ca03c5100b3af2a2a6e610a5406d6447c1e3a9b35c5b118549f80c977f4",
+  "bytes": 5466558
 }
