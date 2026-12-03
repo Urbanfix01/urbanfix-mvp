@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "67182814dc90cb5a41776b5dc52f96160ff87193",
-  "generatedAt": "2026-12-03T02:45:43.962Z",
+  "webCommit": "b57834271fc081d82831a39703877447287f06cd",
+  "generatedAt": "2026-12-03T03:00:23.442Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,8 +10,8 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "d27118f4754af4b4d05bb8821228f316bbb0960674317dbd1d80e49a2cf8ccfe",
-    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "1dc341496ce59125c44ca7d16791cda94e925174da4ff85064d31949d6e551b9",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "d582b048b58665d8036b6f71c44cbe7dec846e47af0c4d7b45fd2a7d41e8cb44",
+    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "2e7124ff1a687fe0eef002260384def3e5095918e9cb807aebda8f7fe032d9f3",
     "apps/mobile/embedded-design/workScenes.js": "f9a1f83c9f92ce1580694a694e6354d0c8e898a3d9a64e1158d965ddf23e316e",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
@@ -61,7 +61,7 @@
     "src/lib/beamReinforcementModel.js": "f53c870f7a02762283939c5c0a5e528320133b640d72db0d81ae43f29bfe0d1e",
     "src/lib/buriedWaterModels.js": "0da8158f83e591d026f2aeb617323067904cce13f5bcd271841be260ef45c058",
     "src/lib/catalogBasinModels.js": "4d724f85afdbdd7523d92fbfbdae69431cdfa448ae2e3b3197772d081bf2c512",
-    "src/lib/catalogBathHardware.js": "77176090f67617324323567dfaca5dd8483006cac6b14f6a815efc4ce4613570",
+    "src/lib/catalogBathHardware.js": "82e837c90e8bbe5ceee6b99cefe79b26865dfdefd840f145b1c6a492f6d6c187",
     "src/lib/catalogBathroomFixtures.js": "ce1b947167e008c1fc58622d987670250229e51e25f281e1e754aecda6781074",
     "src/lib/catalogBoardProfiles.js": "554702086d68df6745131830815b98b4e9fc7497d0178f946bcf43c131941e3d",
     "src/lib/catalogCisternModels.js": "2d7cd189fd122412f7722204c424076c2c597a15c0da2f41be3817a8f80e6c18",
@@ -262,9 +262,9 @@
     "src/lib/waterEquipmentModel.js": "1510a734c3a910245aadecacb63de3fbd17ea3fd119ae5758b93241b1413d4b5",
     "src/lib/waterFixtures.js": "71486387a881c90b0a4ac05ef6cc05c1c683efc1688162ffc8b1ae07cff4a1ec",
     "src/lib/waterTankBodyModel.js": "67459e78e59a2729c7ac93322a40217f2eacd21b0e85fe818326daee42d6258d",
-    "src/lib/wetRoomWorkModels.js": "5f36da618163df9866ccacdf4cd8417ae99e3321289d40f12b822e6881d06e73",
+    "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "32c075ab2b435dc8468d31ac6f701cc85a478c766a15531c302ffb8797e38783",
-  "bytes": 5380550
+  "htmlSha256": "0ba637a5947ba435ae770885ac7f74e59d1c8441ea1f6d9b4160f76eebe92c1d",
+  "bytes": 5383290
 }

@@ -24,11 +24,11 @@ export const constructionLibraryTrades = [
   reference('artefactos-sanitarios', 'Plomería', 'Sanitarios', [
     ['basin', 'Lavatorio y conexiones', 'Lavatorio suspendido con sifón de botella y flexibles de agua fría y caliente.'],
     ['toilet', 'Inodoro', 'Taza de loza, asiento, depósito y flexible lateral de alimentación.'],
-    ['bidet', 'Bidet con monocomando', 'Loza esmaltada, grifería orientada hacia la cuba y tomas laterales.'],
+    ['bidet', 'Bidet con monocomando', 'Loza esmaltada, anclajes al piso y flexibles conectados a las llaves de corte.'],
     ['sink', 'Pileta y grifería', 'Bacha de acero bajo mesada de piedra. La puerta abierta deja ver el sifón y los flexibles.'],
-    ['bath', 'Bañera y ducha de mano', 'Cuba esmaltada, faldón revestido y grifería mural.'],
+    ['bath', 'Bañera y ducha de mano', 'Cuba esmaltada y faldón con registro abierto para ver el sifón y el rebosadero.'],
     ['faucet', 'Grifería de lavatorio', 'Monocomando con palanca y aireador sobre el lavatorio.'],
-    ['bath-accessories', 'Accesorios de baño', 'Toallero, percha, jabonera y portavaso montados sobre el revestimiento.'],
+    ['bath-accessories', 'Accesorios de baño', 'Toallero, percha, jabonera y portavaso. Una roseta en corte deja ver el anclaje del toallero.'],
     ['washer', 'Conexiones de lavarropas', 'Lavarropas con toma de agua y manguera corrugada de descarga.'],
   ]),
   reference('desagues-cloacales', 'Plomería', 'Agua y cloaca', [

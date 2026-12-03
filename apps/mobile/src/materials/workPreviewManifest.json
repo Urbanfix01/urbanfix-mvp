@@ -57,16 +57,16 @@
       "visiblePixels": 16477
     },
     "bath": {
-      "sha256": "914da633ad55f29f02aebd3ff1b07555eaaa9007ab8b4cf60aa3145940ac46b2",
-      "visiblePixels": 16393
+      "sha256": "dc4d50a013cc9c0f5d708eaacfcbaa5c65badd1d8a1600217f251d34ea417ebf",
+      "visiblePixels": 14308
     },
     "bath-accessories": {
-      "sha256": "413de394930f2075feb5a527aebf12290680a1d00b6e46bafc2042775919f761",
-      "visiblePixels": 16944
+      "sha256": "96cd2b0a249dd0067a42f7f5e6d9ab044407820d5dead192ec5bbd7e9543202e",
+      "visiblePixels": 16932
     },
     "bidet": {
-      "sha256": "c9ac799ff2d90727afedc7ee6ffd99231db4a52b83fc1ae9a786ebecefe2936e",
-      "visiblePixels": 15498
+      "sha256": "0236fa62d1a9d6b26b16fb608040d780d90fb6b5c1b3b7310efb1859d46089f1",
+      "visiblePixels": 15471
     },
     "breaker-mount": {
       "sha256": "ddba366ee5561a1250038b07b3e9ec5af1c3ae349dced50af2f57c05a00103a1",
@@ -549,13 +549,13 @@
     "src/lib/catalogFixtureSurfaces.js": "9d4e5a774592559d1958180dce4621ecf8d4a6989d0845956da00a42f71cad2d",
     "src/lib/catalogBathroomFixtures.js": "89840a69014b4a4ee75ce0011cc9f75d2c11ddf981bf13aa66408098ce08c7df",
     "src/lib/catalogBasinModels.js": "6cd2621e4eb9b132936c862ec648ceea983ae7edc59becbb3c75be89e52dd816",
-    "src/lib/catalogBathHardware.js": "7400b9d813853ed17a9b92af3cd6e0119ef06fcae71e683c5e5190a1bcd92633",
+    "src/lib/catalogBathHardware.js": "3eeaceb0e83ef0a66a4bf8c3809618880f0d49be833881d8fbbabe3b1883897a",
     "src/lib/roomFurniture.js": "b24d8fa5839f321daec76fd53ea64ecbcf6bd839ce9465be5d45fa5e7cfc970a",
     "src/lib/furnitureUpholstery.js": "00c74cfa32ff90d9cc9d2ec5f3d31c9e42c87784c88ecb7a225be5e15f945738",
     "src/lib/furnitureCabinetModel.js": "6500c7777ce10faba3d74db3dab64d1878735b047990e8c303c2cf4373880a68",
     "src/lib/furnitureAppliances.js": "9565f600154f2d4256668a0b6d944cb19e7ebcdefde4488c8cae61ea6dfd991a",
     "src/lib/roomFurnitureModel.js": "9d9be71dd47036afaec574b66cb365dfa9f91dee5a1fd339f4ab3d5f377b6fad",
-    "src/lib/wetRoomWorkModels.js": "e53eabc6374d0b19e62ee879fed33e2058e2486fc30d532ae4ae1c8f05ee0a61",
+    "src/lib/wetRoomWorkModels.js": "9bfd0a59cabb1a48b3cd61f472e05f25326661c05e96d7ee11237ff90a91e16a",
     "src/lib/ceilingWorkModels.js": "357ffc2405bb41871f325c4b2d1ab764c72a1b78ff3e935a816e754b376cd38f",
     "src/lib/catalogLightingModels.js": "8ed9041510d6443fea13e8b69b2ca0bdfc83ac53e9570e51c1562f3504f6e48a",
     "src/lib/lightingWorkModels.js": "b39f3061d1b25dff994a639552449fdf0c51118abc5edaf894b6e872a1c525e6",
