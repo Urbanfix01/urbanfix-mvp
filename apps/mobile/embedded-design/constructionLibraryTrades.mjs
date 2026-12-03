@@ -129,6 +129,13 @@ export const constructionLibraryTrades = [
     ['cement-wall', 'Muro de placa cementicia', 'Bastidor, membrana y acabado de junta en el borde de las placas exteriores.'],
     ['concrete-wall', 'Muro de hormigón en corte', 'Cara colada, marcas de encofrado y dos mallas de armadura con un separador visible.'],
   ]),
+  reference('tabiques-en-corte', 'Muros y tabiques', 'Tabiques en corte', [
+    ['drywall', 'Tabique de placa simple', 'Canto de yeso y papel con tornillos, montantes perforados y soleras abiertas.'],
+    ['drywall-double', 'Tabique de doble placa', 'Doble emplacado con juntas alternadas y lana mineral entre montantes.'],
+    ['drywall-insulated', 'Tabique acústico desacoplado', 'Dos bastidores separados, paneles de lana mineral y bandas elásticas bajo las soleras.'],
+    ['drywall-rh', 'Tabique para zona húmeda', 'Placa resistente, membrana de impermeabilización, collarines y piezas de revestimiento.'],
+    ['drywall-half', 'Tabique bajo', 'Bastidor con solera superior y remate de madera, con la fijación visible en el corte.'],
+  ]),
   reference('armaduras-y-escaleras', 'Estructuras', 'Armaduras y escaleras', [
     ['reinforcement', 'Armadura de columna', 'Barras nervuradas, estribos cerrados y ataduras visibles en un arranque en corte.'],
     ['stairs', 'Escalera revestida', 'Losa inclinada con huellas, contrahuellas y un perfil de canto en corte.'],

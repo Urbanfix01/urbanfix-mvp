@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "b0f830da42621f8295b7f97656305b31ebeef488",
-  "generatedAt": "2026-12-03T00:33:41.220Z",
+  "webCommit": "c9508083f77ae2a6b7df7fe6d048c5c65f6cc97c",
+  "generatedAt": "2026-12-03T00:51:35.164Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,9 +10,9 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "8ea46c8715827d8ea2fbd1190b8e455be5d681fa2bf22ff6e37fff685ea8f8c4",
-    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "429c01fef10bcbad321d193a8b1cd8eae4d74375df914ef81b71a68d0071a037",
-    "apps/mobile/embedded-design/workScenes.js": "354f905598be7998c8871d30fe2b953e33fc337dead2c6dfbe4e8231cc562577",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "147fc1179bfa411aa4952d38e499e35a7117e0aeee67bc719ed16c972b0cafbb",
+    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "894b093b57cfcc63b7b96839ac3273e68eaaf24a9af042988833da0bda0a9220",
+    "apps/mobile/embedded-design/workScenes.js": "520ed9a17f6c80e67d2eed341ac1b7d3823bc4c1afd89e7eb7d1dd981baf8c84",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
     "apps/mobile/node_modules/@expo-google-fonts/raleway/400Regular/Raleway_400Regular.ttf": "bf386500b0655a15f11a20c06a459aec2002fa2d1f44e0bc2549a08bb69a8f76",
@@ -25,7 +25,7 @@
     "src/components/urbanfix/BeamReinforcementPanel.jsx": "ffe753fcf461664048431264c17f3f3f7c122c45a761ea88f4d35a1a11371b62",
     "src/components/urbanfix/ColumnReinforcementPanel.jsx": "063590c6ad1e1aa983f6cfc103e8f4d4ecf5cb944d4d7ed362ec81c9f35f652b",
     "src/components/urbanfix/CompleteProjectPrices.jsx": "0d23fb68c0cd67ead1a648508fff4e5e05431e32673cc6bdf63c5c1c4fc0a914",
-    "src/components/urbanfix/ConstructionSystemViewer3D.jsx": "5d014721f000f792abc02ebbc80c544cb134e1d2aff166a7b93b4cdd84ae3081",
+    "src/components/urbanfix/ConstructionSystemViewer3D.jsx": "d78d8067d0f74b86ee9b5342d04ebe00871e93a14af3dac82aaa375ef062234c",
     "src/components/urbanfix/DesignWorkspaceContext.jsx": "06fff7a6a6021106a0f2e9f45880c027d1d15885946adb29b777656b47c0ff1d",
     "src/components/urbanfix/ElectricalPillarDesigner.jsx": "a8b9a409edd359e2a785b598c0356a356d005bc26695e13379d76ffbbd2bf0f5",
     "src/components/urbanfix/ElectricalPillarLaborCalculator.jsx": "6a363622d8fcfe7e274e248ec189ac6be367cd1cb409b5bd57c2bf6e0064108a",
@@ -212,6 +212,8 @@
     "src/lib/nisnovichMaterialTables.js": "0a34b459294979f987bb15a7b57730778576522727456715302cd8cb5922397f",
     "src/lib/openingAssemblyModel.js": "4032922407ee09f756cd5bbf37b781d248151e884af5398cf8b610d041fa7e47",
     "src/lib/openingProfiles.js": "5c38e31b194bccecf15ded8a525696853096d3610828d480884433569db2fbff",
+    "src/lib/partitionFrameModel.js": "c61f76217a337fdfe58c28fc8492625e3f08a95bfd4eacd6c10478b78a1d4484",
+    "src/lib/partitionWorkModels.js": "24f9e907305a2f78b59255c87c17d020d83d80657564a9a51174f2f0da6b1a0c",
     "src/lib/pendingProjectPrices.js": "1518f2197cc70e3578104a3d1055b19541a2df44a39b13b5dbefbc48b53439d8",
     "src/lib/pillarMaterialQuotation.js": "7c33dee60c95fda5ba5676287f6773da5f5705ead5385378e2cc4bccb06bfe08",
     "src/lib/pipeJointProfiles.js": "0ec556a647c1901f1a64da54d314d712bf23fde5912ef2739038dbd450e334f7",
@@ -259,6 +261,6 @@
     "src/lib/wetRoomWorkModels.js": "5f36da618163df9866ccacdf4cd8417ae99e3321289d40f12b822e6881d06e73",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "ca1c16ccd69ec06abdf5e1fe943ef3d588e1423371b72a2f81c09533b148a65a",
-  "bytes": 5194509
+  "htmlSha256": "fef56d828d899feb0b2bbc30b7e97ab665407389c849e88fe43b43e6244b924d",
+  "bytes": 5235728
 }
