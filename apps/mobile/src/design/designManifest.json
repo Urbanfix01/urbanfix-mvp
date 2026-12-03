@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "ba1d31dcf5138e5680c9f8fdc0f2865fcfe5e97a",
-  "generatedAt": "2026-12-03T13:17:26.669Z",
+  "webCommit": "afbbdcf15c25423d7c1732cd18dace27893ab5f9",
+  "generatedAt": "2026-12-03T13:20:46.366Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -176,7 +176,7 @@
     "src/lib/floorMaterials.js": "1919b1206536d4d8d378931b13f7c8181330574fec56873165592169a4c08c73",
     "src/lib/floorSectionModel.js": "6fc54a613e66c0ab9f320fd2d01f0c1c4f1f491436ee35de8baced9cabd6e3d2",
     "src/lib/floorWorkModels.js": "95ac13710eada6fe4015a4998e3a87a3ee151b574b01eaa3bd7740ae083c2209",
-    "src/lib/furnitureAppliances.js": "ab681e27834ad5147036e029478b57c87d29a8c626524b7689b7159ab43a15b3",
+    "src/lib/furnitureAppliances.js": "ae0e4737b06f264b24d508f788d2f15077e22a82f8b53460378bb28190abf9d6",
     "src/lib/furnitureCabinetModel.js": "7d8b82b4f5d9b79842344ab944a71cbeb9931bcb28316ba9334563ad7813a893",
     "src/lib/furnitureUpholstery.js": "8c06d8d16465da5edfc6adfa0a102a3a440222b51c8c95b760429d96e87cf610",
     "src/lib/gasWorkModels.js": "a48eb440633cb50467c7306a6aa6b6aae0f532a732d25ba263e74f60c2d80069",
@@ -285,6 +285,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "c82b5b8db3e62c5bbd370236964baa05b4d8791024d311bc121af79b76e51ff3",
-  "bytes": 5507951
+  "htmlSha256": "a6de57d47a05a9ad3cc119728b21f1ce9f311c6a5f10cd95283f3a0195611b2c",
+  "bytes": 5507972
 }
