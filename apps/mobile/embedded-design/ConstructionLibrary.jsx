@@ -9,6 +9,7 @@ import { constructionLibraryTrades } from './constructionLibraryTrades.mjs';
 import { CollectorCalculator } from './ProjectCalculators.jsx';
 import WorkSceneViewer from './WorkSceneViewer.jsx';
 import { request } from './bridge.js';
+import ResidentialExamplesPanel from '@/components/urbanfix/ResidentialExamplesPanel.jsx';
 
 const normalize = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const index = new Map([...DETAIL_FAMILIES, ...constructionLibraryTrades].map((family) => [family.id, family]));
@@ -84,6 +85,7 @@ function ReferenceDetail({ family, initialDetail }) {
 
 export default function ConstructionLibrary() {
   const [selection, setSelection] = useState(null), [query, setQuery] = useState('');
+  const [exampleId, setExampleId] = useState(null);
   const [rubro, setRubro] = useState('');
   const [country, setCountry] = useState('AR'), [error, setError] = useState('');
   const surface = useRef(null), actionPending = useRef(false);
@@ -111,7 +113,9 @@ export default function ConstructionLibrary() {
   };
 
   return <div className="app mobile-original construction-library"><div className="surface" ref={surface}>
-    {family ? <>
+    {exampleId ? <ResidentialExamplesPanel exampleId={exampleId} onSelect={setExampleId}
+      back={<button type="button" className="outline" onClick={() => setExampleId(null)}>Volver a los detalles</button>} />
+    : family ? <>
       <div className="construction-return"><button type="button" onClick={() => setSelection(null)}>
         <ArrowLeft size={17} aria-hidden="true" /> Volver a las familias
       </button></div>
@@ -137,6 +141,7 @@ export default function ConstructionLibrary() {
         </ConstructionDraftOnlyContext.Provider>
       </DesignCountryContext.Provider>}
     </> : <main className="quick-panel">
+      <button type="button" className="outline" onClick={() => setExampleId('inicio')}>Ver viviendas de ejemplo</button>
       <label className="construction-search"><Search size={18} aria-hidden="true" />
         <input aria-label="Buscar detalle constructivo" placeholder="Buscá un sistema o detalle" value={query}
           onChange={(event) => setQuery(event.target.value)} maxLength={100} />

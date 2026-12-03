@@ -47,6 +47,8 @@ export const constructionLibraryTrades = [
     ['infiltration', 'Drenaje de infiltración', 'Ramales perforados sobre grava con geotextil visible en el corte.'],
   ], 'La capacidad de desagüe y la aptitud del terreno se verifican en obra.'),
   reference('instalaciones-electricas', 'Electricidad', 'Instalaciones eléctricas', [
+    ['generator', 'Generador portátil', 'Equipo sobre bastidor con motor, tomas y panel de mandos frontal.'],
+    ['intercom', 'Videoportero', 'Frente de entrada con cámara y pulsador, y monitor del lado interior.'],
     ['pillar', 'Pilar eléctrico y tablero posterior', 'Corte con el tablero abierto, pasacables, conductos, registro y abrazadera de tierra ilustrativos.'],
     ['electric-panel', 'Tablero eléctrico', 'Gabinete abierto con protecciones, riel DIN, borneras y tramos de conductores.'],
     ['conduit-wall', 'Canalización y cajas de embutir', 'Pared en corte con caño corrugado, conector pasante y contratuerca dentro de la caja.'],
@@ -93,6 +95,7 @@ export const constructionLibraryTrades = [
     ['green-roof', 'Cubierta vegetal', 'Corte con impermeabilización, drenaje, geotextil, sustrato y vegetación.'],
   ]),
   reference('cielorrasos-y-soportes', 'Cielorrasos', 'Cielorrasos y soportes', [
+    ['tv-mount', 'Soporte articulado para TV', 'Placa mural, brazo articulado y anclaje a la pantalla.'],
     ['ceiling', 'Cielorraso de placas de yeso', 'Placas con borde rebajado, perfiles galvanizados, velas rígidas y aislación.'],
     ['grid-ceiling', 'Cielorraso desmontable', 'Retícula de perfiles T suspendidos, con una placa separada para ver el encastre.'],
     ['wood-ceiling', 'Cielorraso de madera', 'Machimbre con veta, lengüeta, ranura y listones de apoyo visibles.'],
