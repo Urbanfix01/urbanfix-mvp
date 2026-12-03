@@ -47,6 +47,7 @@ export const constructionLibraryTrades = [
     ['infiltration', 'Drenaje de infiltración', 'Ramales perforados sobre grava con geotextil visible en el corte.'],
   ], 'La capacidad de desagüe y la aptitud del terreno se verifican en obra.'),
   reference('instalaciones-electricas', 'Electricidad', 'Instalaciones eléctricas', [
+    ['pillar', 'Pilar eléctrico y tablero posterior', 'Corte con el tablero abierto, pasacables, conductos, registro y abrazadera de tierra ilustrativos.'],
     ['electric-panel', 'Tablero eléctrico', 'Gabinete abierto con protecciones, riel DIN, borneras y tramos de conductores.'],
     ['conduit-wall', 'Canalización y cajas de embutir', 'Pared en corte con caño corrugado, conector pasante y contratuerca dentro de la caja.'],
     ['earthing', 'Puesta a tierra', 'Corte del terreno con jabalina, registro abierto y unión del conductor de cobre.'],
@@ -86,6 +87,7 @@ export const constructionLibraryTrades = [
     ['insulation', 'Capa aislante', 'Lana mineral entre montantes, con fibras expuestas y revestimiento parcial.'],
   ]),
   reference('otras-cubiertas', 'Cubiertas y techos', 'Otras cubiertas', [
+    ['roof', 'Cubierta de chapa y fijación', 'Chapas solapadas, cumbrera, canaleta y tornillo con arandela sobre una correa de referencia.'],
     ['tile-roof', 'Cubierta de tejas', 'Tejas cerámicas solapadas, caballetes y un sector abierto para ver la membrana y los listones.'],
     ['flat-roof', 'Cubierta plana', 'Losa en corte, membrana remontada en el pretil y embudo con canastillo.'],
     ['green-roof', 'Cubierta vegetal', 'Corte con impermeabilización, drenaje, geotextil, sustrato y vegetación.'],
@@ -154,6 +156,7 @@ export const constructionLibraryTrades = [
     ['stairs', 'Escalera revestida', 'Losa inclinada con huellas, contrahuellas y un perfil de canto en corte.'],
   ], 'Cortes ilustrativos. El armado, los anclajes y las dimensiones se verifican en cada proyecto.'),
   reference('espacios-exteriores', 'Jardinería y exteriores', 'Espacios exteriores', [
+    ['fence', 'Cerco de tejido romboidal', 'Postes con dados de apoyo, tejido entrelazado y alambre enrollado en el torniquete.'],
     ['landscape', 'Superficie parquizada', 'Cantero con plantas, borde de piezas y sendero junto al césped.'],
     ['deck', 'Deck de tablas', 'Tablas de WPC con cámaras abiertas, clips de fijación y viguetas de apoyo.'],
     ['pavers', 'Pavimento de adoquines', 'Piezas trabadas sobre arena y base granular, con bordes de confinamiento.'],

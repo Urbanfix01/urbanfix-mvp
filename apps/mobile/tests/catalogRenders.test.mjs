@@ -66,7 +66,10 @@ test('the work rows in Todos get work references, without becoming material offe
 test('generated work scenes are nonblank, uncropped and pinned to the shared models', async () => {
   const { images, inputs } = JSON.parse(await readFile(new URL('../src/materials/workPreviewManifest.json', import.meta.url)));
   assert.ok(Object.keys(images).length >= 120);
-  assert.ok(inputs['src/lib/houseDrawingModel.js']);
+  assert.ok(inputs['src/lib/installedExteriorModels.js']);
+  for (const source of ['fenceModel', 'metalRoofModel', 'electricalPillarModel']) {
+    assert.ok(inputs[`src/lib/${source}.js`], `Exterior work previews must pin ${source}`);
+  }
   const localScenes = await readFile(new URL('../embedded-design/workScenes.js', import.meta.url));
   assert.equal(createHash('sha256').update(localScenes).digest('hex'), inputs['mobile/embedded-design/workScenes.js']);
   for (const [id, row] of Object.entries(images)) {
