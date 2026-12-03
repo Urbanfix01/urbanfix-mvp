@@ -4,7 +4,7 @@ import { createHouseDrawing, addDrawingElement, calculateHouseDrawing } from '@/
 import { buildHouseDrawingModel } from '@/lib/houseDrawingModel.js';
 import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
 import { BURIED_WATER_EXAMPLES, drawBuriedWaterExample } from '@/lib/buriedWaterModels.js';
-import { ELECTRICAL_WORK_EXAMPLES, drawElectricalWorkExample } from '@/lib/electricalWorkModels.js';
+import { ELECTRICAL_WORK_EXAMPLES, ELECTRICAL_WORK_INSPECTION, drawElectricalWorkExample } from '@/lib/electricalWorkModels.js';
 import { CLIMATE_INSPECTION, CLIMATE_WORK_EXAMPLES, drawClimateWorkExample } from '@/lib/climateWorkModels.js';
 import { HEATING_INSPECTION, HEATING_WORK_EXAMPLES, drawHeatingWorkExample } from '@/lib/heatingWorkModels.js';
 import { GAS_INSPECTION, GAS_WORK_EXAMPLES, drawGasWorkExample } from '@/lib/gasWorkModels.js';
@@ -25,7 +25,7 @@ import { PARTITION_WORK_EXAMPLES, PARTITION_WORK_INSPECTION, drawPartitionWorkEx
 import { FLOOR_WORK_EXAMPLES, FLOOR_WORK_INSPECTION, drawFloorWorkExample } from '@/lib/floorWorkModels.js';
 
 export const WORK_INSPECTION = {
-  ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
+  ...ELECTRICAL_WORK_INSPECTION, ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
   ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION,
   ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION, ...DEMOLITION_WORK_INSPECTION,
   ...SITE_WORK_INSPECTION, ...PLUMBING_WORK_INSPECTION, ...JOINERY_WORK_INSPECTION, ...TECHNICAL_WORK_INSPECTION,

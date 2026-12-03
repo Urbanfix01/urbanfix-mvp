@@ -69,12 +69,12 @@
       "visiblePixels": 15498
     },
     "breaker-mount": {
-      "sha256": "3910b542d28ee60c0bc87d6793b840aa55fa83ff52e53c12b672fddb1815fe57",
-      "visiblePixels": 12354
+      "sha256": "ddba366ee5561a1250038b07b3e9ec5af1c3ae349dced50af2f57c05a00103a1",
+      "visiblePixels": 12497
     },
     "cable-tray": {
-      "sha256": "b3ebf98a4c2bf9e353f251d91e1f86639712fdb4811e3540f56ea8be21efba02",
-      "visiblePixels": 7700
+      "sha256": "88e4848fd9ebbf7ec0307b609d8c2fcb6bc9c433ced17d6b557432c4fc0558ef",
+      "visiblePixels": 7691
     },
     "carpet": {
       "sha256": "59831f475f70aeb75975c002e360266a95707a7aedede9a13aeadbdecb365fd2",
@@ -109,12 +109,12 @@
       "visiblePixels": 24630
     },
     "conduit-surface": {
-      "sha256": "a2634d66292263501f7dee34eb39eef0be3b829d163e43887e783eae7d1815ee",
-      "visiblePixels": 16525
+      "sha256": "0642c043e88e032576fd683a77098e153ee7b047954e6bac89dda153d67871e5",
+      "visiblePixels": 16524
     },
     "conduit-wall": {
-      "sha256": "d7ec89cc063b47350dec5d94c7cf157cdf8b021fa12e7875b2e3f5f9838effbc",
-      "visiblePixels": 16851
+      "sha256": "bd42c60d1f467716594be89072218ee45754da61afaa370943baf0a80896e0fd",
+      "visiblePixels": 16847
     },
     "countertop": {
       "sha256": "683b4b29138ea83c78ca44a1c2e33ebd3b812e7533fc941de308cdabe190dde9",
@@ -149,20 +149,20 @@
       "visiblePixels": 16983
     },
     "earthing": {
-      "sha256": "00b5676b04ecb19052d7957efc6487961f36a90eba169c3206a2d536ef10ee03",
-      "visiblePixels": 16322
+      "sha256": "fd52425ff79e513b12f0827268e036349c4c54c4f3ceb77b447408b8b4a42cb4",
+      "visiblePixels": 16325
     },
     "electric-buried": {
-      "sha256": "4baa1eba1479c84335003d56c2517ae7f1887b202ab21b9e60499c48a8294daa",
-      "visiblePixels": 13745
+      "sha256": "a8ef70a3fb6421578555c86041d82be41701db79c10c4a3bfef5512adfd3a141",
+      "visiblePixels": 13765
     },
     "electric-control": {
       "sha256": "a14df1d12b4c57594b9b442547b508a3534e6048eb1c39ce0917a1713e1544ff",
       "visiblePixels": 12662
     },
     "electric-panel": {
-      "sha256": "a30bdfb0d7627e2ac5bc4f71832e34bee05f1ff9e77dff6df79c4ddb46ca724f",
-      "visiblePixels": 15827
+      "sha256": "c362f587d83bbe8b9434464971d38ee0943fd1cd77c41e4cef3351fbcb544495",
+      "visiblePixels": 15778
     },
     "excavation": {
       "sha256": "35424c561b026ae07162bba8dde2302bad2940bbbea987efaf3646d6b55c0fe3",
@@ -594,7 +594,7 @@
     "src/lib/catalogElectricalEnclosures.js": "c487175b249c64320afb8ed17071338ec0965fe742ca4dcabb5f3cd47b3eda29",
     "src/lib/catalogControlsModels.js": "8239c085497365f9fb847464017f4a3b27bfb0d2b45f78dd4820315cc63dff64",
     "src/lib/catalogTubeSweep.js": "ec870105092625b47af86863ac67cc024a7e4e6cbe31199a895efb4465eaae9a",
-    "src/lib/electricalWorkModels.js": "bf700a0ae8d2e6b127070191972252920ddf61762521c6347e0dfedd3ee0bdf5",
+    "src/lib/electricalWorkModels.js": "28883bc730aefaea76ce4e99867fdeadc3c0e627ff38853608a58b5a5d6647e6",
     "src/lib/catalogVentilationModels.js": "57ec8c719c1846453bd667152c5ea8c128a4678243177a740a15e8b157369cd0",
     "src/lib/hvacComponentModels.js": "e115ecfe074506a818ff1585f77513b83aea6be07aada8418da176969dc43d6d",
     "src/lib/climateWorkModels.js": "f89114876a86ff89b78c90d055939bdee02666ec53d1c82e5d0b4337481b9161",
@@ -652,6 +652,6 @@
     "src/lib/floorWorkModels.js": "b9b8aedfab35f98d3587904c54255b5e5c6fdc28e282bd5feae44fb5cfc97516",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "7ce656b4d040a614eed399e41c25fd61a796f1d8da7847dfb346b820bad50da7"
+    "mobile/embedded-design/workScenes.js": "0c28071ef27727aa03ac978fbead4ae812450530f2785c9f70bd2861b4235189"
   }
 }
