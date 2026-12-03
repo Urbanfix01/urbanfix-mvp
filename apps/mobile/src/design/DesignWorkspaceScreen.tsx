@@ -19,8 +19,11 @@ import { ScreenHeader } from '../components/molecules/ScreenHeader';
 import { ScreenTitle } from '../components/molecules/ScreenTitle';
 
 const constructionMethods = new Set(['catalog', 'references', 'construction-prices', 'construction-catalog', 'construction-quote', 'collector-quote']);
-// The embedded workspace scrolls within its own document. Keep the last controls reachable there, too.
-const designHtml = html.replace('</head>', `<style>.surface::after{content:"";display:block;block-size:${ofixClearance}px;flex-shrink:0}</style></head>`);
+// Reserve the floating assistant's space for both the scrolling tools and the walkthrough controls.
+const designHtml = html.replace('</head>', `<style>
+  .surface::after { content: ""; display: block; block-size: ${ofixClearance}px; flex-shrink: 0; }
+  .uf-walk-navigation { bottom: max(${ofixClearance}px, env(safe-area-inset-bottom)); }
+</style></head>`);
 
 export default function DesignWorkspaceScreen({ navigation, route }: any) {
   const owner = useProjectOwner(), materialMode = route.params?.mode === 'materials', workMode = route.params?.mode === 'work';
