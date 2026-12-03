@@ -13,24 +13,24 @@
       "visiblePixels": 7326
     },
     "foundation": {
-      "sha256": "e341fe2e3249d5e271af50c432451f03f119924a1f334d0ff6adf382097efae3",
-      "visiblePixels": 15456
+      "sha256": "81e390dffe54b28b75a655b6848377273f40d85272424b5eaff14ed9b5ed1123",
+      "visiblePixels": 15571
     },
     "column": {
-      "sha256": "ccddef37e45b02ee32d9503825f0b6ad7258af9378afbc29d203c41173d5aa96",
-      "visiblePixels": 5294
+      "sha256": "708efafd8d36a06483f9d7b89eb26b07e919087efad0f959b75e637ed7788c39",
+      "visiblePixels": 9858
     },
     "slab": {
-      "sha256": "5873364e5198cb27a778795a4cbec6ae2d0bc1939917ab8f64960a1efb282637",
-      "visiblePixels": 7984
+      "sha256": "cb1c34a1c1ba4d65a009c94e1c2fb06057f7e8625f4ecec99842a3304314c739",
+      "visiblePixels": 15405
     },
     "beam": {
-      "sha256": "2e90751aa2b035e577baa839b8ea3d45efd309eb23f83a861f82562e134814dc",
-      "visiblePixels": 4335
+      "sha256": "d06d93cfd897806298c7fc763a3f89086a667576b8d592d13d98286dd7cca031",
+      "visiblePixels": 15699
     },
     "strip-foundation": {
-      "sha256": "cb2617bdca00227314f9588939ec1942d6ff5ed9b183bab047a76affc90f5417",
-      "visiblePixels": 5026
+      "sha256": "a79a40723749e5c4a7f56eb7a907fd4a66561de8fba545956e140974be83c357",
+      "visiblePixels": 18618
     },
     "ac-install": {
       "sha256": "86e1afc28ea4f0b7ec60be7fa6b4cdb530f983a45a6372a94a2e7d7a481dbe92",
@@ -652,6 +652,7 @@
     "src/lib/floorWorkModels.js": "b9b8aedfab35f98d3587904c54255b5e5c6fdc28e282bd5feae44fb5cfc97516",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "da7116583bd0bcece142c91b5f902f4167df3172e3870d1624fed859fccb8dfe"
+    "mobile/embedded-design/workScenes.js": "db5dbf72ce8731d00e5e61421cb723095e28d0cf6c8f6979d1b56a4a3a9d52ac",
+    "src/lib/concreteWorkModels.js": "96d273558cd4b34f2139260345be0e2fa1aa549732aeb97c27169f03600e9377"
   }
 }

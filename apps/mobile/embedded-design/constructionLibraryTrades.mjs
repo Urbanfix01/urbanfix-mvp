@@ -142,6 +142,13 @@ export const constructionLibraryTrades = [
     ['drywall-rh', 'Tabique para zona húmeda', 'Placa resistente, membrana de impermeabilización, collarines y piezas de revestimiento.'],
     ['drywall-half', 'Tabique bajo', 'Bastidor con solera superior y remate de madera, con la fijación visible en el corte.'],
   ]),
+  reference('hormigon-en-corte', 'Estructuras', 'Hormigón en corte', [
+    ['foundation', 'Zapata aislada y arranque', 'Hormigón de limpieza, parrilla inferior y barras de arranque.'],
+    ['strip-foundation', 'Zapata corrida bajo un muro', 'Base continua con hiladas apoyadas y corte de la parrilla.'],
+    ['column', 'Columna con la armadura visible', 'Barras verticales, estribos y un separador de recubrimiento.'],
+    ['beam', 'Viga con estribos en corte', 'Viga sobre apoyos con las barras longitudinales y los estribos a la vista.'],
+    ['slab', 'Losa maciza con malla y encofrado', 'Canto colado, malla cruzada, calzos y tablero fenólico.'],
+  ], 'Cortes ilustrativos. Las dimensiones, el recubrimiento y la armadura se definen por cálculo y planos de obra.'),
   reference('armaduras-y-escaleras', 'Estructuras', 'Armaduras y escaleras', [
     ['reinforcement', 'Armadura de columna', 'Barras nervuradas, estribos cerrados y ataduras visibles en un arranque en corte.'],
     ['stairs', 'Escalera revestida', 'Losa inclinada con huellas, contrahuellas y un perfil de canto en corte.'],

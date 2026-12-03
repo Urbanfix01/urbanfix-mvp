@@ -23,20 +23,21 @@ import { TECHNICAL_WORK_EXAMPLES, TECHNICAL_WORK_INSPECTION, drawTechnicalWorkEx
 import { MASONRY_WORK_EXAMPLES, MASONRY_WORK_INSPECTION, drawMasonryWorkExample } from '@/lib/masonryWorkModels.js';
 import { PARTITION_WORK_EXAMPLES, PARTITION_WORK_INSPECTION, drawPartitionWorkExample } from '@/lib/partitionWorkModels.js';
 import { FLOOR_WORK_EXAMPLES, FLOOR_WORK_INSPECTION, drawFloorWorkExample } from '@/lib/floorWorkModels.js';
+import { buildConcreteWorkModel, CONCRETE_WORK_SECTIONS } from '@/lib/concreteWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...BURIED_WATER_INSPECTION, ...ELECTRICAL_WORK_INSPECTION, ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
   ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION,
   ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION, ...DEMOLITION_WORK_INSPECTION,
   ...SITE_WORK_INSPECTION, ...PLUMBING_WORK_INSPECTION, ...JOINERY_WORK_INSPECTION, ...TECHNICAL_WORK_INSPECTION,
-  ...MASONRY_WORK_INSPECTION, ...PARTITION_WORK_INSPECTION, ...FLOOR_WORK_INSPECTION,
+  ...MASONRY_WORK_INSPECTION, ...PARTITION_WORK_INSPECTION, ...FLOOR_WORK_INSPECTION, ...CONCRETE_WORK_SECTIONS,
 };
 
 const drawingScenes = {
-  pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
+  pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, roof: { element: 'techo-chapa' },
 };
 const customIds = `ac-install ac-maintenance ac-preinstall ac-removal baseboard basin bath bath-accessories bidet breaker-mount cable-tray carpet ceiling ceiling-fan cement-wall cistern concrete-demolition concrete-tank concrete-wall conduit-surface conduit-wall countertop deck documentation downpipe drain-chamber drain-maintenance drain-network drywall-frame earthing electric-buried electric-control electric-panel excavation extinguisher faucet faucet-repair flat-roof floor-removal gas-heater gas-network gas-regulator gas-valve generator glazing green-roof grid-ceiling hcca-wall heater-maintenance hood hydrant infiltration inspection instant-heater insulation intercom joinery-paint kitchen-cabinet landscape lighting pendant-light pipe-repair plaster-removal pressure-test pump railing reinforcement rooftop-ac septic service-time sink site-cleaning site-fence site-hut site-layout site-sign skip soak-pit solar-heater stairs steel-frame stove switch-outlet tank tank-float tank-maintenance tile-roof tiled-wall toilet tube-light tv-mount wall-chase wall-demolition wardrobe washer water-buried water-heater water-network water-valve waterproof-wall wood-ceiling wood-floor`.split(' ');
-export const WORK_SCENE_IDS = [...Object.keys(drawingScenes), ...customIds, ...MASONRY_WORK_EXAMPLES, ...PARTITION_WORK_EXAMPLES, ...FLOOR_WORK_EXAMPLES];
+export const WORK_SCENE_IDS = [...Object.keys(drawingScenes), ...Object.keys(CONCRETE_WORK_SECTIONS), ...customIds, ...MASONRY_WORK_EXAMPLES, ...PARTITION_WORK_EXAMPLES, ...FLOOR_WORK_EXAMPLES];
 
 function drawingModel(spec) {
   const project = addDrawingElement(createHouseDrawing(), spec.element, [0, 0]);
@@ -46,6 +47,7 @@ function drawingModel(spec) {
 export function buildWorkScene(id) {
   if (!WORK_SCENE_IDS.includes(id)) throw new Error('Trabajo sin escena definida');
   if (drawingScenes[id]) return drawingModel(drawingScenes[id]);
+  if (Object.hasOwn(CONCRETE_WORK_SECTIONS,id)) return buildConcreteWorkModel(id);
   const c = createMaterialPrimitives({ shape: 'workScene', material: 'white' });
   try {
     if (WET_ROOM_EXAMPLES.includes(id)) {
