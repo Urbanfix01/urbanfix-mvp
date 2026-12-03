@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "839c0d923f1a5f4bfb02a69d313afaa8630358cf",
-  "generatedAt": "2026-12-03T00:16:11.053Z",
+  "webCommit": "b0f830da42621f8295b7f97656305b31ebeef488",
+  "generatedAt": "2026-12-03T00:33:41.220Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,9 +10,9 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "4c0ce209b46011349c3695d3ef27e79bd9fa7f1cb1a7dbd793a7c98d4f98e37c",
-    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "26c5b8903b832c3cdeaeccd09f068ece943c9abbd26da646c919011cd373f2a5",
-    "apps/mobile/embedded-design/workScenes.js": "a785d1b5d16a732bc04863c3adafa9ef8c66841401bedaf0f03677f2f76d0227",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "8ea46c8715827d8ea2fbd1190b8e455be5d681fa2bf22ff6e37fff685ea8f8c4",
+    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "429c01fef10bcbad321d193a8b1cd8eae4d74375df914ef81b71a68d0071a037",
+    "apps/mobile/embedded-design/workScenes.js": "354f905598be7998c8871d30fe2b953e33fc337dead2c6dfbe4e8231cc562577",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
     "apps/mobile/node_modules/@expo-google-fonts/raleway/400Regular/Raleway_400Regular.ttf": "bf386500b0655a15f11a20c06a459aec2002fa2d1f44e0bc2549a08bb69a8f76",
@@ -199,6 +199,7 @@
     "src/lib/lightingWorkModels.js": "0ffd156f8e2264d7ac834c0fe203f79bc23da4f73eaf657a7e4721c0f066f14c",
     "src/lib/masonryModules.js": "6bc8be315d68a3f11e987291d32bb87c56486bf27e4059f4862ae09dd5fc2388",
     "src/lib/masonryWallMaterial.js": "1fac4bb7df2e786dce4b38f8b69a736a6862a9a7518a00fdae53c3bc49ef96e5",
+    "src/lib/masonryWorkModels.js": "69d584f0be98e1bea1a5f86a394ae6237436703cc1b03912f9c7d50a179aa80b",
     "src/lib/materialModel.js": "b6da860c81ae650c462a4c885e5154c16f95cc565f75cdc2d664502f6a53119c",
     "src/lib/materialModelPrimitives.js": "32e9d9281238c8d895eea7a26cb05ddc7f314d8641b6abd883886e35516f8310",
     "src/lib/materialQuotation.js": "4575e520d093ab59cfd5067a0d5cfb5f3995b73a6b53c67e276d6bf263ea0bce",
@@ -258,6 +259,6 @@
     "src/lib/wetRoomWorkModels.js": "5f36da618163df9866ccacdf4cd8417ae99e3321289d40f12b822e6881d06e73",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "74eacd134980de37436d0906c305cb56baa00b5df69c8b0f3fbde9ca17413b2d",
-  "bytes": 5130383
+  "htmlSha256": "ca1c16ccd69ec06abdf5e1fe943ef3d588e1423371b72a2f81c09533b148a65a",
+  "bytes": 5194509
 }

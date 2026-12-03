@@ -48,18 +48,6 @@
       "sha256": "cb2617bdca00227314f9588939ec1942d6ff5ed9b183bab047a76affc90f5417",
       "visiblePixels": 5026
     },
-    "brick-wall": {
-      "sha256": "eaf5376e1475a49c7114f4b5cef1273afb28112405e7608f08fcdb3d74fc847a",
-      "visiblePixels": 14110
-    },
-    "hollow-wall": {
-      "sha256": "ed4f61fb2c755bc603366850f93162bf201de78504690d5e4255f4ed6606c231",
-      "visiblePixels": 13778
-    },
-    "block-wall": {
-      "sha256": "f9a54340444c29e9f931a15b17ee296eafba0af257999fa2520248e5227876a3",
-      "visiblePixels": 13786
-    },
     "drywall": {
       "sha256": "1e734ec6a2e5937cf119a032418d34ce0266658f8e1450249037491dc3fbe2c2",
       "visiblePixels": 13370
@@ -79,22 +67,6 @@
     "drywall-half": {
       "sha256": "43aaa8ace621bd3e6b145881d2e418018d60d35e5b5b6ac141fa3b8a4175b371",
       "visiblePixels": 8740
-    },
-    "wall-finish": {
-      "sha256": "788413dbe027b2247246136f874c2c8fe4e5df3b2e6e957c3ce6a3afb5185ed9",
-      "visiblePixels": 13896
-    },
-    "plaster-wall": {
-      "sha256": "788413dbe027b2247246136f874c2c8fe4e5df3b2e6e957c3ce6a3afb5185ed9",
-      "visiblePixels": 13896
-    },
-    "door-install": {
-      "sha256": "47ac13cd1b5d0d5cf2d7df86a5bf5ba0208d626a0ab6de7b29a5178a2ab84143",
-      "visiblePixels": 13095
-    },
-    "window-install": {
-      "sha256": "cffa08044ad163624491a193e050205d6ce466f0419313f3a826552fc7404642",
-      "visiblePixels": 13702
     },
     "ac-install": {
       "sha256": "86e1afc28ea4f0b7ec60be7fa6b4cdb530f983a45a6372a94a2e7d7a481dbe92",
@@ -507,6 +479,34 @@
     "wood-floor": {
       "sha256": "3403cdfc6473dfd9741ee1087d5083da129d6a381a2b5adf8238209dc0e0a6fa",
       "visiblePixels": 21111
+    },
+    "door-install": {
+      "sha256": "63ec8f13e5e2bfd39a1e577108e3234fee9da1d11c7160fb004dde3132062957",
+      "visiblePixels": 14801
+    },
+    "window-install": {
+      "sha256": "0ee93719bf812626c8e14a419cfd009afdad5f6f7865fd1edfb53b5835fd5209",
+      "visiblePixels": 15507
+    },
+    "brick-wall": {
+      "sha256": "5590e52579ef243962536cd2334f98798b6f94ebc032bdfb89870f1d3ea41a91",
+      "visiblePixels": 23200
+    },
+    "hollow-wall": {
+      "sha256": "207eeea81f95bba53821076be708747ee76a779b37da9a5bae29e9c1625835ad",
+      "visiblePixels": 19130
+    },
+    "block-wall": {
+      "sha256": "2930d1424ff23bf2fe11bcbe4b075b49b056d4e89003caa081e3a3915d20ba22",
+      "visiblePixels": 20799
+    },
+    "plaster-wall": {
+      "sha256": "7672b24a7dee5ac536aae7b7b9f67b905d2d060d7e64d71c4df715caee7ecdb5",
+      "visiblePixels": 14030
+    },
+    "wall-finish": {
+      "sha256": "633f0ac2f3d952aec6c957c305dbd352001818183fb74e46990dbb6ecb68c375",
+      "visiblePixels": 14030
     }
   },
   "inputs": {
@@ -644,8 +644,9 @@
     "src/lib/catalogHeadProtection.js": "06a42f53c4e503a489c980bfa137d4e0998953f396ebf52de8fbb2ab9c301a9b",
     "src/lib/catalogMeasuringModels.js": "7d2e2fcd8c7bd41cb93d02f843a8c9ab7030f46e66c20afb1f6999dd3a243326",
     "src/lib/technicalWorkModels.js": "9d91d76d7f13e04a7a778bacc3565c82cfba79f95716f517a7f49668227c2010",
+    "src/lib/masonryWorkModels.js": "190d6b5b0f6ddbd1c879e5fb3a9214458100f0dcb5fb2211c23fd2090940e67d",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "433b13fd7d2b89c11323f857c330d9c268888c22474d1b62d0b62d9232676766"
+    "mobile/embedded-design/workScenes.js": "40fdb51558fb7306a001cde87ef002934283b84cddbd4b84a71cadb4326ed1ba"
   }
 }

@@ -102,12 +102,13 @@ export const constructionLibraryTrades = [
     ['carpet', 'Alfombra enrollada', 'Paño continuo con tejido, respaldo flexible y base acolchada visibles.'],
   ]),
   reference('acabados-de-superficie', 'Revoques y pintura', 'Acabados de superficie', [
-    ['plaster-wall', 'Revoque grueso', 'Muro con capa de revoque sobre la mampostería.'],
+    ['plaster-wall', 'Revoque grueso', 'Mampostería a la vista y capa gruesa de mortero con su borde visible.'],
+    ['wall-finish', 'Capas de terminación del muro', 'Ladrillo, revoque grueso, capa fina y pintura mate vistos en corte.'],
     ['joinery-paint', 'Pintura de carpintería', 'Madera a la vista, fondo, esmalte y cinta de enmascarar en un paño moldurado.'],
   ]),
   reference('puertas-y-ventanas', 'Vidriería y aberturas', 'Puertas, ventanas y vidrios', [
-    ['window-install', 'Ventana y marco', 'Ventana colocada en un vano con marco.'],
-    ['door-install', 'Puerta y marco', 'Hoja y marco en el encuentro con la mampostería.'],
+    ['window-install', 'Ventana y marco', 'Ventana corrediza con doble vidrio, riel inferior, drenaje y alféizar con goterón.'],
+    ['door-install', 'Puerta y marco', 'Hoja abierta con bisagras, marco con anclajes, dintel y umbral.'],
     ['glazing', 'Paño de vidrio laminado', 'Paño en marco de aluminio y muestra del canto con dos vidrios y lámina de PVB.'],
   ]),
   reference('muebles-de-madera', 'Carpintería', 'Muebles y almacenamiento', [
@@ -120,6 +121,9 @@ export const constructionLibraryTrades = [
     ['steel-frame', 'Pórtico metálico', 'Perfiles doble T, placas de base y nudo de viga con cartela y pernos.'],
   ], 'Los perfiles, uniones y anclajes requieren verificación para cada obra.'),
   reference('muros-y-bastidores', 'Muros y tabiques', 'Muros y bastidores', [
+    ['brick-wall', 'Muro de ladrillo macizo', 'Hiladas alternadas con juntas de mortero entre piezas.'],
+    ['hollow-wall', 'Muro de ladrillo hueco', 'Piezas cerámicas con celdas horizontales y juntas de asiento visibles.'],
+    ['block-wall', 'Muro de bloques de hormigón', 'Bloques con dos celdas verticales, tabiques y juntas.'],
     ['hcca-wall', 'Muro de hormigón celular', 'Bloques de hormigón celular curado en autoclave, juntas delgadas y dintel sobre una abertura.'],
     ['drywall-frame', 'Bastidor galvanizado', 'Montantes C con perforaciones, soleras U y fijaciones de una placa parcial.'],
     ['cement-wall', 'Muro de placa cementicia', 'Bastidor, membrana y acabado de junta en el borde de las placas exteriores.'],
