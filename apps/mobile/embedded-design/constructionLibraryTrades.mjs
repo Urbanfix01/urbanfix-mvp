@@ -18,8 +18,8 @@ export const constructionLibraryTrades = [
     ['water-valve', 'Llave de corte de agua', 'Válvula de palanca con uniones, caños y abrazaderas.'],
     ['pressure-test', 'Prueba hidráulica', 'Bomba manual con manómetro y manguera acoplada al tramo de prueba.'],
     ['water-network', 'Tendidos de agua fría y caliente', 'Dos líneas diferenciadas, con tees, codos, terminales y abrazaderas.'],
-    ['water-buried', 'Cañería de agua enterrada', 'Caño de termofusión y unión sobre una cama de arena.'],
-    ['concrete-tank', 'Depósito de hormigón', 'Depósito en corte con revestimiento, registro y conexiones pasamuros.'],
+    ['water-buried', 'Cañería de agua enterrada', 'Cama de arena y manguito de termofusión seccionado para ver el encuentro de los caños.'],
+    ['concrete-tank', 'Depósito de hormigón', 'Depósito en corte con revestimiento, registro abierto y juntas en los pasamuros.'],
   ]),
   reference('artefactos-sanitarios', 'Plomería', 'Sanitarios', [
     ['basin', 'Lavatorio y conexiones', 'Lavatorio suspendido con sifón de botella y flexibles de agua fría y caliente.'],
@@ -33,9 +33,9 @@ export const constructionLibraryTrades = [
   ]),
   reference('desagues-cloacales', 'Plomería', 'Agua y cloaca', [
     ['drain-network', 'Ramal cloacal en PVC', 'Ramal con empalmes a 45°, curvas y caños de subida sobre la base en corte.'],
-    ['drain-chamber', 'Cámara de inspección', 'Tapa, empalmes y canaleta vistos en corte.'],
-    ['septic', 'Cámara séptica', 'Depósito en corte con dos compartimentos y registros separados.'],
-    ['soak-pit', 'Pozo absorbente', 'Anillos premoldeados perforados con su registro de inspección.'],
+    ['drain-chamber', 'Cámara de inspección', 'Tapa retirada y corte para ver cómo las banquetas bajan hacia la canaleta.'],
+    ['septic', 'Cámara séptica', 'Dos compartimentos con registros separados y un paso sellado a través del tabique.'],
+    ['soak-pit', 'Pozo absorbente', 'Corte de anillos premoldeados para ver el espesor, las perforaciones y las juntas.'],
   ]),
   reference('reparaciones-sanitarias', 'Plomería', 'Reparaciones sanitarias', [
     ['pipe-repair', 'Reparación de cañería', 'Extremos del caño cortado y manguito desplazado para ver el interior.'],
