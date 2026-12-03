@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "71ec554cd45c7b91819cc77a7642c817345ed7a5",
-  "generatedAt": "2026-12-03T12:32:46.201Z",
+  "webCommit": "6f7c0d2cf1554238fd9c4b611d1cee685e8d6576",
+  "generatedAt": "2026-12-03T12:54:58.905Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -205,7 +205,7 @@
     "src/lib/houseTransparency.js": "2262f711735b7478a59d4e01bdfa43f38771fdac30f82955a3a67d0825071c16",
     "src/lib/houseWalkLevels.js": "6780a7c67c17f5210183c78e02868f8d024f7aebc2be024b9f702936c098c263",
     "src/lib/houseWalkStairs.js": "138886dc1df4e5f6ce46d14e85d28e489af6fa94c2726f2a131ca4fc39e9dc52",
-    "src/lib/houseWallModel.js": "4d8577f52171a2b62f5f025ebefb5cbcfd9ac3b9cd4c4da9e0713788a590b5b6",
+    "src/lib/houseWallModel.js": "45a069f4e22ac0d7fd8259adb194a59c7fa1f364ddaeeca0554dd1976e532ad6",
     "src/lib/houseWaterSupply.js": "ab492741623b7ce30b44ab366085e8fca0ff47e287d23e52c27ee15dbab603dc",
     "src/lib/houseWaterTankModel.js": "68168e25c70a5ed65ac00e7780857b5d9f28e06011bf5862d723a01f1a45f5d3",
     "src/lib/hvacComponentModels.js": "85e07f44b2ec6534136500f883593e3f3977035250f62b98dd8ab8cfa394ec7a",
@@ -249,11 +249,12 @@
     "src/lib/quotationLaborReferences.js": "5ec4b6d446670b90f14af8ae2d4e653eb46d22ddba24ec7ae88531f2028df820",
     "src/lib/quotationPreparation.js": "c1bcad4c623d560fc59ca4f925c096a5864129b43f95a66f306fde137e1a463b",
     "src/lib/quoteMedia.js": "ab3d9f01e9d11bc5672fe525a826412aebd51afcc2ed67948c4dc82b84574464",
-    "src/lib/residentialExampleInterior.js": "0b00ca5c2f84eb8faf3d704a511eeda581d7da0087f46065ee77fcadb11c77bf",
-    "src/lib/residentialExampleModel.js": "5b51cad8f006f99c0cd64c3fd09dc11e2bd265195e636ac6e2d8129ea57d9312",
+    "src/lib/residentialExampleFinishes.js": "5d42c8198ff98e72e9ab8e29796df0ecc8c90e1e6195f2125f7abc1774c153c9",
+    "src/lib/residentialExampleInterior.js": "ae25366d941194f8f681d489b65f2a4c4aa90867ec46e26ffe15044482056765",
+    "src/lib/residentialExampleModel.js": "01f0c7a15718d8d72eaa9152b7e31516cc09f17f3084e472c690a07d9e47407b",
     "src/lib/residentialExampleSite.js": "b6720e68643aa05baabdcd7f8038db7bc220e6dd45acc4516514ddc8cbd7b68d",
     "src/lib/residentialExamples.js": "9957b2e269b37fd32fa3d49c130431e154a61fe70d285fcb9d8950c556fe8fd6",
-    "src/lib/residentialLayout.js": "7c8a8d5c6c9fcd1b49dbf18acf020ca6cd5bea5d9b27cd28be46f44e5de1b429",
+    "src/lib/residentialLayout.js": "57f4436f1e65cb6b1a72ee5606749e66828fccc575c99f93a582aba89eea2cae",
     "src/lib/roofSheetGeometry.js": "6138a2598f2a49f35d85a53a8afd58b0097b262cf415805bd506d72701848373",
     "src/lib/roofWorkModels.js": "55acbf702b1f975bec495db58382462fccb94ea8f913a9d02539a0397f5576f2",
     "src/lib/roomFurniture.js": "70901f3d63b4051dfd4830f6d62ec6382d391c973d17360cbe59d7c0a0410483",
@@ -283,6 +284,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "2e6950e93a8d6cf325fbd9943d1a98e96e19150f00c781bea2eb331d60a910a5",
-  "bytes": 5497130
+  "htmlSha256": "a0dd2b956ef74a3c7bf255797c2886dbb4d4c95b251e900bc3b94ac68b53d451",
+  "bytes": 5501856
 }
