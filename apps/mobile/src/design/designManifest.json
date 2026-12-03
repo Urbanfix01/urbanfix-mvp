@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "05ef25af892675ff12a29fe6e8ed3bd380abe9b3",
-  "generatedAt": "2026-12-03T11:25:28.047Z",
+  "webCommit": "71ec554cd45c7b91819cc77a7642c817345ed7a5",
+  "generatedAt": "2026-12-03T12:32:46.201Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -51,13 +51,13 @@
     "src/components/urbanfix/PipeNetworkViewer3D.jsx": "67d8d5472c083cc27c2b0efc6706160a2d0abe7b8f77a693298a6d6e41dedd99",
     "src/components/urbanfix/QuotationTotals.jsx": "1a947423c8545d6abc7131459cec06f9aeb2eaee1f319150cdb6a58bc8afa8b6",
     "src/components/urbanfix/ResidentialExamplesPanel.css": "6e55fa130baf668d821c2e2e875f8c059e248a3620c7d13eb7a21188aa9b616a",
-    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "f1d12ce877b25a13f8bfa0f3a1c29367a46762f8e0bba7b8dba73f2b4716c8c8",
+    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "f843f3c45d257617697c942031a0adf8ec997f84db6783bdb72d536a9d9be4c4",
     "src/components/urbanfix/StructureCalculator.jsx": "99e08d78ccdf725206eece98e4db4e2c88c0e9b79d017eb4fc5c173d87fd2342",
     "src/components/urbanfix/StructureExamplesPanel.jsx": "34b30b847f3c9a67c76557383afa8d06980019df3f812d3c34f6438791e18092",
     "src/components/urbanfix/StructurePreliminaryPanel.jsx": "505797fd5757d64ea7f9e7d84c15ebeef2ef30c275a40e1c46746127f8a6c3be",
     "src/components/urbanfix/StructureSteelLoadsPanel.jsx": "8a767dd93601d09d9dc3ebab5fa311e3a61511be967787e7ec9878628863d33b",
     "src/components/urbanfix/SubfloorCalculator.jsx": "0b165b3257f31128ac9e73a2bb166acf040338ba3b00020ca41d32406832eb5f",
-    "src/components/urbanfix/SubfloorViewer3D.jsx": "cde3b9dcca39551633fd6d111f137cead88b559275855a25d20216c34fa877b2",
+    "src/components/urbanfix/SubfloorViewer3D.jsx": "a77b46d76a34d00d5b59e378be65cea9be66554e0420668fa26a28c978d91705",
     "src/components/urbanfix/TileFloorCalculator.jsx": "81acb2dbd01b57ea347ea13a9f6d10162645f9a55475154675ecd6d26e74b478",
     "src/components/urbanfix/WallSystemCalculator.jsx": "68d8a66c46b71b60a4a3ffef06fedc2ccfed4931037aa2c47b4e05d75bfd5609",
     "src/hooks/useDrawingLaborQuotation.js": "df21d9da7973ffc38bc5326329ec819b2a63a4469e430236b8f79862869a8bb8",
@@ -205,7 +205,7 @@
     "src/lib/houseTransparency.js": "2262f711735b7478a59d4e01bdfa43f38771fdac30f82955a3a67d0825071c16",
     "src/lib/houseWalkLevels.js": "6780a7c67c17f5210183c78e02868f8d024f7aebc2be024b9f702936c098c263",
     "src/lib/houseWalkStairs.js": "138886dc1df4e5f6ce46d14e85d28e489af6fa94c2726f2a131ca4fc39e9dc52",
-    "src/lib/houseWallModel.js": "0f4c3a7fff435054949cbabf6aec670efebf2394d311072de496b7e1305988af",
+    "src/lib/houseWallModel.js": "4d8577f52171a2b62f5f025ebefb5cbcfd9ac3b9cd4c4da9e0713788a590b5b6",
     "src/lib/houseWaterSupply.js": "ab492741623b7ce30b44ab366085e8fca0ff47e287d23e52c27ee15dbab603dc",
     "src/lib/houseWaterTankModel.js": "68168e25c70a5ed65ac00e7780857b5d9f28e06011bf5862d723a01f1a45f5d3",
     "src/lib/hvacComponentModels.js": "85e07f44b2ec6534136500f883593e3f3977035250f62b98dd8ab8cfa394ec7a",
@@ -219,7 +219,7 @@
     "src/lib/materialModel.js": "b6da860c81ae650c462a4c885e5154c16f95cc565f75cdc2d664502f6a53119c",
     "src/lib/materialModelPrimitives.js": "32e9d9281238c8d895eea7a26cb05ddc7f314d8641b6abd883886e35516f8310",
     "src/lib/materialQuotation.js": "4575e520d093ab59cfd5067a0d5cfb5f3995b73a6b53c67e276d6bf263ea0bce",
-    "src/lib/materialStudio.js": "a272a590a7663fabe96498594e297a4808baa3bf15cdd3bb98164514e8a891e3",
+    "src/lib/materialStudio.js": "a52e63bf225840ebdc281b15e5965229c6f9b92377c20a9b731489cb5eece16a",
     "src/lib/materialSurfaces.js": "95d1647a073169fbe773c896a2501f60422633abec528824f29124ccb8d9aab2",
     "src/lib/materialVisuals.js": "5ce240a1a75bb1ff569e6a246479716750fa41cff506f0e7319eec38838d4f97",
     "src/lib/materialsCatalog.js": "6be19ace8812f165b96ca921fe6f10ba3848efb796f500cc561edcd46925ef7e",
@@ -250,8 +250,8 @@
     "src/lib/quotationPreparation.js": "c1bcad4c623d560fc59ca4f925c096a5864129b43f95a66f306fde137e1a463b",
     "src/lib/quoteMedia.js": "ab3d9f01e9d11bc5672fe525a826412aebd51afcc2ed67948c4dc82b84574464",
     "src/lib/residentialExampleInterior.js": "0b00ca5c2f84eb8faf3d704a511eeda581d7da0087f46065ee77fcadb11c77bf",
-    "src/lib/residentialExampleModel.js": "e6f905d8cfe97ff692a4763b4d18d835629f4bfc6918ad44ff2fd5565c4abb92",
-    "src/lib/residentialExampleSite.js": "01fedf34d95d10d2b573b16bc3b60aeec223b546ef73a0d84e2c6bdb1e05594e",
+    "src/lib/residentialExampleModel.js": "5b51cad8f006f99c0cd64c3fd09dc11e2bd265195e636ac6e2d8129ea57d9312",
+    "src/lib/residentialExampleSite.js": "b6720e68643aa05baabdcd7f8038db7bc220e6dd45acc4516514ddc8cbd7b68d",
     "src/lib/residentialExamples.js": "9957b2e269b37fd32fa3d49c130431e154a61fe70d285fcb9d8950c556fe8fd6",
     "src/lib/residentialLayout.js": "7c8a8d5c6c9fcd1b49dbf18acf020ca6cd5bea5d9b27cd28be46f44e5de1b429",
     "src/lib/roofSheetGeometry.js": "6138a2598f2a49f35d85a53a8afd58b0097b262cf415805bd506d72701848373",
@@ -283,6 +283,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "7c9f9ca717ef5a994ecfc7e2e6a5b8a00ace3ec00429a80a9d9b85cec26f2be9",
-  "bytes": 5494521
+  "htmlSha256": "2e6950e93a8d6cf325fbd9943d1a98e96e19150f00c781bea2eb331d60a910a5",
+  "bytes": 5497130
 }
