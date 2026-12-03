@@ -3,7 +3,6 @@ import { createMaterialPrimitives } from '@/lib/materialModelPrimitives.js';
 import { createHouseDrawing, addDrawingElement, calculateHouseDrawing } from '@/lib/houseDrawing.js';
 import { buildHouseDrawingModel } from '@/lib/houseDrawingModel.js';
 import { disposeMaterialModel } from '@/lib/constructionMaterialModel.js';
-import { buildPaving } from '@/lib/siteSurfaceModels.js';
 import { BURIED_WATER_EXAMPLES, drawBuriedWaterExample } from '@/lib/buriedWaterModels.js';
 import { ELECTRICAL_WORK_EXAMPLES, drawElectricalWorkExample } from '@/lib/electricalWorkModels.js';
 import { CLIMATE_INSPECTION, CLIMATE_WORK_EXAMPLES, drawClimateWorkExample } from '@/lib/climateWorkModels.js';
@@ -23,20 +22,21 @@ import { JOINERY_WORK_EXAMPLES, JOINERY_WORK_INSPECTION, drawJoineryWorkExample 
 import { TECHNICAL_WORK_EXAMPLES, TECHNICAL_WORK_INSPECTION, drawTechnicalWorkExample } from '@/lib/technicalWorkModels.js';
 import { MASONRY_WORK_EXAMPLES, MASONRY_WORK_INSPECTION, drawMasonryWorkExample } from '@/lib/masonryWorkModels.js';
 import { PARTITION_WORK_EXAMPLES, PARTITION_WORK_INSPECTION, drawPartitionWorkExample } from '@/lib/partitionWorkModels.js';
+import { FLOOR_WORK_EXAMPLES, FLOOR_WORK_INSPECTION, drawFloorWorkExample } from '@/lib/floorWorkModels.js';
 
 export const WORK_INSPECTION = {
   ...CLIMATE_INSPECTION, ...HEATING_INSPECTION, ...GAS_INSPECTION,
   ...WET_ROOM_INSPECTION, ...CEILING_INSPECTION, ...LIGHTING_INSPECTION, ...SERVICE_EQUIPMENT_INSPECTION,
   ...ROOF_WORK_INSPECTION, ...FINISH_WORK_INSPECTION, ...STRUCTURE_WORK_INSPECTION, ...DEMOLITION_WORK_INSPECTION,
   ...SITE_WORK_INSPECTION, ...PLUMBING_WORK_INSPECTION, ...JOINERY_WORK_INSPECTION, ...TECHNICAL_WORK_INSPECTION,
-  ...MASONRY_WORK_INSPECTION, ...PARTITION_WORK_INSPECTION,
+  ...MASONRY_WORK_INSPECTION, ...PARTITION_WORK_INSPECTION, ...FLOOR_WORK_INSPECTION,
 };
 
 const drawingScenes = {
-  pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, subfloor: { element: 'contrapiso-cascote' }, screed: { element: 'carpeta-cementicia' }, 'cement-finish': { element: 'alisado-cemento' }, tiles: { element: 'piso-ceramico' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
+  pillar: { element: 'pilar-luz' }, fence: { element: 'cerco' }, roof: { element: 'techo-chapa' }, foundation: { element: 'zapata-aislada' }, column: { element: 'columna' }, slab: { element: 'losa-maciza' }, beam: { element: 'viga' }, 'strip-foundation': { element: 'zapata-corrida' },
 };
-const customIds = `ac-install ac-maintenance ac-preinstall ac-removal baseboard basin bath bath-accessories bidet breaker-mount cable-tray carpet ceiling ceiling-fan cement-wall cistern concrete-demolition concrete-tank concrete-wall conduit-surface conduit-wall countertop deck documentation downpipe drain-chamber drain-maintenance drain-network drywall-frame earthing electric-buried electric-control electric-panel excavation extinguisher faucet faucet-repair flat-roof floor-removal gas-heater gas-network gas-regulator gas-valve generator glazing green-roof grid-ceiling hcca-wall heater-maintenance hood hydrant infiltration inspection instant-heater insulation intercom joinery-paint kitchen-cabinet landscape lighting pavers pendant-light pipe-repair plaster-removal pressure-test pump railing reinforcement rooftop-ac septic service-time sink site-cleaning site-fence site-hut site-layout site-sign skip soak-pit solar-heater stairs steel-frame stove switch-outlet tank tank-float tank-maintenance tile-roof tiled-wall toilet tube-light tv-mount wall-chase wall-demolition wardrobe washer water-buried water-heater water-network water-valve waterproof-wall wood-ceiling wood-floor`.split(' ');
-export const WORK_SCENE_IDS = [...Object.keys(drawingScenes), ...customIds, ...MASONRY_WORK_EXAMPLES, ...PARTITION_WORK_EXAMPLES];
+const customIds = `ac-install ac-maintenance ac-preinstall ac-removal baseboard basin bath bath-accessories bidet breaker-mount cable-tray carpet ceiling ceiling-fan cement-wall cistern concrete-demolition concrete-tank concrete-wall conduit-surface conduit-wall countertop deck documentation downpipe drain-chamber drain-maintenance drain-network drywall-frame earthing electric-buried electric-control electric-panel excavation extinguisher faucet faucet-repair flat-roof floor-removal gas-heater gas-network gas-regulator gas-valve generator glazing green-roof grid-ceiling hcca-wall heater-maintenance hood hydrant infiltration inspection instant-heater insulation intercom joinery-paint kitchen-cabinet landscape lighting pendant-light pipe-repair plaster-removal pressure-test pump railing reinforcement rooftop-ac septic service-time sink site-cleaning site-fence site-hut site-layout site-sign skip soak-pit solar-heater stairs steel-frame stove switch-outlet tank tank-float tank-maintenance tile-roof tiled-wall toilet tube-light tv-mount wall-chase wall-demolition wardrobe washer water-buried water-heater water-network water-valve waterproof-wall wood-ceiling wood-floor`.split(' ');
+export const WORK_SCENE_IDS = [...Object.keys(drawingScenes), ...customIds, ...MASONRY_WORK_EXAMPLES, ...PARTITION_WORK_EXAMPLES, ...FLOOR_WORK_EXAMPLES];
 
 function drawingModel(spec) {
   const project = addDrawingElement(createHouseDrawing(), spec.element, [0, 0]);
@@ -78,8 +78,8 @@ export function buildWorkScene(id) {
       drawElectricalWorkExample(c, id);
     } else if (LIGHTING_WORK_EXAMPLES.includes(id)) {
       drawLightingWorkExample(c, id);
-    } else if (id === 'pavers') {
-      c.model.add(buildPaving(2.9, 1.72, { thickness: .2, finish: 'pavers' }));
+    } else if (FLOOR_WORK_EXAMPLES.includes(id)) {
+      drawFloorWorkExample(c, id);
     } else if (CEILING_WORK_EXAMPLES.includes(id)) {
       drawCeilingWorkExample(c, id);
     } else if (JOINERY_WORK_EXAMPLES.includes(id)) {

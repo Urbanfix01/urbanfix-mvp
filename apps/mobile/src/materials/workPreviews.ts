@@ -3,10 +3,6 @@ import type { ImageSourcePropType } from 'react-native';
 export const workPreviews: Record<string, ImageSourcePropType> = {
   "pillar": require('../../assets/work-renders/pillar.webp'),
   "fence": require('../../assets/work-renders/fence.webp'),
-  "subfloor": require('../../assets/work-renders/subfloor.webp'),
-  "screed": require('../../assets/work-renders/screed.webp'),
-  "cement-finish": require('../../assets/work-renders/cement-finish.webp'),
-  "tiles": require('../../assets/work-renders/tiles.webp'),
   "roof": require('../../assets/work-renders/roof.webp'),
   "foundation": require('../../assets/work-renders/foundation.webp'),
   "column": require('../../assets/work-renders/column.webp'),
@@ -73,7 +69,6 @@ export const workPreviews: Record<string, ImageSourcePropType> = {
   "kitchen-cabinet": require('../../assets/work-renders/kitchen-cabinet.webp'),
   "landscape": require('../../assets/work-renders/landscape.webp'),
   "lighting": require('../../assets/work-renders/lighting.webp'),
-  "pavers": require('../../assets/work-renders/pavers.webp'),
   "pendant-light": require('../../assets/work-renders/pendant-light.webp'),
   "pipe-repair": require('../../assets/work-renders/pipe-repair.webp'),
   "plaster-removal": require('../../assets/work-renders/plaster-removal.webp'),
@@ -128,4 +123,9 @@ export const workPreviews: Record<string, ImageSourcePropType> = {
   "drywall-insulated": require('../../assets/work-renders/drywall-insulated.webp'),
   "drywall-rh": require('../../assets/work-renders/drywall-rh.webp'),
   "drywall-half": require('../../assets/work-renders/drywall-half.webp'),
+  "subfloor": require('../../assets/work-renders/subfloor.webp'),
+  "screed": require('../../assets/work-renders/screed.webp'),
+  "cement-finish": require('../../assets/work-renders/cement-finish.webp'),
+  "tiles": require('../../assets/work-renders/tiles.webp'),
+  "pavers": require('../../assets/work-renders/pavers.webp'),
 };

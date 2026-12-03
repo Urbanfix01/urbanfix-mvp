@@ -95,6 +95,12 @@ export const constructionLibraryTrades = [
     ['grid-ceiling', 'Cielorraso desmontable', 'Retícula de perfiles T suspendidos, con una placa separada para ver el encastre.'],
     ['wood-ceiling', 'Cielorraso de madera', 'Machimbre con veta, lengüeta, ranura y listones de apoyo visibles.'],
   ]),
+  reference('bases-y-pisos-en-corte', 'Pisos y bases', 'Bases y pisos en corte', [
+    ['subfloor', 'Contrapiso de cascote en corte', 'Cascotes embebidos, muestra seccionada y suelo de apoyo.'],
+    ['screed', 'Carpeta cementicia en corte', 'Capa de nivelación sobre contrapiso, con canto visible y regla de nivel.'],
+    ['cement-finish', 'Alisado de cemento con junta', 'Paños alisados con junta visible, carpeta y contrapiso debajo.'],
+    ['tiles', 'Colocación de piso cerámico', 'Piezas instaladas, adhesivo peinado y muestra del canto esmaltado.'],
+  ]),
   reference('terminaciones-de-pisos-y-muros', 'Revestimientos y zócalos', 'Revestimientos y zócalos', [
     ['tiled-wall', 'Revestimiento cerámico de pared', 'Piezas esmaltadas, juntas de pastina, adhesivo peinado y perfil de aluminio.'],
     ['baseboard', 'Encuentro de piso y zócalo', 'Perfil de madera con inglete en la esquina, sobre un piso de tablas.'],
@@ -143,7 +149,7 @@ export const constructionLibraryTrades = [
   reference('espacios-exteriores', 'Jardinería y exteriores', 'Espacios exteriores', [
     ['landscape', 'Superficie parquizada', 'Cantero con plantas, borde de piezas y sendero junto al césped.'],
     ['deck', 'Deck de tablas', 'Tablas de WPC con cámaras abiertas, clips de fijación y viguetas de apoyo.'],
-    ['pavers', 'Pavimento de adoquines', 'Piezas modulares de un pavimento exterior.'],
+    ['pavers', 'Pavimento de adoquines', 'Piezas trabadas sobre arena y base granular, con bordes de confinamiento.'],
   ]),
   reference('ventilacion-de-ambientes', 'Ventilación', 'Ventilación de ambientes', [
     ['hood', 'Campana con conducto', 'Campana de chapa con filtros de grasa, difusores y conducto abierto.'],

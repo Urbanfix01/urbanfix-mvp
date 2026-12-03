@@ -8,22 +8,6 @@
       "sha256": "6e00b0ad5d9247ec988973e153b3a36bfd87b2a6340f96b6e76642916c678505",
       "visiblePixels": 3683
     },
-    "subfloor": {
-      "sha256": "e033a2ae986ea82a1a509ee0b1856d142a2b15cad83d26f1b0b548dd67bbdcec",
-      "visiblePixels": 7962
-    },
-    "screed": {
-      "sha256": "e487fed3458ad3916e3bb6ff54d902d2e9d0c43ca6cc5171fd51cdaba93bc5ec",
-      "visiblePixels": 7379
-    },
-    "cement-finish": {
-      "sha256": "cda5dc8927b955520e75919db4bcd429600661b9f5052b6a3a3a9e7e2ab8b619",
-      "visiblePixels": 7320
-    },
-    "tiles": {
-      "sha256": "fc6c0f85503998d1a77917603630cf7bc294dd6f09159fd823072075a445567b",
-      "visiblePixels": 7312
-    },
     "roof": {
       "sha256": "2c0bcb4720e9ecab5d583b2addd4be9fe24a8e9dd928aded3fea65d50df64234",
       "visiblePixels": 7326
@@ -288,10 +272,6 @@
       "sha256": "30e12010a24a87e4eba94e13833136a78caedd51d595213d036494861331e9a3",
       "visiblePixels": 16368
     },
-    "pavers": {
-      "sha256": "58a1701522fd2167aa2a06be855049f8e61c7fc1469618133f41ca8d223a2bda",
-      "visiblePixels": 8675
-    },
     "pendant-light": {
       "sha256": "b1483ca32517f0976a39bf1d429e5355a216cba44556ba3f49c2d6364ee7367f",
       "visiblePixels": 15665
@@ -507,6 +487,26 @@
     "drywall-half": {
       "sha256": "63a0c9dd63b32025a69158c204096f97dc6e818c9642921c68acfceb98a04322",
       "visiblePixels": 17727
+    },
+    "subfloor": {
+      "sha256": "83481dc0a522de0c11312c370485ed5d5c19105f96937bd31e26460046d85436",
+      "visiblePixels": 20733
+    },
+    "screed": {
+      "sha256": "118686f6cc292086d9a76d1e9769cd7e9a7366120f32a8cdcdb67022a8673a4a",
+      "visiblePixels": 20580
+    },
+    "cement-finish": {
+      "sha256": "612c038878e54c0de99267b77be69827ea142fe4e67f82ca9a49c28ac05e9c14",
+      "visiblePixels": 21586
+    },
+    "tiles": {
+      "sha256": "5e1f64a9b99d125b76fe3140e91b7e2d7453bba61a1989cd2850e5437c296dc8",
+      "visiblePixels": 20394
+    },
+    "pavers": {
+      "sha256": "0f8ae1b86b1eef5a741d6f2891cb6c45b4d48ff24efd8465be937032ac7f5951",
+      "visiblePixels": 20299
     }
   },
   "inputs": {
@@ -555,8 +555,9 @@
     "src/lib/fenceFabric.js": "ba927984340c90d877b2991415782a4d3a538ab3f83c5d9eeb286cd15d1d25c3",
     "src/lib/fenceModel.js": "ac9074b3f718c5a1d6bd7a804c1196b8d78a6e991bbc994fe2eb5a6c6639f0bf",
     "src/lib/floorMaterials.js": "bcba7e25794258607c2f8035c5e2793d997e62205bd68d5770e3aea2f8de2a7d",
-    "src/lib/subfloorModel.js": "a3830227408896340b849ef759f15e5bb8b5f738a4d71765131178f3754114de",
-    "src/lib/tileFloorModel.js": "8683dc175e8e0e2ea2b7bab0c402f5460e0c99267c44d5addb6b9d5a7b1b08da",
+    "src/lib/floorSectionModel.js": "0f0a2b3f4c08f98f6849688ef24f5af5e3de7e3b5d9b4694d55a429156088b7f",
+    "src/lib/subfloorModel.js": "7e50e183b5699d995eb462313f9a8dfb7b724d4f22c85be5741767dae78ce47e",
+    "src/lib/tileFloorModel.js": "2605c2a764cd2c6956ad331b1b5d4fccfdc9551c94bfd1ca1a03f5e1ca703626",
     "src/lib/roofSheetGeometry.js": "0f3ea882b3c79cf9c24ffd55b67f2914660aedc07d83e9ebf3d0c1933069adb6",
     "src/lib/metalRoofModel.js": "bbf7bc2da5abfa1842c1362fe9da8ea583cd1495892a2970a0b2e2419e601ce6",
     "src/lib/structureFormwork.js": "9e8923e2b2df7a4d54a6729fe80d9b8abbaad5862894345b277b4b4428504a11",
@@ -647,8 +648,10 @@
     "src/lib/masonryWorkModels.js": "190d6b5b0f6ddbd1c879e5fb3a9214458100f0dcb5fb2211c23fd2090940e67d",
     "src/lib/partitionFrameModel.js": "bd597e76eed482b6f825fc2e5625f38534264ad6a3e68a3fd0745ade6d621504",
     "src/lib/partitionWorkModels.js": "a2e37e28ee0f9fcca04124702686abe12ff443a0f4ad45db0834e6dfe10a89d1",
+    "src/lib/catalogManualWorkshopTools.js": "a1a1e1796a1f4c029b8e9286b95126edaf4386e7bca1453473bbd9015828bdda",
+    "src/lib/floorWorkModels.js": "b9b8aedfab35f98d3587904c54255b5e5c6fdc28e282bd5feae44fb5cfc97516",
     "src/lib/pipeMaterialScene.js": "b0cb2d767a7a08b448d64d3b47bb343831f741c62e960b6125c9aa564d8ca489",
     "src/lib/materialStudio.js": "372c6413919f05212b81ea08b66bea4aed49c54874ff7a54212d0c96fe5511a7",
-    "mobile/embedded-design/workScenes.js": "3f1e52e9e123c2183b8077c99de8b60d07f54870d140fa7e7af355b9cc1c65a4"
+    "mobile/embedded-design/workScenes.js": "7ce656b4d040a614eed399e41c25fd61a796f1d8da7847dfb346b820bad50da7"
   }
 }
