@@ -232,3 +232,34 @@ button, input, select, textarea { font-family: UrbanBody, Arial, sans-serif; }
 @media (min-width: 600px) {
   .construction-detail .construction-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.mobile-drawing-sheet { position: relative; }
+.mobile-drawing-dock {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  justify-content: flex-end;
+  block-size: 0;
+  padding-inline: 10px;
+  pointer-events: none;
+}
+.mobile-drawing-dock button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: start;
+  margin-block-start: 8px;
+  padding-inline: 12px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: white;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 10px #17001f23;
+  pointer-events: auto;
+}
+.mobile-drawing-dock button:disabled { visibility: hidden; }
+.mobile-drawing-sheet > .viewer > label { padding-inline-end: 120px; min-height: 40px; }

@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ArrowLeft, Box, DoorOpen, Hand, MousePointer2, PencilRuler, RectangleHorizontal, Ruler, Save, Undo2, Redo2, Trash2, ZoomIn, ZoomOut, Scan, RefreshCw, PanelsTopLeft, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, Box, DoorOpen, Footprints, Hand, MousePointer2, PencilRuler, RectangleHorizontal, Ruler, Save, Undo2, Redo2, Trash2, ZoomIn, ZoomOut, Scan, RefreshCw, PanelsTopLeft, SlidersHorizontal } from 'lucide-react';
 import Canvas from '@/components/urbanfix/HouseDrawingCanvas.jsx';
 import Viewer from '@/components/urbanfix/SubfloorViewer3D.jsx';
+import HouseWalkthroughDialog from '@/components/urbanfix/HouseWalkthroughDialog.jsx';
+import { buildDrawingWalkWorld } from '@/lib/houseDrawingWalk.js';
 import MaterialViewer from '@/components/urbanfix/MaterialViewer3D.jsx';
 import { DrawingConstructionLibrary, DrawingElementInspector, DrawingWallConstruction, DrawingConstructionField as Field } from '@/components/urbanfix/HouseDrawingConstructionPanel.jsx';
 import DrawingOpeningInspector, { DrawingOpeningLibrary } from '@/components/urbanfix/HouseDrawingOpenings.jsx';
@@ -73,7 +75,8 @@ function Editor({ init }) {
   const [revision, setRevision] = useState(0), [saving, setSaving] = useState(false), [quoteBusy, setQuoteBusy] = useState(false), [quoteId, setQuoteId] = useState(null);
   const [allowEstimates, setAllowEstimates] = useState(false), [includeMaterials, setIncludeMaterials] = useState(true);
   const canvasRef = useRef(null), latest = useRef(null), lastSaved = useRef(''), pendingSave = useRef(null), alive = useRef(true);
-  const scrollRef = useRef(null);
+  const scrollRef = useRef(null), walkTrigger = useRef(null);
+  const [walking, setWalking] = useState(false);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [tab]);
   const scopeKey = `urbanfix:house-drawing:${init.owner}:${init.countryCode}`;
   const changed = (value) => { try { const next = normalizeHouseDrawing(value); setPast((rows) => [...rows.slice(-39), project]); setFuture([]); setProject(next); setError(''); } catch (e) { setError(e.message); } };
@@ -101,6 +104,10 @@ function Editor({ init }) {
   }, [serialized]);
   const result = useMemo(() => project ? calculateHouseDrawing(project) : null, [project]);
   const model = useMemo(() => result ? { ...result, cutaway } : null, [result, cutaway]);
+  const walkLevels = useMemo(() => result?.walls.length
+    ? [{ id: 'ground', label: 'Planta baja', world: buildDrawingWalkWorld(result) }]
+    : [], [result]);
+  const canWalk = walkLevels.some(({ world }) => world.starts.length > 0);
   const commands = [['select', 'Seleccionar y mover', MousePointer2], ['pan', 'Desplazar', Hand], ['wall', 'Dibujar muro', PencilRuler], ['rectangle', 'Dibujar rectángulo', RectangleHorizontal], ['door', 'Colocar puerta', DoorOpen], ['window', 'Colocar ventana', PanelsTopLeft], ['measure', 'Medir', Ruler]];
   const wall = project?.walls.find((w) => w.id === (selected?.wallId || selected?.id)), opening = wall?.openings.find((o) => o.id === selected?.id);
   const element = project?.elements.find((e) => selected?.kind === 'element' && e.id === selected.id);
@@ -119,9 +126,14 @@ function Editor({ init }) {
   return <div className="app mobile-original"><nav className="tabs" aria-label="Secciones del editor integrado">{(project ? [['plano', 'Plano'], ['3d', '3D'], ['piezas', 'Piezas'], ['valores', 'Cotizar'], ['materiales', 'Cómputo'], ['catalogo', 'Renders']] : [['catalogo', 'Materiales y renders']]).map(([key, label]) => <button role="tab" aria-selected={tab === key} key={key} onClick={() => { setTab(key); setError(''); }}>{label}</button>)}</nav>
     {error && <div role="alert" className="error">{error}</div>}{status && <div role="status" className="status">{status}</div>}
     {project && <div className="tools"><Button icon={Save} label="Guardar versión" disabled={saving} action={() => void save().catch(() => {})} /><Button icon={Undo2} label="Deshacer" disabled={!past.length} action={() => { setFuture([project, ...future]); setProject(past.at(-1)); setPast(past.slice(0, -1)); }} /><Button icon={Redo2} label="Rehacer" disabled={!future.length} action={() => { setPast([...past, project]); setProject(future[0]); setFuture(future.slice(1)); }} /><Button icon={SlidersHorizontal} label="Propiedades de la selección" disabled={!selected} action={() => setTab('piezas')} />{tab === 'plano' && <>{commands.map(([id, label, Icon]) => <Button key={id} icon={Icon} label={label} active={tool === id} action={() => { setTool(id); setSelected(null); }} />)}<Button icon={ZoomIn} label="Acercar plano" action={() => canvasRef.current?.zoom(1.2)} /><Button icon={ZoomOut} label="Alejar plano" action={() => canvasRef.current?.zoom(1 / 1.2)} /><Button icon={Scan} label="Encuadrar plano" action={() => canvasRef.current?.fit()} /></>}</div>}
-    <main ref={scrollRef} className="surface">
+    <main ref={scrollRef} className={tab === 'plano' || tab === '3d' ? 'surface mobile-drawing-sheet' : 'surface'}>
+      {project && (tab === 'plano' || tab === '3d') && <div className="mobile-drawing-dock">
+        <button ref={walkTrigger} type="button" onClick={() => setWalking(true)} disabled={!canWalk}>
+          <Footprints size={18} aria-hidden="true" /> Recorrer
+        </button>
+      </div>}
       {tab === 'catalogo' ? <Materials initialQuery={init.query} materialId={init.materialId} /> : tab === 'plano' ? <div className="plan"><Canvas ref={canvasRef} fillAvailable project={project} result={result} tool={tool} selected={selected} select={setSelected} commit={changed} error={setError} grid fitKey={0} placeElement={(p) => changed(addDrawingElement(project, elementType, p))} openingVariants={openingVariants} /></div>
-        : tab === '3d' ? <div className="viewer"><label className="field px-3"><input type="checkbox" checked={cutaway} onChange={(e) => setCutaway(e.target.checked)} /> Muros recortados</label><Viewer result={model} modelBuilder={buildHouseDrawingModel} hideBaseToggle onDownload={() => {}} viewKey={JSON.stringify(project)} layerLabel="Planta baja · elementos incluidos" dimensionLabel={`${measure(result.totalLength)} m de muros · ${measure(result.netArea)} m² interiores`} /></div>
+        : tab === '3d' ? <div className="viewer"><label className="field px-3"><input type="checkbox" checked={cutaway} onChange={(e) => setCutaway(e.target.checked)} /> Muros recortados</label><Viewer result={model} renderPaused={walking} modelBuilder={buildHouseDrawingModel} hideBaseToggle onDownload={() => {}} viewKey={JSON.stringify(project)} layerLabel="Planta baja · elementos incluidos" dimensionLabel={`${measure(result.totalLength)} m de muros · ${measure(result.netArea)} m² interiores`} /></div>
           : tab === 'piezas' ? <div className="panel"><h2>Piezas y medidas</h2><DrawingConstructionLibrary project={project} commit={changed} error={setError} elementType={elementType} setElementType={setElementType} changeTool={(value) => { setTool(value); setTab('plano'); }} place={(p) => changed(addDrawingElement(project, elementType, p))} />
             <DrawingOpeningLibrary variants={openingVariants} setVariant={(type, value) => setOpeningVariants((previous) => ({ ...previous, [type]: value }))} changeTool={(value) => { setTool(value); setTab('plano'); }} />
             {field('Frente del terreno (m)', project.settings.lotWidth, (n) => changed({ ...project, settings: { ...project.settings, lotWidth: n } }), 1)}{field('Fondo del terreno (m)', project.settings.lotDepth, (n) => changed({ ...project, settings: { ...project.settings, lotDepth: n } }), 1)}
@@ -130,7 +142,10 @@ function Editor({ init }) {
             {removable && <button className="outline" onClick={removeSelection}><Trash2 size={16} /> Quitar pieza seleccionada</button>}
             {[...project.walls.flatMap((w, i) => [{ id: w.id, name: `Muro ${i + 1}`, kind: 'wall' }, ...w.openings.map((o, j) => ({ id: o.id, wallId: w.id, name: `${o.type === 'door' ? 'Puerta' : 'Ventana'} ${j + 1} · muro ${i + 1}`, kind: 'opening' }))]), ...project.elements.map((e) => ({ ...e, kind: 'element' })), ...project.furniture.map((item) => ({ ...item, kind: 'furniture' }))].map((row) => <button className="material" key={row.id} onClick={() => setSelected({ kind: row.kind, id: row.id, wallId: row.wallId })}>{row.name}</button>)}
           </div> : <Quotation key={project.id} {...{ project, result, changed, init, scopeKey, tab, save, saving, setError, status, setStatus, allowEstimates, setAllowEstimates, includeMaterials, setIncludeMaterials, quoteBusy, setQuoteBusy, quoteId, setQuoteId }} />}
-    </main>{project && <footer className="notice">Anteproyecto · metros · {saving ? 'Guardando versión...' : 'Historial por versión'}. No apto para obra ni aprobación técnica.</footer>}
+    </main>
+    {walking && <HouseWalkthroughDialog title={project.name} levels={walkLevels} initialLevel="ground" result={result}
+      triggerRef={walkTrigger} onExit={() => setWalking(false)} />}
+    {project && <footer className="notice">Anteproyecto · metros · {saving ? 'Guardando versión...' : 'Historial por versión'}. No apto para obra ni aprobación técnica.</footer>}
   </div>;
 }
 function Quotation({ project, result, changed, init, scopeKey, tab, save, saving, setError, setStatus, allowEstimates, setAllowEstimates, includeMaterials, setIncludeMaterials, quoteBusy, setQuoteBusy, quoteId, setQuoteId }) {
