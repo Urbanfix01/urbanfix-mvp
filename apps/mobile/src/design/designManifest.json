@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "ee141c9150e0ebd8ff87300520180bd2e7395f9b",
-  "generatedAt": "2026-12-03T15:08:14.494Z",
+  "webCommit": "c494df8ef63c2a8537b25dd104fa92c7b58969a8",
+  "generatedAt": "2026-12-03T15:45:50.419Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -51,9 +51,9 @@
     "src/components/urbanfix/PipeNetworkViewer3D.jsx": "67d8d5472c083cc27c2b0efc6706160a2d0abe7b8f77a693298a6d6e41dedd99",
     "src/components/urbanfix/QuotationTotals.jsx": "1a947423c8545d6abc7131459cec06f9aeb2eaee1f319150cdb6a58bc8afa8b6",
     "src/components/urbanfix/ResidentialExamplesPanel.css": "472c3233a17181c20b99563a143e87bfbf8648f84a3bdf97ea1aa4b37f0e4c03",
-    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "a4afc81f2f652e46564aec5cd3afa73fa91f98fc8969921e3b8e2f26e3301b76",
-    "src/components/urbanfix/ResidentialSolarControls.css": "42cb5f203c472ea123923b514645cc1f99e80531c032fd9fb3d97f8746458fd5",
-    "src/components/urbanfix/ResidentialSolarControls.jsx": "c1ab4dc7896d9800c1d3c03fb61f8ef84625fca0f4a189dedbb9c48874e897ca",
+    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "4680f1491bfaa832b6786397f4597ef648d88a37e17731dc8c1cd346ff382173",
+    "src/components/urbanfix/ResidentialSolarControls.css": "7e5578cf45a6065fc9b557a0da7c7f354c581db9c134a20aa9ad62326f8f8f1b",
+    "src/components/urbanfix/ResidentialSolarControls.jsx": "3126f8ea195b14779ad6ed03836e19fc6f81b912f17870256aec331612432688",
     "src/components/urbanfix/StructureCalculator.jsx": "99e08d78ccdf725206eece98e4db4e2c88c0e9b79d017eb4fc5c173d87fd2342",
     "src/components/urbanfix/StructureExamplesPanel.jsx": "34b30b847f3c9a67c76557383afa8d06980019df3f812d3c34f6438791e18092",
     "src/components/urbanfix/StructurePreliminaryPanel.jsx": "505797fd5757d64ea7f9e7d84c15ebeef2ef30c275a40e1c46746127f8a6c3be",
@@ -222,7 +222,7 @@
     "src/lib/materialModelPrimitives.js": "32e9d9281238c8d895eea7a26cb05ddc7f314d8641b6abd883886e35516f8310",
     "src/lib/materialQuotation.js": "4575e520d093ab59cfd5067a0d5cfb5f3995b73a6b53c67e276d6bf263ea0bce",
     "src/lib/materialStudio.js": "4056dd0d70538389f8b87f2385ad3fc35a8d798447b4e01947ba524dd4d3ec96",
-    "src/lib/materialSurfaces.js": "95d1647a073169fbe773c896a2501f60422633abec528824f29124ccb8d9aab2",
+    "src/lib/materialSurfaces.js": "bbf0be028368cbd78b17eced2ef6bd8a7bfeaed5b3cf74e49ab94bd61d823728",
     "src/lib/materialVisuals.js": "5ce240a1a75bb1ff569e6a246479716750fa41cff506f0e7319eec38838d4f97",
     "src/lib/materialsCatalog.js": "6be19ace8812f165b96ca921fe6f10ba3848efb796f500cc561edcd46925ef7e",
     "src/lib/metalRoofCalculator.js": "180560091e07e76c0b2d1ae4599e126261435218c3ff269a3bfedb6c255d531b",
@@ -256,12 +256,12 @@
     "src/lib/residentialExampleFinishes.js": "dc6bf14995b05b5343634dc4dee90342fb9c48d2a16039c6e286b672d142e290",
     "src/lib/residentialExampleInterior.js": "ae25366d941194f8f681d489b65f2a4c4aa90867ec46e26ffe15044482056765",
     "src/lib/residentialExampleModel.js": "665d4e8cfa178fb42e941876bda1b251c8692714b9e67a32168d0073d725627f",
-    "src/lib/residentialExampleSite.js": "c6aff5e06f8ae52c538b0eac2f8388cc15c1c81f6ce5d2d01b1cbaccc1d698e0",
+    "src/lib/residentialExampleSite.js": "aa9142eb6999cd22ec50fae07708f0bc3b2c0db077c50c6398131796bd313370",
     "src/lib/residentialExamples.js": "9279f0603c6004cf0c9a5ed11db24629800e972f7e3d872fad9c44ccf5ab5b00",
     "src/lib/residentialKitchens.js": "c531fc44691ffe12d5e2172b55b4927c8b3e8e492a326e5c5c0ba47e480fd0ed",
     "src/lib/residentialLayout.js": "0f0d0e53c07fa78fa77576c099b8b467a65a2e424e571541119a2845d1192fa7",
-    "src/lib/residentialSolar.js": "f1d5561b60906a66fb04a1f85b645c9ad89dc2ceca0e1c0c369d6ccf436f19e1",
-    "src/lib/residentialVegetation.js": "642cb05e1a1794857c82f4d64e93939e62f2ab23ec53282567f895296d67e4c8",
+    "src/lib/residentialSolar.js": "9a1747da79dacb08ef153338f8f4a7e7932cf90299ebe5caef610bc40708bdc9",
+    "src/lib/residentialVegetation.js": "25fdf5c5e5f94a636e1ccd9cd2963b0fd67ea0ac898af11c9227a572ef9bc2fd",
     "src/lib/roofSheetGeometry.js": "6138a2598f2a49f35d85a53a8afd58b0097b262cf415805bd506d72701848373",
     "src/lib/roofWorkModels.js": "55acbf702b1f975bec495db58382462fccb94ea8f913a9d02539a0397f5576f2",
     "src/lib/roomFurniture.js": "2f1cd2599d59e07f0414d04802742124f27ddb780b70dec5b33c7e70e2f7e47b",
@@ -291,6 +291,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "0a833978887bea5c24e96563da516555f909451db6577d98904c05cf0cd6d52d",
-  "bytes": 5536134
+  "htmlSha256": "b263e04bf383620ba854c76edf741ae360e301a94186b7722540e925259cc5c1",
+  "bytes": 5541564
 }
