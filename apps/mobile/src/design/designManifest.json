@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "ddd28bf0589b4b298d586829a1a5e4105b570a39",
-  "generatedAt": "2026-12-03T14:06:52.413Z",
+  "webCommit": "a674f15fc4edb570635aaec5f89c9b7265ea919b",
+  "generatedAt": "2026-12-03T14:18:19.432Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -51,7 +51,7 @@
     "src/components/urbanfix/PipeNetworkViewer3D.jsx": "67d8d5472c083cc27c2b0efc6706160a2d0abe7b8f77a693298a6d6e41dedd99",
     "src/components/urbanfix/QuotationTotals.jsx": "1a947423c8545d6abc7131459cec06f9aeb2eaee1f319150cdb6a58bc8afa8b6",
     "src/components/urbanfix/ResidentialExamplesPanel.css": "472c3233a17181c20b99563a143e87bfbf8648f84a3bdf97ea1aa4b37f0e4c03",
-    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "a2259a141b1108b124850ad241ba322147dd6c1488190df01e8068fe4d7d939d",
+    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "9c8b4c9e59f2f933f1384d0e72c9972a9209a4932f09871a0554f36abb1582c1",
     "src/components/urbanfix/StructureCalculator.jsx": "99e08d78ccdf725206eece98e4db4e2c88c0e9b79d017eb4fc5c173d87fd2342",
     "src/components/urbanfix/StructureExamplesPanel.jsx": "34b30b847f3c9a67c76557383afa8d06980019df3f812d3c34f6438791e18092",
     "src/components/urbanfix/StructurePreliminaryPanel.jsx": "505797fd5757d64ea7f9e7d84c15ebeef2ef30c275a40e1c46746127f8a6c3be",
@@ -203,7 +203,7 @@
     "src/lib/houseSanitaryModel.js": "e7549ebe281dc671e13d097689e9b69b52b998ce2deecef184bc2de3344457ec",
     "src/lib/houseServiceWalls.js": "4dfac36908e98e2f4c66f509795612d32aa7d29465d8f619554309ffd9d1fd62",
     "src/lib/houseTransparency.js": "2262f711735b7478a59d4e01bdfa43f38771fdac30f82955a3a67d0825071c16",
-    "src/lib/houseWalkLevels.js": "c38b37b9a3eb1e27e5dbb4775bff1e8bf77b550923d1f484592aaa1bd60d5056",
+    "src/lib/houseWalkLevels.js": "b2ae0f7e55600d865f4449d62afaea942c38acfb24cc919ffa6c24719c484bed",
     "src/lib/houseWalkStairs.js": "138886dc1df4e5f6ce46d14e85d28e489af6fa94c2726f2a131ca4fc39e9dc52",
     "src/lib/houseWallModel.js": "45a069f4e22ac0d7fd8259adb194a59c7fa1f364ddaeeca0554dd1976e532ad6",
     "src/lib/houseWaterSupply.js": "ab492741623b7ce30b44ab366085e8fca0ff47e287d23e52c27ee15dbab603dc",
@@ -253,11 +253,11 @@
     "src/lib/residentialElectricalModel.js": "d1195156109cc827d2ef88738718f70f214c2f435dad837c5b91e9b5622bfc75",
     "src/lib/residentialExampleFinishes.js": "0049b486bed15f2eccb56b39e44621815204d88682512abf1335c94cb993fe77",
     "src/lib/residentialExampleInterior.js": "ae25366d941194f8f681d489b65f2a4c4aa90867ec46e26ffe15044482056765",
-    "src/lib/residentialExampleModel.js": "3750f8e4350e4c6e3e619bf0c22a8ef07db58ea5135dbe0a7cdbc8e7c5664247",
+    "src/lib/residentialExampleModel.js": "c62f4a1c3ad78fe08d60e1060bcb4fba3a4e7569b6011cb0340bd608df5b8a01",
     "src/lib/residentialExampleSite.js": "b6720e68643aa05baabdcd7f8038db7bc220e6dd45acc4516514ddc8cbd7b68d",
     "src/lib/residentialExamples.js": "9279f0603c6004cf0c9a5ed11db24629800e972f7e3d872fad9c44ccf5ab5b00",
     "src/lib/residentialKitchens.js": "c531fc44691ffe12d5e2172b55b4927c8b3e8e492a326e5c5c0ba47e480fd0ed",
-    "src/lib/residentialLayout.js": "2ec9cb2321d9c5dda6256958442862a31054db4f97919c10f67ce133a74f9a15",
+    "src/lib/residentialLayout.js": "0f0d0e53c07fa78fa77576c099b8b467a65a2e424e571541119a2845d1192fa7",
     "src/lib/roofSheetGeometry.js": "6138a2598f2a49f35d85a53a8afd58b0097b262cf415805bd506d72701848373",
     "src/lib/roofWorkModels.js": "55acbf702b1f975bec495db58382462fccb94ea8f913a9d02539a0397f5576f2",
     "src/lib/roomFurniture.js": "2f1cd2599d59e07f0414d04802742124f27ddb780b70dec5b33c7e70e2f7e47b",
@@ -287,6 +287,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "7af9480214651cd0c5bab3d5e45d54acedf5c72282344ab0459e2cd47e17e68b",
-  "bytes": 5519374
+  "htmlSha256": "520b45cf2ae9ae107ff7942109a507e7ef7aae4954f5da8d09e5ec0bb23c3714",
+  "bytes": 5519787
 }
