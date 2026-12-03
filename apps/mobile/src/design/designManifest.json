@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "b57834271fc081d82831a39703877447287f06cd",
-  "generatedAt": "2026-12-03T03:00:23.442Z",
+  "webCommit": "3731558ddbcb6d6866d7d680b045abe778357bf0",
+  "generatedAt": "2026-12-03T03:09:47.240Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "086f5d547204700b0cb1129ef47e03df0e81d8695dfaeae040f4cc31047a378a",
@@ -10,8 +10,8 @@
     "apps/mobile/embedded-design/WorkSceneViewer.jsx": "51d01021dd7f297cf42bd143225a5dd6d4766fae3d19e18c8002e0ba4225cd47",
     "apps/mobile/embedded-design/adapters.js": "b03461a1dbfdd529fede7006ef67e6d90e312c7fac390b589f0e7e709727b0e2",
     "apps/mobile/embedded-design/bridge.js": "dd723dd4a6f374632b4494cf646526d6932a591f5b00ecc05dbb695e0f2f809e",
-    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "d582b048b58665d8036b6f71c44cbe7dec846e47af0c4d7b45fd2a7d41e8cb44",
-    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "2e7124ff1a687fe0eef002260384def3e5095918e9cb807aebda8f7fe032d9f3",
+    "apps/mobile/embedded-design/constructionLibraryPreviews.json": "2f15d916b5f67f2ccc9425c4a690ab0a5af48556b132f059f3a85df3f7efe705",
+    "apps/mobile/embedded-design/constructionLibraryTrades.mjs": "9af9b624c1f055a52062e2d49dad73ea4e6af5054b679f96d754ec8a8a90e54d",
     "apps/mobile/embedded-design/workScenes.js": "f9a1f83c9f92ce1580694a694e6354d0c8e898a3d9a64e1158d965ddf23e316e",
     "apps/mobile/embedded-design/workspace.css": "37b4a3bc99d98b88519d036e528557e6b3576f001e1f2a1783c213ee2915603d",
     "apps/mobile/node_modules/@expo-google-fonts/montserrat/700Bold/Montserrat_700Bold.ttf": "7fa93d7daa5c2f881a6727229c211782de6b76008fbd6346b3d7664e8fc83f43",
@@ -140,7 +140,7 @@
     "src/lib/catalogWireModels.js": "3cdbf50aa65b55b55bab172ebd0990ceeba4951f0dd48b194bcb3eb5c0bfa63c",
     "src/lib/catalogWorkshopConsumables.js": "4df5be52ae433a99ffad4a3fd9cea3093c3081c08ce34ce71fce1c329b5ca5a3",
     "src/lib/ceilingWorkModels.js": "1bd1d5abc772b091cfa85ed8e5268975f6afc9a6b17170c70f1e5284d29c1969",
-    "src/lib/climateWorkModels.js": "897d4883b9c40b6475604314b8025e6b01173659f9f0a9dece10bfc7e79abe94",
+    "src/lib/climateWorkModels.js": "b9c366ed354752818aa6fd11544394c80ea11f2ddb480686ea5d3a9375c21d38",
     "src/lib/collectorInspection.js": "79fe698f65ea567be0e219b327900843d9a63af0f9a2bdd83a4222a5c120f223",
     "src/lib/columnReinforcement.js": "3659abeac90e6071893cd8ebe6e5cda6bda8745948116a5654e06ba3f8b28a67",
     "src/lib/columnReinforcementModel.js": "73b663d56a7973f8c674bd7db2a6000d9656cd40ac160539e99ef899b76e6a6d",
@@ -172,7 +172,7 @@
     "src/lib/furnitureCabinetModel.js": "7d8b82b4f5d9b79842344ab944a71cbeb9931bcb28316ba9334563ad7813a893",
     "src/lib/furnitureUpholstery.js": "8c06d8d16465da5edfc6adfa0a102a3a440222b51c8c95b760429d96e87cf610",
     "src/lib/gasWorkModels.js": "a48eb440633cb50467c7306a6aa6b6aae0f532a732d25ba263e74f60c2d80069",
-    "src/lib/heatingWorkModels.js": "88d6006c2aabba7567ae29b61c43fb812e4531d3548748930f0dc0a71972e429",
+    "src/lib/heatingWorkModels.js": "6818174d83b39a55be3e22443f68ddbf6ea4f8971ac58e51f64d7285c3ab2a1d",
     "src/lib/houseDrawing.js": "cb156ca5e531d81a7594d3ba0b593d95904f08894870a8bc6d18a535037ce4ff",
     "src/lib/houseDrawingConstruction.js": "1ac97b4fd3661428219ffb3df721b807e1d6457c329088d97923024bf1a9a6c4",
     "src/lib/houseDrawingFences.js": "8030d23e1a82c4428b2731597cffcf89ef38bdb5c66359ad11d256cc2ca28c32",
@@ -196,7 +196,7 @@
     "src/lib/houseTransparency.js": "2262f711735b7478a59d4e01bdfa43f38771fdac30f82955a3a67d0825071c16",
     "src/lib/houseWallModel.js": "de9a99cce35a1a1021e71bea0eec8429789c6a585bb8849131a63092b85ac7d6",
     "src/lib/houseWaterSupply.js": "ab492741623b7ce30b44ab366085e8fca0ff47e287d23e52c27ee15dbab603dc",
-    "src/lib/hvacComponentModels.js": "ce05ab28d5fcf6990c558793aab7acf53b94c4d64675a30d8524a7e3d0c91ddc",
+    "src/lib/hvacComponentModels.js": "85e07f44b2ec6534136500f883593e3f3977035250f62b98dd8ab8cfa394ec7a",
     "src/lib/installedExteriorModels.js": "a04fbf297076d89f577b8661623646feeabad68b200e396bc5eb71bd337e0342",
     "src/lib/joineryWorkModels.js": "05add4138dfabd4039b55f22d9ec1bd771ac239416a37a9412f70d55d640d5d5",
     "src/lib/laborCatalogQuote.js": "f4c0b6e83d6f0c4e75af16c4f531c9612d511739b6279908184d85665cad1f12",
@@ -265,6 +265,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "0c2bf67f9081e180270b0d34d207cf2cdadf98dcbcc412ce94704c16bccdd6fe"
   },
-  "htmlSha256": "0ba637a5947ba435ae770885ac7f74e59d1c8441ea1f6d9b4160f76eebe92c1d",
-  "bytes": 5383290
+  "htmlSha256": "abd448b6c11a2291dd3a355fe463ab2ac519eb8db219c471da9a8df082ad4a9a",
+  "bytes": 5387245
 }

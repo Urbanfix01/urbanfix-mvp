@@ -70,17 +70,17 @@ export const constructionLibraryTrades = [
     ['gas-valve', 'Llave de corte de gas', 'Cuerpo de bronce, extremos roscados y manija amarilla de mariposa.'],
     ['stove', 'Cocina con horno', 'Quemadores y parrillas sobre el plano de cocción, con vista a la conexión posterior.'],
     ['gas-regulator', 'Regulador y gabinete', 'Gabinete abierto con puerta ventilada, regulador de fundición y uniones visibles.'],
-    ['instant-heater', 'Calefón y conducto de evacuación', 'Carcasa ranurada, mandos y conducto de chapa con boca abierta.'],
+    ['instant-heater', 'Calefón y conducto de evacuación', 'Cuello con paso abierto, transición de chapa y abrazadera en el empalme.'],
     ['heater-maintenance', 'Mantenimiento de calefón', 'Cubierta retirada para ver el intercambiador aleteado, el cuerpo de mando y el quemador.'],
     ['water-heater', 'Termotanque de acumulación', 'Depósito de pie con carcasa esmaltada, conexiones de agua y salida superior.'],
-    ['gas-heater', 'Calefactor de tiro balanceado', 'Equipo mural con rejillas abiertas, selector y manguito posterior concéntrico.'],
+    ['gas-heater', 'Calefactor de tiro balanceado', 'Equipo mural con dos conductos concéntricos que atraviesan el muro y se ven desde el exterior.'],
   ], 'El gasista matriculado debe verificar materiales, ventilación y condiciones de instalación.'),
   reference('equipos-de-climatizacion', 'Refrigeración y aire acondicionado', 'Instalación de aire acondicionado', [
     ['ac-preinstall', 'Preinstalación de split', 'Caja abierta, cañerías de cobre con aislación y salida de condensado.'],
-    ['ac-install', 'Unidades interior y exterior', 'Split con rejilla, serpentín y conexiones visibles.'],
+    ['ac-install', 'Unidades interior y exterior', 'Split con líneas aisladas sujetas al muro, válvulas de servicio y apoyos antivibratorios.'],
     ['rooftop-ac', 'Equipo sobre cubierta', 'Gabinete con ventiladores superiores, serpentín lateral y tapa de servicio.'],
     ['ac-maintenance', 'Mantenimiento de split', 'Tapa levantada, filtro extraíble, intercambiador y turbina tangencial.'],
-    ['ac-removal', 'Desmontaje de split', 'Unidad separada de su chapa de montaje para ver los encastres.'],
+    ['ac-removal', 'Desmontaje de split', 'Unidad separada para ver los pliegues, encastres y pestañas de la chapa de montaje.'],
   ]),
   reference('proteccion-de-muros', 'Aislaciones e impermeabilización', 'Protección de muros', [
     ['waterproof-wall', 'Protección hidrófuga de muro', 'Mampostería, capas hidrófugas y refuerzo en el rincón y alrededor del pasacaños.'],
@@ -162,7 +162,7 @@ export const constructionLibraryTrades = [
     ['pavers', 'Pavimento de adoquines', 'Piezas trabadas sobre arena y base granular, con bordes de confinamiento.'],
   ]),
   reference('ventilacion-de-ambientes', 'Ventilación', 'Ventilación de ambientes', [
-    ['hood', 'Campana con conducto', 'Campana de chapa con filtros de grasa, difusores y conducto abierto.'],
+    ['hood', 'Campana con conducto', 'El filtro retirado deja ver las guías y el impulsor que lleva el aire hacia el conducto.'],
     ['ceiling-fan', 'Ventilador de techo', 'Aspas de madera, motor ventilado, difusor opalino y florón de fijación.'],
   ]),
   reference('proteccion-contra-incendios', 'Agua e incendio', 'Protección contra incendios', [

@@ -33,8 +33,8 @@
       "visiblePixels": 18618
     },
     "ac-install": {
-      "sha256": "86e1afc28ea4f0b7ec60be7fa6b4cdb530f983a45a6372a94a2e7d7a481dbe92",
-      "visiblePixels": 15993
+      "sha256": "1ea8ae38fc1c21cb9454e22d8dda92f481dacaeac77d8247ac27a09bb17c36a1",
+      "visiblePixels": 15987
     },
     "ac-maintenance": {
       "sha256": "9aaf1b7129ad290dc4f1aa02decef46429af6602232a832ed4e25856c19e6e04",
@@ -45,8 +45,8 @@
       "visiblePixels": 16217
     },
     "ac-removal": {
-      "sha256": "b21ed00c0a561da433055a752ff0fa334ce0a739c9191736a90bc91c21b9c841",
-      "visiblePixels": 16164
+      "sha256": "e0af59b91b3908f0e19c1dd065c72d612118729276eaff503aaf688906b86a9e",
+      "visiblePixels": 16144
     },
     "baseboard": {
       "sha256": "84a93d9740022cb6edf8ecb9826cbfd5242e1073eac38f5f21eaf7141d66070c",
@@ -189,8 +189,8 @@
       "visiblePixels": 9745
     },
     "gas-heater": {
-      "sha256": "52f8961b17815ea305ff3144a76e0e0971c6fc930c3a32ab9a1f14c03af510a0",
-      "visiblePixels": 15845
+      "sha256": "ee746a9c8656d344d4b5f87ebcb9ea4bcc84072979a220bf0d515aca335080ad",
+      "visiblePixels": 15843
     },
     "gas-network": {
       "sha256": "2fd9fe43e5e24d3c92fc47e72d150bbe20f21ceac7dab13a38ccc80709ddf522",
@@ -229,7 +229,7 @@
       "visiblePixels": 16317
     },
     "hood": {
-      "sha256": "e333771b2de0cf148ba418e334ba82fd221d0b5cb5e1684e7fce541c9623a84a",
+      "sha256": "4df88e0b5db1db1adb4299d5c85ba4bdbbbbe4d6ba9c9638468eb8228ce8078a",
       "visiblePixels": 16457
     },
     "hydrant": {
@@ -245,8 +245,8 @@
       "visiblePixels": 20680
     },
     "instant-heater": {
-      "sha256": "d05791156bf93628784e462e6be0b56c493b77955bac706ce952a2d12e6bccf3",
-      "visiblePixels": 15115
+      "sha256": "1a9e9fa886aa02ad155f45ce51cb5d45af8c4c15e3a2b1185373a49a5c93130e",
+      "visiblePixels": 15124
     },
     "insulation": {
       "sha256": "25c9b2c8c12919563c99ec0b787904833d82cf8c058d53015099bb3d81d3a886",
@@ -538,9 +538,9 @@
     "src/lib/catalogTubeSweep.js": "ec870105092625b47af86863ac67cc024a7e4e6cbe31199a895efb4465eaae9a",
     "src/lib/electricalWorkModels.js": "28883bc730aefaea76ce4e99867fdeadc3c0e627ff38853608a58b5a5d6647e6",
     "src/lib/catalogVentilationModels.js": "57ec8c719c1846453bd667152c5ea8c128a4678243177a740a15e8b157369cd0",
-    "src/lib/hvacComponentModels.js": "e115ecfe074506a818ff1585f77513b83aea6be07aada8418da176969dc43d6d",
-    "src/lib/climateWorkModels.js": "f89114876a86ff89b78c90d055939bdee02666ec53d1c82e5d0b4337481b9161",
-    "src/lib/heatingWorkModels.js": "c5bc7c3a00cbcb6196c1feb5ab048fb9b537ca237491fae6c5599f452992ac7e",
+    "src/lib/hvacComponentModels.js": "3967311eb2bc153ae2b1c7e3bc75c4746dfd0478ba36540bb251d61c8ac59634",
+    "src/lib/climateWorkModels.js": "398c81da9fb289703cfd6da23e3d162a8b6777bc1fa25fd036d9d58f72e1de2b",
+    "src/lib/heatingWorkModels.js": "1eebc4ac2ff895d2b10380a942fa46fb1868da3de01d69f805515063ded034e8",
     "src/lib/catalogJunctionModels.js": "0f27fef740128798644e9b21c01d3d1a806c8f57a34f5373a62a580b78d211f7",
     "src/lib/catalogValveModels.js": "bf86e3c6d61711344f73ae3f57b79718718271ff39ea42ab787ff90904bd5b3c",
     "src/lib/gasWorkModels.js": "49ecd7237aeec69e56656fa2723a0e20b22a2285d2db5a7c62648ed8fb9c1fd1",
