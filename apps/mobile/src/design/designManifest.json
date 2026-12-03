@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "336c00cd82764d4dbff19e1da8ead56efc059989",
-  "generatedAt": "2026-12-03T04:56:33.686Z",
+  "webCommit": "c69886a6135b7779ec98d5ae2974fddc6fa80c39",
+  "generatedAt": "2026-12-03T09:22:57.004Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -181,7 +181,7 @@
     "src/lib/furnitureUpholstery.js": "8c06d8d16465da5edfc6adfa0a102a3a440222b51c8c95b760429d96e87cf610",
     "src/lib/gasWorkModels.js": "a48eb440633cb50467c7306a6aa6b6aae0f532a732d25ba263e74f60c2d80069",
     "src/lib/heatingWorkModels.js": "6818174d83b39a55be3e22443f68ddbf6ea4f8971ac58e51f64d7285c3ab2a1d",
-    "src/lib/houseDrawing.js": "cb156ca5e531d81a7594d3ba0b593d95904f08894870a8bc6d18a535037ce4ff",
+    "src/lib/houseDrawing.js": "c7bd73b506afbfe1870b3ab2e886b9697988e09f2778c7f5493a112ef3fe06c2",
     "src/lib/houseDrawingConstruction.js": "1ac97b4fd3661428219ffb3df721b807e1d6457c329088d97923024bf1a9a6c4",
     "src/lib/houseDrawingFences.js": "8030d23e1a82c4428b2731597cffcf89ef38bdb5c66359ad11d256cc2ca28c32",
     "src/lib/houseDrawingFloorModel.js": "e1f28959b5d40fb938210aa10cbe56c83d1b052cfb6eaf3308d0909f8bb57b8d",
@@ -278,6 +278,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "70586ca03c5100b3af2a2a6e610a5406d6447c1e3a9b35c5b118549f80c977f4",
-  "bytes": 5466558
+  "htmlSha256": "83d3fd26111455510689bae3acb45efa81ae803f2637644a08d4a3cc0870b3cc",
+  "bytes": 5466940
 }

@@ -159,19 +159,53 @@ test('editing rejects another project, country, account or unrelated auxiliary d
   f.setSession(other); await assert.rejects(f.repo.revise(scope, original, original.document));
   assert.equal((await f.repo.local(scope)).length, 1);
 });
-test('the canonical web normalizer accepts the native plan and history contract', { skip: !process.env.URBANFIX_WEB_ROOT }, async () => {
-  const root = process.env.URBANFIX_WEB_ROOT, f = fixture();
-  const { normalizeHouseDrawing } = await import(pathToFileURL(path.join(root, 'src/lib/houseDrawing.js')));
-  const { validateHistoryRecord } = await import(pathToFileURL(path.join(root, 'src/lib/projectHistory.js')));
-  const row = await f.repo.create(scope, { ...form, clientName: 'Prueba', location: 'Pilar', siteLocation: { lat: -34.6, lng: -58.38, source: 'manual', accuracy: null }, clientReference: { contactId: randomUUID(), owner } });
-  const draft = normalizeHouseDrawing(row.document.draft);
-  assert.equal(draft.settings.lotDepth, 33); assert.deepEqual(draft.projectInfo, row.document.draft.projectInfo);
-  const trade = await f.repo.create(scope, { ...form, workType: { kind: 'trade', key: 'gas', label: 'Gas' }, width: '', depth: '' });
-  assert.deepEqual(normalizeHouseDrawing(trade.document.draft).projectInfo, trade.document.draft.projectInfo);
-  validateHistoryRecord(row, scope);
-  const next = await f.repo.revise(scope, row, { ...row.document, draft: { ...draft, name: 'Edición compartida' },
-    auxiliary: { [`:${draft.id}:labor-selections`]: JSON.stringify({ version: 1, values: {} }) } });
-  validateHistoryRecord(next, scope); normalizeHouseDrawing(next.document.draft);
+test('web edits preserve the native project type and trade when the app reopens the saved version', { skip: !process.env.URBANFIX_WEB_ROOT }, async () => {
+  const root = process.env.URBANFIX_WEB_ROOT;
+  const { normalizeHistoryDraft } = await import(pathToFileURL(path.join(root, 'src/lib/projectHistoryRecovery.js')));
+  const { restoreProjectStorage, projectDocument, projectStorageKey } = await import(pathToFileURL(path.join(root, 'src/lib/projectHistory.js')));
+  const { addDrawingWalls, normalizeHouseDrawing } = await import(pathToFileURL(path.join(root, 'src/lib/houseDrawing.js')));
+  const { protectDrawingSave } = await import(pathToFileURL(path.join(root, 'src/lib/projectDrawingSave.js')));
+
+  for (const workType of [core.EMPTY_PROJECT_FORM.workType, { kind: 'trade', key: 'jardineria y poda', label: 'Jardinería y poda' }, undefined]) {
+    const f = fixture(), browserStorage = new Map();
+    const storage = {
+      get length() { return browserStorage.size; },
+      key: (index) => [...browserStorage.keys()][index],
+      getItem: (key) => browserStorage.get(key) ?? null,
+      setItem: (key, value) => browserStorage.set(key, value),
+      removeItem: (key) => browserStorage.delete(key),
+    };
+    const fields = workType?.kind === 'trade' ? { width: '', depth: '' } : {};
+    const original = await f.repo.create(scope, {
+      ...form, ...fields, workType, clientName: 'Prueba', location: 'Pilar',
+      siteLocation: { lat: -34.6, lng: -58.38, source: 'manual', accuracy: null },
+      clientReference: { contactId: randomUUID(), owner },
+    });
+    await f.repo.sync(scope);
+    const draft = await normalizeHistoryDraft(f.remote.get(original.id), scope);
+    assert.deepEqual(draft.projectInfo, original.document.draft.projectInfo);
+    assert.equal(draft.settings.lotDepth, workType?.kind === 'trade' ? 10 : 33);
+    if (workType) {
+      const invalid = { ...draft, projectInfo: { ...draft.projectInfo, workType: { kind: 'trade', key: '../gas', label: 'Gas' } } };
+      assert.throws(() => normalizeHouseDrawing(invalid), /Tipo o rubro de proyecto inválido/);
+    }
+    const storageKey = projectStorageKey('plano', scope);
+    restoreProjectStorage(storage, original, scope, draft, null);
+    const opened = storage.getItem(storageKey);
+    const edited = addDrawingWalls(JSON.parse(opened), [[[0, 0], [4, 0]]]);
+    const saved = protectDrawingSave(edited, opened, opened);
+    const document = projectDocument(storage, storageKey, saved);
+    const webVersion = { ...original, id: randomUUID(), capturedAt: new Date(Date.parse(original.capturedAt) + 1000).toISOString(),
+      document, digest: await digest(JSON.stringify(document)), synced: true };
+    f.remote.set(webVersion.id, webVersion);
+
+    const latest = core.mergeProjects(await f.repo.local(scope), await f.repo.remote(scope));
+    assert.equal(latest[0].id, webVersion.id);
+    const reopened = await f.repo.get(scope, latest[0].id);
+    assert.deepEqual(reopened.document.draft.projectInfo, original.document.draft.projectInfo);
+    assert.equal(reopened.document.draft.walls.length, 1);
+    assert.equal(f.remote.get(original.id).document.draft.walls.length, 0);
+  }
 });
 
 test('restoring a historical version appends a private recoverable copy and keeps every previous snapshot intact', async () => {
