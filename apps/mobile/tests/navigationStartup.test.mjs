@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { TabRouter, StackRouter, CommonActions } from '@react-navigation/routers';
 import { loadMobile } from './helpers/loadMobile.mjs';
 
-const { observeSession, withStartupDeadline, resolveAccountShell } = await loadMobile('src/navigation/accountBoot.ts');
+const { isIosAdminAccount, observeSession, withStartupDeadline, resolveAccountShell } = await loadMobile('src/navigation/accountBoot.ts');
 const { observeAppResume } = await loadMobile('src/lib/authLifecycle.ts');
 const { parseMobileLink, createMobileLinkQueue } = await loadMobile('src/navigation/mobileLinks.ts');
 const { initialOfixPosition, nearestOfixPosition, ofixClearance, ofixDrift, ofixFits, ofixPoint, ofixSize } =
@@ -17,6 +17,16 @@ const authFixture = () => {
     getSession: () => initial.promise, onAuthStateChange: listener => { callback = listener; return { data: { subscription: { unsubscribe() { removed++; } } } }; },
   } };
 };
+
+test('the admin profile is iOS-only and uses server-managed metadata', () => {
+  const user = account('test-admin').user;
+  assert.equal(isIosAdminAccount('ios', null), false);
+  assert.equal(isIosAdminAccount('ios', { ...user, user_metadata: { urbanfix_ios_admin: true } }), false);
+  const granted = { ...user, app_metadata: { urbanfix_ios_admin: true } };
+  assert.equal(isIosAdminAccount('ios', granted), true);
+  assert.equal(isIosAdminAccount('android', granted), false);
+  assert.equal(isIosAdminAccount('web', granted), false);
+});
 
 test('OFI-X fits above the navigation or fixed footer with room for the full drift', () => {
   const frame = { width: 320, height: 660, safeTop: 24, safeBottom: 86, safeLeft: 8, safeRight: 12 };

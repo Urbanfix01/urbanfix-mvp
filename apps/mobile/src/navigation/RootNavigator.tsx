@@ -16,7 +16,7 @@ import { supabase } from '../lib/supabase';
 import { observeAppResume } from '../lib/authLifecycle';
 import { COLORS, FONTS } from '../utils/theme';
 import { claimAudienceSignIn, getStoredAudience, setStoredAudience } from '../utils/audience';
-import { hasRequiredValue, isSavedShell, observeSession, resolveAccountShell, withStartupDeadline } from './accountBoot';
+import { hasRequiredValue, isIosAdminAccount, isSavedShell, observeSession, resolveAccountShell, withStartupDeadline } from './accountBoot';
 import { isConnectionFailure, ownedReadCache, sessionAllowsSavedRead } from '../offline/ownedReadCache';
 import { SavedAccountContext } from '../offline/SavedAccountContext';
 import type { AccountShell, SessionBoot } from './accountBoot';
@@ -68,6 +68,7 @@ import ItemDetailScreen from '../screens/tabs/ItemDetailScreen';
 import EditProfileScreen from '../screens/settings/EditProfileScreen';
 import AccountSettingsScreen from '../screens/settings/AccountSettingsScreen';
 import BillingAccountScreen from '../screens/settings/BillingAccountScreen';
+import IosAdminScreen from '../screens/settings/IosAdminScreen';
 import SupportScreen from '../screens/settings/SupportScreen';
 
 // Client tabs
@@ -232,12 +233,13 @@ export default function RootNavigator() {
   const [completedSetupScope, setCompletedSetupScope] = useState('');
   const previousSessionUserIdRef = useRef<string | null>(null);
   const session = auth.session;
+  const adminSession = isIosAdminAccount(Platform.OS, session?.user);
   const shellMatches = Boolean(session?.user.id && shell.value?.owner === session.user.id);
   const audience = shellMatches ? shell.value!.audience : 'tecnico';
   const needsProfileCompletion = shellMatches && shell.value!.needsProfileCompletion;
   const navigationRef = useNavigationContainerRef<any>();
   const [navigationReady, setNavigationReady] = useState(false);
-  const accountReady = auth.status === 'ready' && shell.status === 'ready' && shellMatches && !needsProfileCompletion && oauth.status !== 'processing';
+  const accountReady = !adminSession && auth.status === 'ready' && shell.status === 'ready' && shellMatches && !needsProfileCompletion && oauth.status !== 'processing';
   const setupScope = session?.user.id ? firstStepsScope(session.user.id, audience) : '';
   const showFirstSteps = accountReady && (
     session?.user.user_metadata?.mobile_onboarding_version === FIRST_STEPS_VERSION ||
@@ -250,8 +252,9 @@ export default function RootNavigator() {
     if (name === 'NewProject' || name === 'Catalogo') navigationRef.dispatch(StackActions.push(name, params));
     else navigationRef.navigate(name, params);
   }, [navigationRef]);
-  const link = useMobileLinks({ owner: session?.user.id || null, audience, ready: Boolean(accountReady && navigationReady), navigate: navigateLink });
-  useDeviceNotifications({ owner: session?.user.id || null, audience, ready: Boolean(accountReady && navigationReady), navigate: navigateLink });
+  const workspaceOwner = adminSession ? null : session?.user.id || null;
+  const link = useMobileLinks({ owner: workspaceOwner, audience, ready: Boolean(accountReady && navigationReady), navigate: navigateLink });
+  useDeviceNotifications({ owner: workspaceOwner, audience, ready: Boolean(accountReady && navigationReady), navigate: navigateLink });
   useEffect(() => { if (auth.status !== 'ready' || shell.status !== 'ready') setNavigationReady(false); }, [auth.status, shell.status]);
 
   useEffect(() => {
@@ -269,7 +272,7 @@ export default function RootNavigator() {
   }, [queryClient, bootAttempt]);
 
   useEffect(() => {
-    if (auth.status !== 'ready' || !session?.user.id) {
+    if (auth.status !== 'ready' || !session?.user.id || adminSession) {
       setShell({ status: 'ready', value: null });
       return;
     }
@@ -305,7 +308,7 @@ export default function RootNavigator() {
       if (active) setShell({ status: 'error', value: null });
     });
     return () => { active = false; controller.abort(); };
-  }, [auth.status, session?.user.id, profileGateVersion]);
+  }, [auth.status, session?.user.id, profileGateVersion, adminSession]);
 
   useEffect(() => {
     if (Platform.OS === 'web' || auth.status !== 'error' && shell.status !== 'error' && !shell.saved) return;
@@ -322,7 +325,7 @@ export default function RootNavigator() {
   }, [auth.status, session?.user.id, session?.expires_at]);
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user || adminSession) return;
 
     const metadata = ((session.user as any)?.user_metadata || {}) as Record<string, unknown>;
 
@@ -353,7 +356,7 @@ export default function RootNavigator() {
     seedProfileFromMetadata().catch(() => {
       console.warn('No se pudieron completar los datos del perfil al iniciar.');
     });
-  }, [session?.user?.id]);
+  }, [session?.user?.id, adminSession]);
 
   const refreshProfileGate = () => {
     setProfileGateVersion((current) => current + 1);
@@ -368,7 +371,7 @@ export default function RootNavigator() {
   };
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user || adminSession) return;
 
     let active = true;
 
@@ -390,10 +393,13 @@ export default function RootNavigator() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, adminSession]);
 
   if (oauth.status === 'processing' && !session) return <AccountLoadingScreen />;
   if (oauth.status === 'error' && !session) return <AppRecoveryScreen title="No pudimos completar el acceso con Google" message={oauth.message} onRetry={oauth.dismiss} />;
+  if (auth.status === 'ready' && session && adminSession) {
+    return <IosAdminScreen key={session.user.id} owner={session.user.id} email={session.user.email} sessionExpiry={session.expires_at} />;
+  }
   if (auth.status === 'error' || shell.status === 'error') {
     return <AppRecoveryScreen title="No pudimos cargar tu cuenta" message="Revisá la conexión y volvé a intentar. Tus proyectos guardados se conservan." onRetry={() => setBootAttempt(value => value + 1)} />;
   }

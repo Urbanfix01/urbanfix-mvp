@@ -1,4 +1,4 @@
-import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import type { MobileAudience } from '../utils/audience';
 import { confirmedAuthUser } from '../lib/authContracts';
 
@@ -27,6 +27,9 @@ export function withStartupDeadline<T>(operation: (signal: AbortSignal) => Promi
 }
 
 export type SessionBoot = { status: 'loading' | 'ready' | 'error'; session: Session | null; event?: string };
+
+export const isIosAdminAccount = (platform: string, user: User | null | undefined): boolean =>
+  platform === 'ios' && user?.app_metadata?.urbanfix_ios_admin === true;
 
 export function observeSession(auth: Pick<SupabaseClient['auth'], 'getSession' | 'onAuthStateChange'>, onState: (state: SessionBoot) => void, onSignIn: (owner: string, email?: string) => void, timeout = STARTUP_TIMEOUT_MS) {
   let active = true, events = 0;

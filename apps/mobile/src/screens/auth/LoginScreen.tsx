@@ -38,6 +38,7 @@ import { runAuthTransition } from '../../lib/authTransitions';
 import PasswordRecoveryDialog from './PasswordRecoveryDialog';
 import SignupConfirmation from './SignupConfirmation';
 import { OnboardingProfileChoice, OnboardingWelcome, onboardingProfileLabels } from './OnboardingEntry';
+import { isIosAdminAccount } from '../../navigation/accountBoot';
 import { FIRST_STEPS_VERSION } from '../../navigation/firstSteps';
 import type { User } from '@supabase/supabase-js';
 import { COLORS, FONTS, LAYOUT, SPACING } from '../../utils/theme';
@@ -555,6 +556,7 @@ export default function AuthScreen() {
         const completed = await mobileOAuth.complete(urlResult);
         if (!completed?.user) throw new Error('No se pudo confirmar el acceso con Google.');
         clearPendingSignup(completed.user.email);
+        if (isIosAdminAccount(Platform.OS, completed.user)) return;
         try { await hydrateSocialProfile({ nextAudience: audience, expectedUser: completed.user }); }
         catch { /* Access is already confirmed; an optional profile update is independent. */ }
         if (audience === 'tecnico') await uploadPendingTechnicianMedia(completed.user);
@@ -789,7 +791,7 @@ export default function AuthScreen() {
         if (error) throw error;
         const user = confirmedAuthUser(data.session, safeEmail);
         clearPendingSignup(safeEmail);
-        if (!isClientAudience) await uploadPendingTechnicianMedia(user);
+        if (!isClientAudience && !isIosAdminAccount(Platform.OS, user)) await uploadPendingTechnicianMedia(user);
         return;
       }
 

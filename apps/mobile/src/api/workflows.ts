@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { getWebApiUrl } from '../utils/config';
 import { runAuthTransition } from '../lib/authTransitions';
 
-const workflowNames = ['pricing-workflow-v2', 'pricing-review', 'quote-workflow', 'supabase-technician-data', 'account-workflow', 'supabase-client-data', 'request-workflow', 'message-workflow', 'quote-collection-workflow', 'community-workflow', 'assistant-workflow', 'billing-workflow', 'mobile-store-workflow'] as const;
+const workflowNames = ['pricing-workflow-v2', 'pricing-review', 'quote-workflow', 'supabase-technician-data', 'account-workflow', 'supabase-client-data', 'request-workflow', 'message-workflow', 'quote-collection-workflow', 'community-workflow', 'assistant-workflow', 'billing-workflow', 'mobile-store-workflow', 'ios-admin-workflow'] as const;
 type Workflow = typeof workflowNames[number];
 const workflows = new Set<Workflow>(workflowNames);
 
