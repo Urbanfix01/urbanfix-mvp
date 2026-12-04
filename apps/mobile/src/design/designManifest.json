@@ -1,7 +1,7 @@
 {
   "hashFormat": "text-lf-v1",
-  "webCommit": "e5da55f51cf02345749fbf1e5300bdd0564fe066",
-  "generatedAt": "2026-12-04T00:34:36.394Z",
+  "webCommit": "5cbbe392afcf957d79ec875e7573ebcd71996b22",
+  "generatedAt": "2026-12-04T01:04:54.518Z",
   "nativeInputs": {
     "apps/mobile/embedded-design/ConstructionHistory.jsx": "2cffa6aa0ccb64cc72e5b69c38b853cdff659d24d73103f39ebb36f4435444d3",
     "apps/mobile/embedded-design/ConstructionLibrary.jsx": "12cae9a8e02228a12dbc223dc8424ed51f2a08b0147341bd91e02c4e0936b575",
@@ -39,7 +39,7 @@
     "src/components/urbanfix/HouseDrawingConstructionPanel.jsx": "00db41087aa5607322b6aeee2bef3175fd73072de56005778e91d2095a4287dd",
     "src/components/urbanfix/HouseDrawingOpenings.jsx": "c90289c9984a320146dbba5ff7654ba14134039cb624b6d86b1c7e0ceda0427d",
     "src/components/urbanfix/HouseDrawingWalkthrough.css": "2214e670f8abb929c0a21831716179da58d83ee225f76ceed71b9101481eff74",
-    "src/components/urbanfix/HouseDrawingWalkthrough.jsx": "531b7dfcd91333cc6ece6f1ccf8e90c2dbd1f5dd1eb7187e53956432402dd452",
+    "src/components/urbanfix/HouseDrawingWalkthrough.jsx": "7bb25ad376bdf975f6130becac129d7c4d412e53508b36db50ebfdc829f76be5",
     "src/components/urbanfix/HouseWalkthroughDialog.jsx": "b86108e04bfa517be6b5500041cdea6a85e2a59f71e61eec63838827c9d5d91c",
     "src/components/urbanfix/LaborReferenceSelect.jsx": "bcf4bfee1013a1450855b7bcfbebc9b2813a2ea5d7fd124047a89b4ec3b9ddc5",
     "src/components/urbanfix/MaterialCalculationReference.jsx": "d1cebcd4c5a85f8bfa192e1be0793f5e2be44ef490f0e100ed7e9f69d726a4f4",
@@ -51,7 +51,7 @@
     "src/components/urbanfix/PipeNetworkViewer3D.jsx": "67d8d5472c083cc27c2b0efc6706160a2d0abe7b8f77a693298a6d6e41dedd99",
     "src/components/urbanfix/QuotationTotals.jsx": "1a947423c8545d6abc7131459cec06f9aeb2eaee1f319150cdb6a58bc8afa8b6",
     "src/components/urbanfix/ResidentialExamplesPanel.css": "f6ada56b64965fd5121ed9a6138dd2aa8a1987f65f0f4f4cfefbeae4788aaad3",
-    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "3c9dff1d73b7d9fbe66c304ff4f3740bdff6ba3baf4bac49c89ad1a32d84bd6a",
+    "src/components/urbanfix/ResidentialExamplesPanel.jsx": "12a57b405e2d25ac87e5de95fb3e3d2395a530dc1fab68a305d93346e1f6e494",
     "src/components/urbanfix/ResidentialRainControls.jsx": "b36a32a2a390401fa9846eb6f3536a899bc6aa71b34655049a4f2e38c4c11bd7",
     "src/components/urbanfix/ResidentialSolarControls.css": "7e5578cf45a6065fc9b557a0da7c7f354c581db9c134a20aa9ad62326f8f8f1b",
     "src/components/urbanfix/ResidentialSolarControls.jsx": "3126f8ea195b14779ad6ed03836e19fc6f81b912f17870256aec331612432688",
@@ -182,7 +182,7 @@
     "src/lib/furnitureAppliances.js": "ae0e4737b06f264b24d508f788d2f15077e22a82f8b53460378bb28190abf9d6",
     "src/lib/furnitureCabinetModel.js": "7d8b82b4f5d9b79842344ab944a71cbeb9931bcb28316ba9334563ad7813a893",
     "src/lib/furnitureUpholstery.js": "8c06d8d16465da5edfc6adfa0a102a3a440222b51c8c95b760429d96e87cf610",
-    "src/lib/gasWorkModels.js": "a48eb440633cb50467c7306a6aa6b6aae0f532a732d25ba263e74f60c2d80069",
+    "src/lib/gasWorkModels.js": "37beb2f5c1b4efa68539e0d5bb11359308bf839fdfb143684beba9d257482141",
     "src/lib/heatingWorkModels.js": "6818174d83b39a55be3e22443f68ddbf6ea4f8971ac58e51f64d7285c3ab2a1d",
     "src/lib/houseDrawing.js": "2b1ecc7fc7a0a887982465d9068935747e6c092bb0d22e141e8f77e045284fcd",
     "src/lib/houseDrawingConstruction.js": "1ac97b4fd3661428219ffb3df721b807e1d6457c329088d97923024bf1a9a6c4",
@@ -258,11 +258,13 @@
     "src/lib/residentialElectricalModel.js": "dbc031a28bf714906c9ab69e0579a48185cf012f8c4023ec858bf25482aa007f",
     "src/lib/residentialExampleFinishes.js": "dc6bf14995b05b5343634dc4dee90342fb9c48d2a16039c6e286b672d142e290",
     "src/lib/residentialExampleInterior.js": "ae25366d941194f8f681d489b65f2a4c4aa90867ec46e26ffe15044482056765",
-    "src/lib/residentialExampleModel.js": "12dd9fbe6f102804e2cdce433bbff866e3c176fadd99bed9970a035a03fbf261",
+    "src/lib/residentialExampleModel.js": "a7cd312805b3da1b1a7fcb1ef5ae4c5f41a27a35e11e79b6aabc27830e9eb4b4",
     "src/lib/residentialExampleSite.js": "80339a231dd696f9cc9cb9430819e4191b9d022fc12b72a0d43cdc927ff545e4",
-    "src/lib/residentialExamples.js": "f7a334f4424ba631727a4acd02097538c0024142859beba12c9b456756a693bf",
+    "src/lib/residentialExamples.js": "d56b00d231f2d1bae5670cfc81e8417e0a5ff9f233f1ae8dfa7a1d5e6df70f3b",
     "src/lib/residentialFlowTracer.js": "4e8225455ef3f0ca0b9a65bc80effc95160aa266ca1bf47e5d7abf8f5451e79f",
     "src/lib/residentialFormworkModel.js": "6074b36a06b992c1583e88148b3ef8b5ce96cc98359f87f975abd42743416eab",
+    "src/lib/residentialGas.js": "b65f4d8a86cca479ea08d5fdca7bf00f8d318a2bd2cd686c6ddaf9d24df2ae4d",
+    "src/lib/residentialGasModel.js": "5c2641a78ca1115ac517a8607868341648e40b57a159baaa46f9abb28d19aac3",
     "src/lib/residentialKitchens.js": "c531fc44691ffe12d5e2172b55b4927c8b3e8e492a326e5c5c0ba47e480fd0ed",
     "src/lib/residentialLayout.js": "d0061c476e22d207f841d64f3b83b744218757cb552c4ac9c4e81494cd1680c0",
     "src/lib/residentialRain.js": "1b77b95c4af0bdd9fe9d16b1023d92a56d401b6cee87d26228cda8d3358437fe",
@@ -304,6 +306,6 @@
     "src/lib/wetRoomWorkModels.js": "510dab1ea0ae636860297405b24e16fd6266e717f9719cdc854bab8a21d64e34",
     "src/pages/ConstructionSystemsPage.jsx": "4fe4b3fd35e1bb9aed24fb7b52c8b4eb7445aa275b004e1700231ffddbcc2a63"
   },
-  "htmlSha256": "99c22adeb3fcdb64bbdc82a309e9771197ee5b20b134a3588b459c77f9a6f1ce",
-  "bytes": 5603817
+  "htmlSha256": "c2154d6c7e4b5643b7899249e8e62347f371c3dc029c2620740c822fdee42906",
+  "bytes": 5611912
 }
