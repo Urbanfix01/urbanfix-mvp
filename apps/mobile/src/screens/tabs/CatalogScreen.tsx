@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { CatalogItem } from '../../components/molecules/CatalogItem';
 import { CatalogFilterButton, CatalogFilterChips, CatalogSearchBar } from '../../components/molecules/CatalogControls';
+import { CagpCatalogFilter } from '../../components/molecules/CagpCatalogFilter';
 import { EmptyState } from '../../components/molecules/EmptyState';
 import { ScreenHeader, HeaderIconButton } from '../../components/molecules/ScreenHeader';
 import { useMasterItems } from '../../hooks/useCatalog';
@@ -25,6 +26,7 @@ import { createMasterItemSearch } from '../../utils/masterItems';
 import { buildMasterRubroOptions, displayedRubroKey, normalizeRubroText } from '../../utils/rubros';
 import { useProjectOwner } from '../../projects/ProjectSession';
 import { ALL_CATALOG_FILTERS, CatalogFilterSheet } from '../../components/organisms/CatalogFilterSheet';
+import { CAGP_LABOR_ITEMS, isCagpLaborItem } from '../../services/cagpLaborReference';
 
 type FilterType = 'all' | 'labor' | 'material';
 const TABS = [
@@ -52,6 +54,7 @@ export default function CatalogScreen() {
     ...ALL_CATALOG_FILTERS, rubro: displayedRubroKey(normalizeRubroText(initialRubro)) || 'all',
   }));
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [cagpGroup, setCagpGroup] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialTab === 'labor' || initialTab === 'material' || initialTab === 'all') {
@@ -59,9 +62,10 @@ export default function CatalogScreen() {
     }
   }, [initialTab]);
 
-  const catalog = useMemo(() => withMaterialReferences(items), [items]);
+  const hasCagp = countryCode !== 'UY';
+  const catalog = useMemo(() => withMaterialReferences(hasCagp ? [...(items || []), ...CAGP_LABOR_ITEMS] : items), [items, hasCagp]);
   const categories = useMemo(() => buildMasterRubroOptions(activeTab === 'material'
-    ? catalog.filter(item => item.type !== 'labor') : activeTab === 'labor' ? items || [] : catalog), [activeTab, catalog, items]);
+    ? catalog.filter(item => item.type !== 'labor') : activeTab === 'labor' ? catalog.filter(item => item.type === 'labor') : catalog), [activeTab, catalog]);
   const rubro = categories.find(category => category.key === filters.rubro);
   const selectedCategory = rubro?.key ?? 'all';
   const pipeType = activeTab === 'material' && canFilterPipeType(selectedCategory) ? filters.pipeType : 'all';
@@ -72,8 +76,10 @@ export default function CatalogScreen() {
   ];
 
   const findItems = useMemo(() => createMasterItemSearch(catalog), [catalog]);
-  const baseFilteredItems = useMemo(() => findItems(search).filter(item => matchesCatalogRubro(item, selectedCategory)),
-  [findItems, search, selectedCategory]);
+  const activeCagp = activeTab !== 'material' && hasCagp ? cagpGroup : null;
+  const baseFilteredItems = useMemo(() => findItems(search).filter(item => matchesCatalogRubro(item, selectedCategory)
+    && (!activeCagp || isCagpLaborItem(item) && item.cagpReference.group === activeCagp)),
+  [findItems, search, selectedCategory, activeCagp]);
 
   const filteredItems = useMemo(() => {
     if (activeTab === 'labor') return baseFilteredItems.filter((item) => item.type === 'labor');
@@ -86,10 +92,10 @@ export default function CatalogScreen() {
 
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [activeTab, search, selectedCategory, pipeType]);
+  }, [activeTab, search, selectedCategory, pipeType, activeCagp]);
 
   const renders = useCatalogRenders(filteredItems, false);
-  const showPriceStatus = activeTab !== 'labor' && !items && error;
+  const showPriceStatus = (activeTab !== 'labor' || hasCagp) && !items && error;
 
   return (
     <View style={styles.container}>
@@ -120,14 +126,21 @@ export default function CatalogScreen() {
               onPress={() => { Keyboard.dismiss(); setFiltersOpen(true); }} />
           </View>
           <CatalogFilterChips rows={appliedFilters} />
+          {activeTab !== 'material' && hasCagp ? <CagpCatalogFilter items={CAGP_LABOR_ITEMS} value={cagpGroup} onChange={group => {
+            Keyboard.dismiss();
+            setCagpGroup(group);
+            setSearch('');
+            setFilters(ALL_CATALOG_FILTERS);
+            if (group) setActiveTab('labor');
+          }} /> : null}
         </View>
 
-        {isLoading && activeTab === 'labor' ? (
+        {isLoading && activeTab === 'labor' && !hasCagp ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" color={COLORS.primary} />
             <Text style={styles.centerHint}>Cargando catalogo...</Text>
           </View>
-        ) : error && !items && activeTab === 'labor' ? (
+        ) : error && !items && activeTab === 'labor' && !hasCagp ? (
           <EmptyState icon="cloud-offline-outline" title="Sin conexion" message="No pudimos cargar los precios." />
         ) : (
           <FlatList
@@ -168,6 +181,7 @@ export default function CatalogScreen() {
       {filtersOpen ? <CatalogFilterSheet categories={categories}
         materials={activeTab === 'material'} filters={{ ...filters, rubro: selectedCategory }}
         onClose={() => setFiltersOpen(false)} onApply={next => {
+          setCagpGroup(null);
           setFilters(next);
           setFiltersOpen(false);
         }} /> : null}

@@ -55,7 +55,12 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
   // 2. Actualizar Precio (RENOMBRADO para claridad en la UI)
   const updateItemPrice = (id: string, newPrice: number) => {
     setItems(prev => prev.map(item => {
-      if (item.id === id) return { ...item, price: newPrice };
+      if (item.id === id) return {
+        ...item,
+        price: newPrice,
+        ...(item.metadata?.cagp_reference && item.price !== newPrice
+          ? { metadata: { ...item.metadata, price_kind: 'own' } } : {}),
+      };
       return item;
     }));
   };
@@ -131,6 +136,7 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
             sourceRef: sourceRef || null,
             masterItemId: masterItemId || null,
             surfaceMeasurements,
+            ...(item.metadata ? { metadata: item.metadata } : {}),
         };
         return [...prev, newItem];
     });

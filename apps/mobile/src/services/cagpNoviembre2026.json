@@ -1,0 +1,879 @@
+{
+  "source": "Círculo Argentino de Gasistas y Plomeros (CAGP)",
+  "period": "Noviembre 2026",
+  "region": "Capital y AMBA",
+  "currency": "ARS",
+  "sourceSha256": "45d2395b500ac3af036f4ef282d6837e959b49da464bb737212af678d985a5c1",
+  "groups": [
+    {
+      "id": "gas",
+      "label": "Gas",
+      "rows": [
+        {
+          "name": "Instalación de gas, con cañería epoxi por mt zanjeado",
+          "unit": "m",
+          "amountCents": 6402037,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería epoxi por mt canalizado",
+          "unit": "m",
+          "amountCents": 6402037,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería epoxi por mt aéreo y engrampado",
+          "unit": "m",
+          "amountCents": 4268700,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería epoxi por boca",
+          "unit": "boca",
+          "amountCents": 34148594,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería fusión por mt zanjeado",
+          "unit": "m",
+          "amountCents": 5190838,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería fusión por mt canalizado",
+          "unit": "m",
+          "amountCents": 6402037,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería fusión por mt aéreo y engrampado",
+          "unit": "m",
+          "amountCents": 4268700,
+          "page": 1
+        },
+        {
+          "name": "Instalación de gas, con cañería fusión por boca",
+          "unit": "boca",
+          "amountCents": 34148594,
+          "page": 1
+        },
+        {
+          "name": "Instalación de leño",
+          "unit": null,
+          "amountCents": 9742827,
+          "page": 1
+        },
+        {
+          "name": "Instalación de pantalla IR",
+          "unit": null,
+          "amountCents": 9742827,
+          "page": 1
+        },
+        {
+          "name": "Instalación de calefactor sin salida",
+          "unit": null,
+          "amountCents": 10913037,
+          "page": 1
+        },
+        {
+          "name": "Instalación de calefactor TBH",
+          "unit": null,
+          "amountCents": 15701554,
+          "page": 1
+        },
+        {
+          "name": "Instalación de calefactor TBU (hasta 6 mts)",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 1
+        },
+        {
+          "name": "Instalación de calentador de agua instantáneo (calefón) TN",
+          "unit": null,
+          "amountCents": 15701554,
+          "page": 1
+        },
+        {
+          "name": "Instalación de calentador de agua instantáneo (calefón) T.B",
+          "unit": null,
+          "amountCents": 21825062,
+          "page": 1
+        },
+        {
+          "name": "Instalación de calentador de agua por acumulación (termotanque)",
+          "unit": null,
+          "amountCents": 15784965,
+          "page": 1
+        },
+        {
+          "name": "Instalación de cocina doméstica",
+          "unit": null,
+          "amountCents": 14521297,
+          "page": 1
+        },
+        {
+          "name": "Instalación de cocina industrial",
+          "unit": null,
+          "amountCents": 18159582,
+          "page": 1
+        },
+        {
+          "name": "Instalación de anafe",
+          "unit": null,
+          "amountCents": 9659424,
+          "page": 1
+        },
+        {
+          "name": "Instalación de horno en nicho",
+          "unit": null,
+          "amountCents": 16388185,
+          "page": 1
+        },
+        {
+          "name": "Instalación de caldera",
+          "unit": null,
+          "amountCents": 29879886,
+          "page": 1
+        },
+        {
+          "name": "Colocación de par de rejas de ventilación",
+          "unit": "par",
+          "amountCents": 8452985,
+          "page": 1
+        },
+        {
+          "name": "Limpieza de calefactor sin salida",
+          "unit": null,
+          "amountCents": 9659424,
+          "page": 1
+        },
+        {
+          "name": "Limpieza de calefactor TBH",
+          "unit": null,
+          "amountCents": 9742827,
+          "page": 1
+        },
+        {
+          "name": "Limpieza de calefactor TBU",
+          "unit": null,
+          "amountCents": 10913037,
+          "page": 1
+        },
+        {
+          "name": "Limpieza de calentador de agua instantáneo (calefón)",
+          "unit": null,
+          "amountCents": 12806099,
+          "page": 1
+        },
+        {
+          "name": "Limpieza de calentador de agua por acumulación (termotanque)",
+          "unit": null,
+          "amountCents": 11552486,
+          "page": 1
+        },
+        {
+          "name": "Cambio de termocupla de calentador de agua",
+          "unit": null,
+          "amountCents": 10318368,
+          "page": 1
+        },
+        {
+          "name": "Cambio de termocupla de cocina",
+          "unit": null,
+          "amountCents": 10375063,
+          "page": 1
+        },
+        {
+          "name": "Cambio de termocupla de calefactor sin salida",
+          "unit": null,
+          "amountCents": 10771923,
+          "page": 1
+        },
+        {
+          "name": "Cambio de termocupla de calefactor TB",
+          "unit": null,
+          "amountCents": 9978202,
+          "page": 1
+        },
+        {
+          "name": "Cambio de diafragma de calentador de agua",
+          "unit": null,
+          "amountCents": 12072303,
+          "page": 1
+        },
+        {
+          "name": "Conversión de artefacto, de GLP a GN",
+          "unit": null,
+          "amountCents": 12072303,
+          "page": 1
+        },
+        {
+          "name": "Armado de planta reguladora",
+          "unit": null,
+          "amountCents": 42684972,
+          "page": 1
+        },
+        {
+          "name": "Colocación de medidor con regulador",
+          "unit": null,
+          "amountCents": 10346046,
+          "page": 1
+        },
+        {
+          "name": "Prueba manométrica hasta 3 artefactos",
+          "unit": null,
+          "amountCents": 12806099,
+          "page": 1
+        },
+        {
+          "name": "Prueba manométrica hasta 6 artefactos",
+          "unit": null,
+          "amountCents": 19208136,
+          "page": 1
+        },
+        {
+          "name": "Detección de fuga de gas",
+          "unit": null,
+          "amountCents": 12806099,
+          "page": 1
+        },
+        {
+          "name": "Trámites completos de inst. de gas (planos, fact, parcial, final)-3 bocas",
+          "unit": null,
+          "amountCents": 55491080,
+          "page": 1
+        },
+        {
+          "name": "Trámites completos de inst. de gas (planos, fact, parcial, final)-10 bocas",
+          "unit": null,
+          "amountCents": 76833566,
+          "page": 1
+        },
+        {
+          "name": "Factibilidad",
+          "unit": null,
+          "amountCents": 17073787,
+          "page": 2
+        },
+        {
+          "name": "Trámites para inspección parcial",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 2
+        },
+        {
+          "name": "Trámites para inspección final",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 2
+        },
+        {
+          "name": "Plano completo en autocad",
+          "unit": null,
+          "amountCents": 14219052,
+          "page": 2
+        },
+        {
+          "name": "Informe de conformidad para inmobiliarias",
+          "unit": null,
+          "amountCents": 14940458,
+          "page": 2
+        },
+        {
+          "name": "Jornal de oficial gasista",
+          "unit": "jornal",
+          "amountCents": 11892046,
+          "page": 2
+        },
+        {
+          "name": "Jornal de ayudante gasista",
+          "unit": "jornal",
+          "amountCents": 8207071,
+          "page": 2
+        }
+      ]
+    },
+    {
+      "id": "agua-y-cloaca",
+      "label": "Agua y cloaca",
+      "rows": [
+        {
+          "name": "Instalación de agua fría y caliente, con cañería fusión, para 4 artefactos de baño",
+          "unit": null,
+          "amountCents": 64028480,
+          "page": 2
+        },
+        {
+          "name": "Instalación de agua fría y caliente, con cañería fusión, para bacha de cocina",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 2
+        },
+        {
+          "name": "Instalación de agua fría y caliente, con cañería fusión, para pileta de lavar y lavarropas",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 2
+        },
+        {
+          "name": "Instalación de agua, con cañería fusión, desde red hacia alimentación tanque hasta 15 mts",
+          "unit": null,
+          "amountCents": 42684972,
+          "page": 2
+        },
+        {
+          "name": "Instalación de agua, con cañería fusión por mt zanjeado",
+          "unit": "m",
+          "amountCents": 6402037,
+          "page": 2
+        },
+        {
+          "name": "Instalación de agua, con cañería fusión por mt canalizado",
+          "unit": "m",
+          "amountCents": 6402037,
+          "page": 2
+        },
+        {
+          "name": "Instalación de agua, con cañería fusión por mt aéreo y engrampado",
+          "unit": "m",
+          "amountCents": 4268700,
+          "page": 2
+        },
+        {
+          "name": "Prueba hidráulica hasta 15 bares ≈",
+          "unit": null,
+          "amountCents": 10178114,
+          "page": 2
+        },
+        {
+          "name": "Instalación de desagües secundarios para 1 baño (4 artefactos, pileta de piso y ventilación)",
+          "unit": null,
+          "amountCents": 33300892,
+          "page": 2
+        },
+        {
+          "name": "Instalación de desagüe secundario para 1 bacha de cocina con boca de acceso",
+          "unit": null,
+          "amountCents": 17208283,
+          "page": 2
+        },
+        {
+          "name": "Instalación de desagües secundarios para 1 pileta de lavar y lavarropas",
+          "unit": null,
+          "amountCents": 14940458,
+          "page": 2
+        },
+        {
+          "name": "Instalación de desagües primarios (para baño y cocina contiguos) hasta C.I (hasta 5 mts)",
+          "unit": null,
+          "amountCents": 25611186,
+          "page": 2
+        },
+        {
+          "name": "Realización de C.I con modulo pre-moldeado (tapa y contratapa) y cojinetes de material",
+          "unit": null,
+          "amountCents": 25611186,
+          "page": 2
+        },
+        {
+          "name": "Instalación de C.I plástica sobre mortero de asiento",
+          "unit": null,
+          "amountCents": 17073787,
+          "page": 2
+        },
+        {
+          "name": "Conexión desagües primarios hasta sist de red cloacal (según corresponda zona) (hasta 6 mts)",
+          "unit": null,
+          "amountCents": 29879886,
+          "page": 2
+        },
+        {
+          "name": "Instalación de cámara séptica pre-moldeada modular",
+          "unit": null,
+          "amountCents": 25611186,
+          "page": 2
+        },
+        {
+          "name": "Instalación cámara séptica plástica.",
+          "unit": null,
+          "amountCents": 17073787,
+          "page": 2
+        },
+        {
+          "name": "Instalación biodigestor (sin drenajes)",
+          "unit": null,
+          "amountCents": 34148594,
+          "page": 2
+        },
+        {
+          "name": "Realización de drenajes por ML (caños perforados,zanjeo,relleno con granza y tapada)",
+          "unit": "m",
+          "amountCents": 21342486,
+          "page": 2
+        },
+        {
+          "name": "Pluviales hasta cordón cuneta por M.L (por tierra)",
+          "unit": "m",
+          "amountCents": 6402037,
+          "page": 2
+        },
+        {
+          "name": "Cámara inspección intermedia para pluviales en material",
+          "unit": null,
+          "amountCents": 12806099,
+          "page": 2
+        },
+        {
+          "name": "Cámara inspección plástica (para pluvial) sobre mortero de asiento",
+          "unit": null,
+          "amountCents": 10671749,
+          "page": 2
+        },
+        {
+          "name": "Prueba Hidráulica en desagües (con tapón neumático)",
+          "unit": null,
+          "amountCents": 17073787,
+          "page": 2
+        },
+        {
+          "name": "Desobstrucción desagües horizontales x ml",
+          "unit": "m",
+          "amountCents": 9605089,
+          "page": 2
+        },
+        {
+          "name": "Desobstrucción desagües verticales x ml",
+          "unit": "m",
+          "amountCents": 8536387,
+          "page": 2
+        },
+        {
+          "name": "Limpieza de tanque de reserva hasta 1000 lts en planta baja",
+          "unit": null,
+          "amountCents": 12806099,
+          "page": 2
+        },
+        {
+          "name": "Limpieza de tanque de reserva hasta 1000 lts en planta alta",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 2
+        },
+        {
+          "name": "Limpieza de tanque de reserva de edificio",
+          "unit": null,
+          "amountCents": 34148594,
+          "page": 2
+        },
+        {
+          "name": "Colocación de tanque de reserva en planta baja",
+          "unit": null,
+          "amountCents": 25611186,
+          "page": 2
+        },
+        {
+          "name": "Colocación de tanque de reserva en planta alta",
+          "unit": null,
+          "amountCents": 50890571,
+          "page": 2
+        },
+        {
+          "name": "Recambio de tanque de fibrocemento x plástico en planta baja",
+          "unit": null,
+          "amountCents": 35623400,
+          "page": 2
+        },
+        {
+          "name": "Recambio de tanque de fibrocemento x plástico en planta alta",
+          "unit": null,
+          "amountCents": 45801514,
+          "page": 2
+        },
+        {
+          "name": "Recambio de llave de paso embutida (sin albañilería)",
+          "unit": null,
+          "amountCents": 19320873,
+          "page": 3
+        },
+        {
+          "name": "Instalación de artefacto sanitario con griferia o mochila (c/u)",
+          "unit": "unidad",
+          "amountCents": 12559276,
+          "page": 3
+        },
+        {
+          "name": "Instalación de bacha de cocina (grifería y desagüe)",
+          "unit": null,
+          "amountCents": 10969962,
+          "page": 3
+        },
+        {
+          "name": "Instalación de lavarropas/lavavajilla",
+          "unit": null,
+          "amountCents": 10412934,
+          "page": 3
+        },
+        {
+          "name": "Instalación bomba presurizadora pre-calentador de agua",
+          "unit": null,
+          "amountCents": 11546852,
+          "page": 3
+        },
+        {
+          "name": "Instalación bomba presurizadora bajo tanque con by pass (hasta 3 bajadas)",
+          "unit": null,
+          "amountCents": 25444381,
+          "page": 3
+        },
+        {
+          "name": "Instalación cisterna con bomba elevadora (sin automatización)",
+          "unit": null,
+          "amountCents": 42684972,
+          "page": 3
+        },
+        {
+          "name": "Instalación cisterna con bomba elevadora (con automatización)",
+          "unit": null,
+          "amountCents": 68297179,
+          "page": 3
+        },
+        {
+          "name": "Cambio de flexible en artefacto",
+          "unit": null,
+          "amountCents": 7354962,
+          "page": 3
+        },
+        {
+          "name": "Cambio de válvula de cierre de tanque de reserva (flotante)",
+          "unit": null,
+          "amountCents": 9659424,
+          "page": 3
+        },
+        {
+          "name": "Cambio de monocomando de cocina",
+          "unit": null,
+          "amountCents": 9658218,
+          "page": 3
+        },
+        {
+          "name": "Cambio de ánodo de termotanque",
+          "unit": null,
+          "amountCents": 10949266,
+          "page": 3
+        },
+        {
+          "name": "Limpieza de sifón de bacha bajo mesada",
+          "unit": null,
+          "amountCents": 7287369,
+          "page": 3
+        },
+        {
+          "name": "Cambio de cuero de grifería de artefacto",
+          "unit": null,
+          "amountCents": 2171591,
+          "page": 3
+        },
+        {
+          "name": "Anulación de depósito de embutir x mochila de inodoro",
+          "unit": null,
+          "amountCents": 15775024,
+          "page": 3
+        },
+        {
+          "name": "Cambio de cuadro de ducha sin albañilería",
+          "unit": null,
+          "amountCents": 18215286,
+          "page": 3
+        },
+        {
+          "name": "Cambio de termotanque sin modificar ventilación",
+          "unit": null,
+          "amountCents": 13325916,
+          "page": 3
+        },
+        {
+          "name": "Cambio de termotanque con modificación en la ventilación",
+          "unit": null,
+          "amountCents": 19404284,
+          "page": 3
+        },
+        {
+          "name": "Jornal de oficial sanitarista",
+          "unit": "jornal",
+          "amountCents": 11334236,
+          "page": 3
+        },
+        {
+          "name": "Jornal de ayudante sanitarista",
+          "unit": "jornal",
+          "amountCents": 8207071,
+          "page": 3
+        }
+      ]
+    },
+    {
+      "id": "calefaccion",
+      "label": "Calefacción",
+      "rows": [
+        {
+          "name": "Cálculo y balance térmico para radiadores (hasta 80 m2)",
+          "unit": null,
+          "amountCents": 19208136,
+          "page": 3
+        },
+        {
+          "name": "Cálculo y balance térmico para piso radiante",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 3
+        },
+        {
+          "name": "Desarrollo de cañería sistema bi-tubo por par de boca sistema pex",
+          "unit": "par",
+          "amountCents": 17073787,
+          "page": 3
+        },
+        {
+          "name": "Desarrollo de cañería sistema bi-tubo por par de boca sistema ppn aluminio",
+          "unit": "par",
+          "amountCents": 12806099,
+          "page": 3
+        },
+        {
+          "name": "Desarrollo por m2 piso radiante sobre malla sima",
+          "unit": "m²",
+          "amountCents": 4268700,
+          "page": 3
+        },
+        {
+          "name": "Desarrollo por m2 piso radiante sobre placas de EPS",
+          "unit": "m²",
+          "amountCents": 5123665,
+          "page": 3
+        },
+        {
+          "name": "Prueba hidráulica hasta 20 bares ≈",
+          "unit": null,
+          "amountCents": 17073787,
+          "page": 3
+        },
+        {
+          "name": "Instalación de radiador por unidad.",
+          "unit": "unidad",
+          "amountCents": 12806099,
+          "page": 3
+        },
+        {
+          "name": "Puesta en funcionamiento del sist de calefacc (purga y arranque de caldera hasta 10 radiadores)",
+          "unit": null,
+          "amountCents": 23476836,
+          "page": 3
+        },
+        {
+          "name": "Instalación caldera Tiro forzado",
+          "unit": null,
+          "amountCents": 34148594,
+          "page": 3
+        },
+        {
+          "name": "Instalación caldera Tiro natural",
+          "unit": null,
+          "amountCents": 36282944,
+          "page": 3
+        },
+        {
+          "name": "Instalación climatizador para piscina",
+          "unit": null,
+          "amountCents": 68297179,
+          "page": 3
+        },
+        {
+          "name": "Instalación de calefactor central",
+          "unit": null,
+          "amountCents": 59758759,
+          "page": 3
+        },
+        {
+          "name": "Limpieza de radiador de aluminio por unidad (hasta 10 velas)",
+          "unit": "unidad",
+          "amountCents": 9605089,
+          "page": 3
+        },
+        {
+          "name": "Limpieza de radiador de fundición por unidad (hasta 10 velas)",
+          "unit": "unidad",
+          "amountCents": 10671749,
+          "page": 3
+        },
+        {
+          "name": "Reparación caldera-- Diagnóstico de falla (sin repuestos)",
+          "unit": null,
+          "amountCents": 21342486,
+          "page": 3
+        },
+        {
+          "name": "Detección de pérdida en sistema de calefacción (sin reparación)",
+          "unit": null,
+          "amountCents": 8536387,
+          "page": 3
+        },
+        {
+          "name": "Mantenimiento básico preventivo de caldera",
+          "unit": null,
+          "amountCents": 26597444,
+          "page": 3
+        },
+        {
+          "name": "visita tecnica hasta un rango de 15 Km",
+          "unit": null,
+          "amountCents": 11336381,
+          "page": 3
+        },
+        {
+          "name": "Puesta en marcha con termostato",
+          "unit": null,
+          "amountCents": 22673782,
+          "page": 3
+        },
+        {
+          "name": "Presurizacion de vaso de expansion sin desmontaje",
+          "unit": null,
+          "amountCents": 15987781,
+          "page": 3
+        },
+        {
+          "name": "Presurizacion de vaso de expansion con desmontaje",
+          "unit": null,
+          "amountCents": 25435111,
+          "page": 4
+        },
+        {
+          "name": "Cambio de vaso de expansion sin desmontar caldera",
+          "unit": null,
+          "amountCents": 15987781,
+          "page": 4
+        },
+        {
+          "name": "cambio de vaso de expansion desmontando caldera",
+          "unit": null,
+          "amountCents": 25435111,
+          "page": 4
+        },
+        {
+          "name": "Cambio de caldera",
+          "unit": null,
+          "amountCents": 43457493,
+          "page": 4
+        },
+        {
+          "name": "Cambio de bomba circuladora",
+          "unit": null,
+          "amountCents": 19621369,
+          "page": 4
+        },
+        {
+          "name": "Cambio de serpentina",
+          "unit": null,
+          "amountCents": 22673782,
+          "page": 4
+        },
+        {
+          "name": "Cambio de valvula de gas",
+          "unit": null,
+          "amountCents": 19621369,
+          "page": 4
+        },
+        {
+          "name": "Cambio sonda NTC",
+          "unit": null,
+          "amountCents": 15842238,
+          "page": 4
+        },
+        {
+          "name": "Cambio de flujostato",
+          "unit": null,
+          "amountCents": 15842238,
+          "page": 4
+        },
+        {
+          "name": "Cambio de presostato de agua",
+          "unit": null,
+          "amountCents": 15842238,
+          "page": 4
+        },
+        {
+          "name": "Cambio de presostato de humo",
+          "unit": null,
+          "amountCents": 12645286,
+          "page": 4
+        },
+        {
+          "name": "Cambio de trampa de condensado",
+          "unit": null,
+          "amountCents": 12645286,
+          "page": 4
+        },
+        {
+          "name": "Cambio de forzador",
+          "unit": null,
+          "amountCents": 31103301,
+          "page": 4
+        },
+        {
+          "name": "Cambio de placa electronica",
+          "unit": null,
+          "amountCents": 19621369,
+          "page": 4
+        },
+        {
+          "name": "Boca de caldera",
+          "unit": "boca",
+          "amountCents": 22673782,
+          "page": 4
+        },
+        {
+          "name": "Boca de radiador",
+          "unit": "boca",
+          "amountCents": 22673782,
+          "page": 4
+        },
+        {
+          "name": "Boca de gabinete",
+          "unit": "boca",
+          "amountCents": 22673782,
+          "page": 4
+        },
+        {
+          "name": "Boca de circuito",
+          "unit": "boca",
+          "amountCents": 25289560,
+          "page": 4
+        },
+        {
+          "name": "Montaje de caldera(max. 1 mts salida de gases y codo)",
+          "unit": null,
+          "amountCents": 32411185,
+          "page": 4
+        },
+        {
+          "name": "Adicional por mts de salida de gases",
+          "unit": "m",
+          "amountCents": 10028497,
+          "page": 4
+        },
+        {
+          "name": "Automatizacion por termostato",
+          "unit": null,
+          "amountCents": 14534345,
+          "page": 4
+        },
+        {
+          "name": "Montaje de radiador",
+          "unit": null,
+          "amountCents": 6686002,
+          "page": 4
+        }
+      ]
+    }
+  ]
+}

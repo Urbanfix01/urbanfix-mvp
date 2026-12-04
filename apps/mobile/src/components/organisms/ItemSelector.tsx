@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { HeaderIconButton, ScreenHeader } from '../molecules/ScreenHeader';
 import { ItemSpecifications } from '../molecules/ItemSpecifications';
 import { CatalogFilterButton, CatalogFilterChips, CatalogSearchBar } from '../molecules/CatalogControls';
+import { CagpCatalogFilter } from '../molecules/CagpCatalogFilter';
 import { ALL_CATALOG_FILTERS, CatalogFilterSheet } from './CatalogFilterSheet';
 import { PipeMeasurePicker } from '../molecules/PipeMeasurePicker';
 import { BrandScreenScrollProvider, BrandScrollView, useBrandScrollProps } from '../../navigation/BrandScreenScroll';
@@ -40,9 +41,11 @@ import { operationMoney } from '../../services/professionalOperationFields';
 import { buildMasterRubroOptions } from '../../utils/rubros';
 import { matchesProjectTrade } from '../../projects/projectWorkType';
 import type { ProjectQuoteContext } from '../../projects/projectQuote';
+import { CAGP_LABOR_ITEMS, CAGP_PERIOD, isCagpLaborItem, type CagpLaborItem } from '../../services/cagpLaborReference';
 
 export type QuoteItemSelection =
   | { source: 'catalog'; item: MasterItem }
+  | { source: 'cagp'; item: CagpLaborItem }
   | { source: 'manual'; name: string; quantity: number; price: number; reference?: CatalogEntry };
 
 const MODES = [
@@ -55,7 +58,7 @@ const NO_MATERIALS: CatalogEntry[] = [];
 type Props = {
   visible: boolean;
   onClose: () => void;
-  projectCatalog?: Pick<ProjectQuoteContext, 'owner' | 'trade'>;
+  projectCatalog?: Pick<ProjectQuoteContext, 'owner' | 'trade'> & Partial<Pick<ProjectQuoteContext, 'countryCode'>>;
   initialItemId?: string;
 } & ({
   onSelect: (selection: QuoteItemSelection) => void;
@@ -84,6 +87,7 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
   const [search, setSearch] = useState('');
   const [focusedItemId, setFocusedItemId] = useState(initialItemId);
   const [filters, setFilters] = useState(ALL_CATALOG_FILTERS);
+  const [cagpGroup, setCagpGroup] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mode, setMode] = useState<'catalog' | 'manual'>('catalog');
   const [manual, setManual] = useState(EMPTY_MANUAL);
@@ -105,13 +109,19 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
     : '';
 
   const trade = projectCatalog?.trade;
+  const country = projectCatalog?.countryCode ?? 'AR';
+  const cagpItems = useMemo(() => filterType === 'labor' && !measurementUnit && country === 'AR'
+    ? CAGP_LABOR_ITEMS.filter(item => !trade || matchesProjectTrade(item, trade.key)) : [],
+  [filterType, measurementUnit, country, trade]);
+  const showCagp = cagpItems.length > 0;
   const caption = measurementUnit ? `${trade?.label ?? 'Mano de obra por'} ${measurementUnit === 'm2' ? 'm²' : 'm³'}`
     : trade?.label ?? (filterType === 'labor' ? 'Mano de obra' : 'Materiales');
   const catalogItems = useMemo(() => {
     if (filterType === 'material') return withMaterialReferences(items).filter(item => item.type !== 'labor');
-    return (items || []).filter(item => item.type === 'labor' && (!trade || matchesProjectTrade(item, trade.key))
+    const regular = (items || []).filter(item => item.type === 'labor' && (!trade || matchesProjectTrade(item, trade.key))
       && (!measurementUnit || canonicalizeMasterItemUnit(item.unit) === measurementUnit));
-  }, [items, filterType, measurementUnit, trade]);
+    return [...regular, ...cagpItems];
+  }, [items, filterType, measurementUnit, trade, cagpItems]);
   const findItems = useMemo(() => createMasterItemSearch(catalogItems), [catalogItems]);
   const categories = useMemo(() => buildMasterRubroOptions(catalogItems), [catalogItems]);
   const rubro = categories.find(category => category.key === filters.rubro);
@@ -128,19 +138,21 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
       onPress={() => { Keyboard.dismiss(); setFiltersOpen(true); }} /> : null;
   const filteredItems = useMemo(() => findItems(search).filter(item =>
     (!focusedItemId || item.id === focusedItemId) && matchesCatalogRubro(item, selectedCategory)
+      && (!cagpGroup || isCagpLaborItem(item) && item.cagpReference.group === cagpGroup)
       && matchesPipeType(item, pipeType)),
-  [findItems, search, selectedCategory, focusedItemId, pipeType]);
+  [findItems, search, selectedCategory, focusedItemId, pipeType, cagpGroup]);
   const { previews } = useCatalogRenders(visible && mode === 'catalog' && filterType === 'material' ? filteredItems : NO_MATERIALS, false);
 
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [search, selectedCategory, pipeType, focusedItemId]);
+  }, [search, selectedCategory, pipeType, focusedItemId, cagpGroup]);
 
   useEffect(() => {
     if (visible) return;
     setFocusedItemId(initialItemId);
     setSearch('');
     setFilters(ALL_CATALOG_FILTERS);
+    setCagpGroup(null);
     setFiltersOpen(false);
     setMode('catalog');
     setManual(EMPTY_MANUAL);
@@ -161,6 +173,10 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
 
   const selectCatalogItem = (item: CatalogEntry) => {
     Keyboard.dismiss();
+    if (isCagpLaborItem(item)) {
+      onSelect?.({ source: 'cagp', item });
+      return;
+    }
     if (!isMaterialReference(item)) {
       if (onPickReference) {
         onPickReference(item);
@@ -179,7 +195,8 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
 
   const renderItem = ({ item }: { item: CatalogEntry }) => {
     const isLabor = item.type === 'labor';
-    const unit = formatMasterItemUnitLabel(item.unit) || inferCalculatorUnit(item) || '';
+    const isCagp = isCagpLaborItem(item);
+    const unit = formatMasterItemUnitLabel(item.unit) || (isCagp ? 'servicio' : inferCalculatorUnit(item)) || '';
     const priceLabel = item.suggested_price !== null && item.suggested_price > 0
       ? operationMoney(item.suggested_price) : 'Precio a definir';
     const action = onPickReference ? 'Elegir' : isMaterialReference(item) ? 'Agregar ficha de' : 'Agregar';
@@ -194,6 +211,7 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
           <View style={styles.itemCopy}>
             <Text style={styles.itemName}>{item.name}</Text>
             <Text style={styles.itemPrice}>{priceLabel}{unit ? ` / ${unit}` : ''}{item.type === 'consumable' ? ' · Insumo' : ''}</Text>
+            {isCagp ? <Text style={styles.itemReference}>CAGP · {item.cagpReference.label} · {CAGP_PERIOD}</Text> : null}
           </View>
           <Ionicons name={onPickReference ? 'chevron-forward' : 'add-circle-outline'} size={23} color={COLORS.brand} />
         </TouchableOpacity>
@@ -242,6 +260,13 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
               {filterButton}
             </View> : null}
             {mode === 'catalog' ? <CatalogFilterChips rows={appliedFilters} /> : null}
+            {mode === 'catalog' && showCagp && !focusedItemId ? <CagpCatalogFilter
+              items={cagpItems} value={cagpGroup} onChange={group => {
+                Keyboard.dismiss();
+                setCagpGroup(group);
+                setSearch('');
+                setFilters(ALL_CATALOG_FILTERS);
+              }} /> : null}
             {mode === 'catalog' && focusedItemId ? <TouchableOpacity accessibilityRole="button"
               onPress={() => { setFocusedItemId(undefined); setSearch(''); }} style={styles.retry}>
               <Text style={styles.fieldLabel}>Ver todas las partidas del rubro</Text>
@@ -303,19 +328,19 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
               </View>
             </BrandScrollView>
           ) : <>
-            {isLoading && filterType !== 'material' ? <ActivityIndicator accessibilityLabel="Cargando catálogo" color={COLORS.primary} style={styles.loading} /> : (
+            {isLoading && filterType !== 'material' && !showCagp ? <ActivityIndicator accessibilityLabel="Cargando catálogo" color={COLORS.primary} style={styles.loading} /> : (
               <FlatList ref={list} data={filteredItems} keyExtractor={item => item.id} renderItem={renderItem}
                 {...brandScroll({ contentContainerStyle: styles.body, belowControls: true })}
                 keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-                ListHeaderComponent={filterType === 'material' && isError && !items ? <View style={styles.emptyState}>
-                  <Text style={styles.emptyText}>Precios sin actualizar. Podés consultar las fichas precargadas.</Text>
+                ListHeaderComponent={(filterType === 'material' || showCagp) && isError && !items ? <View style={styles.emptyState}>
+                  <Text style={styles.emptyText}>{showCagp ? 'El catálogo en línea no está disponible. Podés elegir las partidas CAGP.' : 'Precios sin actualizar. Podés consultar las fichas precargadas.'}</Text>
                   <TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={() => void refetch()}>
                     <Text style={styles.fieldLabel}>Volver a intentar</Text>
                   </TouchableOpacity>
                 </View> : null}
                 ListEmptyComponent={<View style={styles.emptyState}>
-                  <Text style={styles.emptyText}>{isError && !items && filterType !== 'material' ? 'No pudimos consultar el catálogo.'
-                    : search.trim() || selectedCategory !== 'all' || pipeType !== 'all' ? 'No encontramos partidas con esos filtros.'
+                  <Text style={styles.emptyText}>{isError && !items && filterType !== 'material' && !showCagp ? 'No pudimos consultar el catálogo.'
+                    : search.trim() || cagpGroup || selectedCategory !== 'all' || pipeType !== 'all' ? 'No encontramos partidas con esos filtros.'
                       : 'El catálogo no tiene partidas para este tipo.'}</Text>
                   {isError && !items && filterType !== 'material' ? <TouchableOpacity accessibilityRole="button" style={styles.retry}
                     onPress={() => void refetch()}><Text style={styles.fieldLabel}>Volver a intentar</Text></TouchableOpacity> : null}
@@ -326,7 +351,7 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
         </SafeAreaView>
         {filtersOpen ? <CatalogFilterSheet embedded categories={categories} materials={filterType === 'material'}
           filters={{ rubro: selectedCategory, pipeType }} onClose={closeFilters}
-          onApply={next => { setFilters(next); closeFilters(); }} /> : null}
+          onApply={next => { setCagpGroup(null); setFilters(next); closeFilters(); }} /> : null}
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -360,6 +385,7 @@ const styles = StyleSheet.create({
   itemCopy: { flex: 1, minWidth: 0, gap: 3 },
   itemName: { fontSize: 14, lineHeight: 19, fontFamily: FONTS.title, color: COLORS.brand },
   itemPrice: { fontSize: 13, lineHeight: 18, fontFamily: FONTS.title, color: COLORS.text },
+  itemReference: { fontSize: 11, lineHeight: 15, fontFamily: FONTS.subtitle, color: COLORS.textSecondary },
   emptyState: { padding: 14, borderRadius: 14, backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, gap: 6 },
   emptyText: { fontFamily: FONTS.body, fontSize: 14, lineHeight: 19, color: COLORS.textSecondary },
   retry: { minHeight: LAYOUT.touchTarget, alignSelf: 'flex-start', justifyContent: 'center' },

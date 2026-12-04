@@ -16,6 +16,7 @@ import { randomUUID } from 'expo-crypto';
 // --- COMPONENTES ---
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
 import ItemSelector, { type QuoteItemSelection } from '../../components/organisms/ItemSelector';
+import { cagpLaborBudgetLine } from '../../services/cagpLaborReference';
 import { SurfaceCalculator } from '../../components/organisms/SurfaceCalculator';
 import { QuoteItemMeasurements, QuoteItemMeasurementEditor } from '../../components/organisms/QuoteItemMeasurements';
 import { QuoteCommercialFields } from '../../components/organisms/QuoteCommercialFields';
@@ -424,6 +425,11 @@ function QuoteEditor({ owner }: { owner: string }) {
   const handleAddItem = (selection: QuoteItemSelection, surfaceMeasurements?: SurfaceMeasurement[]) => {
     handleSmartInteraction('medium');
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (selection.source === 'cagp') {
+      addItem(cagpLaborBudgetLine(selection.item));
+      closeItemSelector();
+      return;
+    }
     const reference = selection.source === 'catalog' ? selection.item : selection.reference;
     const catalogFields = reference ? {
       ...('materialReference' in reference ? {} : { id: reference.id, masterItemId: reference.id }),

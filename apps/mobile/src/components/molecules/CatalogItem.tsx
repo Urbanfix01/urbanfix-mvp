@@ -6,6 +6,8 @@ import { FONTS } from '../../utils/theme';
 import { formatMasterItemTechnicalNotes, formatMasterItemUnitLabel } from '../../utils/masterItems';
 import MaterialRenderImage from '../../materials/MaterialRenderImage';
 import type { CatalogRenderPreview } from '../../materials/useCatalogRenders';
+import { CAGP_PERIOD, isCagpLaborItem } from '../../services/cagpLaborReference';
+import { operationMoney } from '../../services/professionalOperationFields';
 
 interface CatalogItemProps {
   item: CatalogEntry;
@@ -25,6 +27,7 @@ export const CatalogItem = ({ item, onPress, preview }: CatalogItemProps) => {
   const typeLabel = isReference ? 'FICHA' : isLabor ? 'MANO DE OBRA' : isConsumable ? 'INSUMO' : 'MATERIAL';
   const unit = formatMasterItemUnitLabel(item.unit);
   const specifications = formatMasterItemTechnicalNotes(item.technical_notes);
+  const isCagp = isCagpLaborItem(item);
 
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${isReference ? 'ficha' : 'detalle'} de ${item.name}`} style={styles.card} onPress={() => onPress(item)} activeOpacity={0.82}>
@@ -42,11 +45,12 @@ export const CatalogItem = ({ item, onPress, preview }: CatalogItemProps) => {
         <Text style={styles.itemName} numberOfLines={3}>
           {item.name}
         </Text>
-        {specifications ? <Text style={styles.specPreview} numberOfLines={2}>{specifications}</Text> : null}
+        {isCagp ? <Text style={styles.specPreview}>CAGP · {CAGP_PERIOD}</Text>
+          : specifications ? <Text style={styles.specPreview} numberOfLines={2}>{specifications}</Text> : null}
       </View>
 
       <View style={styles.actionColumn}>
-        <Text style={styles.price}>{formatPrice(item.suggested_price)}</Text>
+        <Text style={styles.price}>{isCagp ? operationMoney(item.suggested_price) : formatPrice(item.suggested_price)}</Text>
         <View style={styles.chevronWrap}>
           <Ionicons name="chevron-forward" size={17} color="#FFFFFF" />
         </View>
