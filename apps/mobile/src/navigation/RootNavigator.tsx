@@ -62,6 +62,7 @@ import MarcaScreen from '../screens/flow/MarcaScreen';
 import TechnicianPublicProfileScreen from '../screens/flow/TechnicianPublicProfileScreen';
 import CommunityProfileScreen, { CommunityScreen } from '../screens/flow/CommunityProfileScreen';
 import CommunityPublishScreen from '../screens/flow/CommunityPublishScreen';
+import CommunityChatsScreen from '../screens/flow/CommunityChatsScreen';
 
 // Settings
 import ItemDetailScreen from '../screens/tabs/ItemDetailScreen';
@@ -475,9 +476,12 @@ export default function RootNavigator() {
         <Stack.Screen name="AccountSettings">
           {() => <AccountSettingsScreen audience="tecnico" />}
         </Stack.Screen>
-        <Stack.Screen name="Community" component={CommunityScreen} />
+        <Stack.Screen name="Community">{() => <CommunityScreen professional />}</Stack.Screen>
         <Stack.Screen name="CommunityPublish" component={CommunityPublishScreen} options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="CommunityProfile" component={CommunityProfileScreen} options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="CommunityProfile" options={{ animation: 'slide_from_right' }}>
+          {() => <CommunityProfileScreen professional />}
+        </Stack.Screen>
+        <Stack.Screen name="CommunityChats" component={CommunityChatsScreen} options={{ animation: 'slide_from_right' }} />
 
         <Stack.Screen name="Quotes" options={{ animation: 'slide_from_right' }}>
           {() => <JobsScreen quoteListOnly />}

@@ -9,14 +9,17 @@ export type CommunityPost = {
   authorId: string;
   authorName: string;
   authorAvatar: string | null;
+  authorRole: string;
   title: string;
   body: string;
   category: string;
+  type: string;
   date: string;
   status: string;
   moderationReason: string;
   published: boolean;
   reactions: number;
+  liked: boolean;
   comments: number;
   media: CommunityMedia[];
 };
@@ -44,7 +47,7 @@ const isPublished = (row: { is_published?: unknown; moderation_status?: unknown 
   row.is_published === true && row.moderation_status === 'approved';
 
 const invalidCommunity = () => new Error('No pudimos confirmar los datos de Comunidad.');
-const read = (owner: string, action: string, data: Record<string, unknown>, signal: AbortSignal) => {
+const read = (owner: string, action: string, data: Record<string, unknown>, signal?: AbortSignal) => {
   if (!operationId(owner)) throw new Error('Iniciá sesión para entrar a Comunidad.');
   return workflowRequest({ owner }, 'community-workflow', { action, data }, signal);
 };
@@ -58,14 +61,17 @@ function readPosts(value: unknown, owner: string, author?: string): CommunityPos
     authorId: row.author_id,
     authorName: text(row.author_name),
     authorAvatar: mediaUrl(row.author_avatar_url),
+    authorRole: text(row.author_role),
     title: text(row.title),
     body: text(row.body),
     category: text(row.category),
+    type: text(row.post_type),
     date: text(row.created_date) || text(row.created_at),
     status: text(row.moderation_status),
     moderationReason: row.author_id === owner && row.moderation_status === 'rejected' ? text(row.moderation_reason) : '',
     published: isPublished(row),
     reactions: count(row.likes_count),
+    liked: row.viewer_liked === true,
     comments: count(row.comments_count),
     media: readMedia(row.media_items),
   }));
@@ -78,7 +84,7 @@ export async function readCommunityProfile(owner: string, author: string, signal
   if (value.is_own !== (owner === author) || (value.author == null ? posts.length > 0 : value.author.id !== author)) {
     throw invalidCommunity();
   }
-  return { name: text(value.author?.name), avatar: mediaUrl(value.author?.avatar_url), posts };
+  return { name: text(value.author?.name), avatar: mediaUrl(value.author?.avatar_url), role: text(value.author?.role), posts };
 }
 
 export async function readCommunityFeed(owner: string, offset: number, signal: AbortSignal) {
@@ -105,4 +111,17 @@ export async function readCommunityComments(owner: string, postId: string, signa
     published: isPublished(row),
     status: text(row.moderation_status),
   }));
+}
+
+export async function toggleCommunityReaction(owner: string, postId: string) {
+  if (!operationId(postId)) throw invalidCommunity();
+  const value = await read(owner, 'toggle_like', { post_id: postId });
+  return { liked: value.liked === true, count: count(value.likes_count) };
+}
+
+export async function createCommunityComment(owner: string, postId: string, body: string) {
+  if (!operationId(postId)) throw invalidCommunity();
+  const value = await read(owner, 'create_comment', { post_id: postId, body: body.trim() });
+  if (!operationId(value.comment?.id) || value.comment.post_id !== postId || value.comment.author_id !== owner) throw invalidCommunity();
+  return { published: isPublished(value.comment) };
 }

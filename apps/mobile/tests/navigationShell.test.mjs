@@ -53,6 +53,7 @@ const mocks = {
   './useDeviceNotifications': `export default function useDeviceNotifications(){}`,
   '../screens/operations/MessageWorkspace': `export const ClientMessagesScreen=()=>null,ProfessionalMessagesScreen=()=>null;`,
   '../screens/flow/CommunityProfileScreen': `export default function CommunityProfileScreen(){return null} export const CommunityScreen=()=>null;`,
+  '../screens/flow/CommunityChatsScreen': `export default function CommunityChatsScreen(){return null}`,
   '../utils/notifications': `export async function registerForPushNotificationsAsync(){return null}export function showLocalNotification(){}`, 
   '@react-native-async-storage/async-storage': `export default {getItem:async k=>globalThis.__shellQA.readStorage?globalThis.__shellQA.readStorage(k):globalThis.__shellQA.storage.get(k)||null,setItem:async(k,v)=>{globalThis.__shellQA.storage.set(k,v)},removeItem:async k=>{globalThis.__shellQA.storage.delete(k)},getAllKeys:async()=>[...globalThis.__shellQA.storage.keys()]};`,
   './SwipeableTabScreen': `export default function Swipe({children}){return children}`,
@@ -72,7 +73,7 @@ test('real root registers the five professional tabs and four client tabs separa
     fixture(session(audience === 'tecnico' ? ownerA : ownerB, audience));
     const tree = await render(Root), names = routes(tree);
     if (audience === 'tecnico') {
-      for (const name of ['Main', 'Proyectos', 'Panel', 'Agenda', 'Operativo', 'Más', 'ProjectLink', 'RequestMessages', 'Community', 'CommunityProfile', 'CommunityPublish']) assert.ok(names.includes(name), name);
+      for (const name of ['Main', 'Proyectos', 'Panel', 'Agenda', 'Operativo', 'Más', 'ProjectLink', 'RequestMessages', 'Community', 'CommunityProfile', 'CommunityPublish', 'CommunityChats']) assert.ok(names.includes(name), name);
       assert.ok(!names.includes('ClientMain'));
     } else {
       for (const name of ['ClientMain', 'Solicitudes', 'Publicar', 'Mapa', 'MiPerfil', 'RequestMessages', 'Community', 'CommunityProfile', 'CommunityPublish']) assert.ok(names.includes(name), name);
