@@ -9,6 +9,9 @@ type NotificationsModule = typeof ExpoNotifications;
 let notificationsLoader: Promise<NotificationsModule> | null = null;
 let notificationHandlerReady = false;
 const presented = new Set<string>();
+const COMMUNITY_CHANNEL = 'community-chats';
+const isChatNotice = (data?: Record<string, unknown>) => data?.notification_type === 'community_message_received';
+export const isAndroidNotificationPreview = () => Platform.OS === 'android' && Constants.expoConfig?.scheme === 'urbanfix-preview';
 
 const getNotificationsAsync = async (): Promise<NotificationsModule | null> => {
   if (isExpoGo()) {
@@ -25,7 +28,8 @@ const getNotificationsAsync = async (): Promise<NotificationsModule | null> => {
         const key = data?.user_id && data?.notification_id ? `${data.user_id}:${data.notification_id}` : null;
         const duplicate = Boolean(key && presented.has(key));
         if (key) { presented.add(key); if (presented.size > 100) presented.delete(presented.values().next().value!); }
-        return { shouldShowAlert: !duplicate, shouldShowBanner: !duplicate, shouldShowList: !duplicate, shouldPlaySound: false, shouldSetBadge: false };
+        const chat = isChatNotice(data);
+        return { shouldShowAlert: !duplicate, shouldShowBanner: !duplicate, shouldShowList: !duplicate, shouldPlaySound: chat && !duplicate, shouldSetBadge: false };
       },
     });
     notificationHandlerReady = true;
@@ -55,6 +59,11 @@ export const registerForPushNotificationsAsync = async (current = () => true, re
     if (!projectId) throw Error('Falta identificar el proyecto de avisos de UrbanFix.');
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', { name: 'UrbanFix', importance: Notifications.AndroidImportance.DEFAULT });
+      if (!active()) return null;
+      await Notifications.setNotificationChannelAsync(COMMUNITY_CHANNEL, {
+        name: 'Mensajes de colegas', importance: Notifications.AndroidImportance.HIGH,
+        sound: 'default', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+      });
       if (!active()) return null;
     }
     let permission = await Notifications.getPermissionsAsync();
@@ -107,6 +116,6 @@ export const showLocalNotification = async (title: string, body: string, current
 
   await Notifications.scheduleNotificationAsync({
     content: { title, body, data },
-    trigger: null,
+    trigger: Platform.OS === 'android' && isChatNotice(data) ? { channelId: COMMUNITY_CHANNEL } : null,
   });
 };

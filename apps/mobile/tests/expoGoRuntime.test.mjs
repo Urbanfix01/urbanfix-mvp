@@ -24,7 +24,7 @@ const { default: LocationPicker } = await loadMobile('src/components/molecules/T
 });
 const notifications = await loadMobile('src/utils/notifications.ts', {
   ...mocks,
-  'expo-notifications': `globalThis.__expoGoRuntime.nativeImports++;const f=()=>globalThis.__expoGoRuntime;export function setNotificationHandler(){f().notificationCalls.push('handler')};export const AndroidImportance={DEFAULT:3};export async function setNotificationChannelAsync(){f().notificationCalls.push('channel')};export async function getPermissionsAsync(){return{status:'granted'}};export async function getExpoPushTokenAsync(){f().notificationCalls.push('token');return{data:'ExpoPushToken[syntheticExpoGoToken]'}};export async function scheduleNotificationAsync(){f().notificationCalls.push('schedule')};`,
+  'expo-notifications': `globalThis.__expoGoRuntime.nativeImports++;const f=()=>globalThis.__expoGoRuntime;export function setNotificationHandler(){f().notificationCalls.push('handler')};export const AndroidImportance={DEFAULT:3,HIGH:4};export const AndroidNotificationVisibility={PRIVATE:2};export async function setNotificationChannelAsync(id){f().notificationCalls.push(id)};export async function getPermissionsAsync(){return{status:'granted'}};export async function getExpoPushTokenAsync(){f().notificationCalls.push('token');return{data:'ExpoPushToken[syntheticExpoGoToken]'}};export async function scheduleNotificationAsync(){f().notificationCalls.push('schedule')};`,
 });
 const render = async (Component, props) => { let tree; await act(async () => { tree = create(React.createElement(Component, props)); }); return tree; };
 const close = async tree => { await act(async () => tree.unmount()); };
@@ -123,10 +123,10 @@ test('Expo Go never imports or requests native push, while the installed app kee
   assert.equal(f.nativeImports, 0); assert.deepEqual(f.notificationCalls, []);
   f.executionEnvironment = 'bare'; f.appOwnership = 'standalone';
   assert.equal(await notifications.registerForPushNotificationsAsync(), 'ExpoPushToken[syntheticExpoGoToken]');
-  assert.equal(f.nativeImports, 1); assert.deepEqual(f.notificationCalls, ['handler','channel','token']);
+  assert.equal(f.nativeImports, 1); assert.deepEqual(f.notificationCalls, ['handler','default','community-chats','token']);
   f.executionEnvironment = 'storeClient';
   await notifications.showLocalNotification('Prueba', 'Solo fixture');
-  assert.deepEqual(f.notificationCalls, ['handler','channel','token']);
+  assert.deepEqual(f.notificationCalls, ['handler','default','community-chats','token']);
 });
 
 test('a late native notification loader cannot display a previous account message after disposal', async()=>{

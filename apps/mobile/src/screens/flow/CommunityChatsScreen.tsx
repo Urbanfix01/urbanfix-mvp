@@ -46,12 +46,13 @@ export function useCommunityUnread(owner: string, enabled: boolean) {
 export default function CommunityChatsScreen() {
   const owner = useProjectOwner();
   const route = useRoute();
-  const candidate = (route.params as { peerId?: string } | undefined)?.peerId;
-  const peer = operationId(candidate) ? candidate : '';
-  return <Inbox key={owner + ':' + peer} owner={owner} peer={peer} />;
+  const params = route.params as { peerId?: string; threadId?: string } | undefined;
+  const thread = operationId(params?.threadId) ? params.threadId : '';
+  const peer = !thread && operationId(params?.peerId) ? params.peerId : '';
+  return <Inbox key={owner + ':' + thread + ':' + peer} owner={owner} peer={peer} thread={thread} />;
 }
 
-function Inbox({ owner, peer }: { owner: string; peer: string }) {
+function Inbox({ owner, peer, thread }: { owner: string; peer: string; thread: string }) {
   const navigation = useNavigation();
   const cache = useQueryClient();
   const focused = useIsFocused();
@@ -61,7 +62,7 @@ function Inbox({ owner, peer }: { owner: string; peer: string }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
-  const [threadId, setThreadId] = useState('');
+  const [threadId, setThreadId] = useState(thread);
   const opening = useQuery({
     queryKey: [...chatKey(owner), 'open', peer],
     queryFn: ({ signal }) => openChat(owner, peer, signal),
@@ -94,7 +95,7 @@ function Inbox({ owner, peer }: { owner: string; peer: string }) {
       void cache.invalidateQueries({ queryKey: inboxKey(owner) });
     },
   });
-  const back = () => peer ? navigation.goBack() : setThreadId('');
+  const back = () => peer || thread ? navigation.goBack() : setThreadId('');
 
   if (active && online) return <Conversation key={active} owner={owner} threadId={active} onBack={back} />;
 

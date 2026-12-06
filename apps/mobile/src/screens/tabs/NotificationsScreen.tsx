@@ -4,13 +4,14 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, FlatList, 
 import { ScreenHeader, HeaderIconButton } from '../../components/molecules/ScreenHeader';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import { supabase } from '../../lib/supabase';
 import { COLORS, FONTS } from '../../utils/theme';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useProjectOwner } from '../../projects/ProjectSession';
-import { activityNotices, validNoticeId, type ActivityNotice } from '../../services/notifications';
+import { activityNotices, noticeDestination, validNoticeId, type ActivityNotice } from '../../services/notifications';
 import { sessionDevices } from '../../services/sessionDevices';
-import { registerForPushNotificationsAsync } from '../../utils/notifications';
+import { isAndroidNotificationPreview, registerForPushNotificationsAsync } from '../../utils/notifications';
 import { isExpoGoRuntime } from '../../utils/runtime';
 import { useSavedAccount } from '../../offline/SavedAccountContext';
 import { useProfessionalCash } from '../../hooks/useProfessionalCash';
@@ -29,6 +30,7 @@ export function NotificationFeed({ owner, highlightedId, showCashReview = false 
   const navigation = useNavigation<any>();
   const queryClient=useQueryClient(), active=useRef(true), lock=useRef(false);
   const [page,setPage]=useState(0), [busy,setBusy]=useState(false), [message,setMessage]=useState('');
+  const [testCode, setTestCode] = useState('');
   const queryKey=['notifications',owner];
   const {data:notifications=[],isLoading,error,refetch,isFetching}=useQuery({queryKey:[...queryKey,page],queryFn:()=>activityNotices.list(owner,page),staleTime:30000});
   const selected=useQuery({queryKey:['notification',owner,highlightedId],queryFn:()=>activityNotices.get(owner,highlightedId!),enabled:validNoticeId(highlightedId)});
@@ -71,18 +73,24 @@ export function NotificationFeed({ owner, highlightedId, showCashReview = false 
   });
   const markAllRead=()=>markAsRead();
   const register=()=>run(async()=>{
+    setTestCode('');
     if(isExpoGoRuntime())throw Error('Probá los avisos en UrbanFix Prueba instalada. Expo Go no permite esta prueba de envío.');
     const token=await registerForPushNotificationsAsync(()=>active.current);
     if(!active.current)return;
     if(!token){await sessionDevices.disable(owner);if(active.current)setMessage('Los avisos no tienen permiso. Podés habilitarlos en los ajustes del teléfono y volver a intentar.');return;}
     if(!await sessionDevices.register(owner,token,Platform.OS))throw Error('La sesión cambió. Volvé a abrir Notificaciones.');
-    if(active.current)setMessage('El teléfono quedó registrado. Falta comprobar la recepción con una prueba de envío.');
+    const code = isAndroidNotificationPreview() ? (await digestStringAsync(CryptoDigestAlgorithm.SHA256, token)).slice(0, 16) : '';
+    if (active.current) {
+      setMessage('El teléfono quedó registrado. Falta comprobar la recepción con una prueba de envío.');
+      setTestCode(code);
+    }
   });
 
   const renderItem = ({ item }: { item: ActivityNotice }) => {
     const isUnread = !item.read_at;
-    const conversationId = item.data?.conversation_id;
-    const opensMessage = !savedAccount && item.user_id === owner && item.type === 'message_received' && validNoticeId(conversationId);
+    const destination = noticeDestination(item, showCashReview ? 'tecnico' : 'cliente');
+    const opensMessage = !savedAccount && item.user_id === owner &&
+      (destination.name === 'RequestMessages' || destination.name === 'CommunityChats');
     return (
       <TouchableOpacity
         style={[styles.card, isUnread && styles.cardUnread]}
@@ -91,7 +99,7 @@ export function NotificationFeed({ owner, highlightedId, showCashReview = false 
         accessibilityLabel={opensMessage ? 'Abrir conversación · ' + item.title : undefined}
         onPress={() => {
           if (isUnread) void markAsRead(item.id);
-          if (opensMessage) navigation.navigate('RequestMessages', { conversationId });
+          if (opensMessage) navigation.navigate(destination.name, destination.params);
         }}
         activeOpacity={0.85}
       >
@@ -139,6 +147,7 @@ export function NotificationFeed({ owner, highlightedId, showCashReview = false 
               if (active.current) setMessage('Abrí los ajustes desde el teléfono.');
             })} style={styles.control}><Text style={styles.cardBody}>Ajustes de avisos del teléfono</Text></TouchableOpacity>
             {message ? <Text accessibilityRole="alert" style={styles.cardBody}>{message}</Text> : null}
+            {testCode ? <Text selectable style={styles.cardTitle}>Código del Galaxy para la prueba de avisos {testCode}</Text> : null}
             <TouchableOpacity accessibilityRole="button" disabled={isFetching} onPress={refresh} style={styles.control}>
               <Text style={styles.cardBody}>Actualizar actividad</Text>
             </TouchableOpacity>

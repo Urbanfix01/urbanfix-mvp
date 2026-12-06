@@ -382,9 +382,15 @@ export default function RootNavigator() {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${session.user.id}` },
         (payload) => {
-          const record = payload.new as { id?: string; user_id?: string; title?: string; body?: string };
-          if (active && record?.title && record?.body) {
-            void showLocalNotification('UrbanFix', 'Tenés una novedad en tu cuenta. Abrí la app para verla.', () => active, { notification_id: record.id || '', user_id: session.user.id }).catch(() => undefined);
+          const record = payload.new as { id?: string; user_id?: string; title?: string; body?: string; type?: string };
+          if (active && record?.id && record.user_id === session.user.id && record.title && record.body) {
+            const chat = record.type === 'community_message_received';
+            void showLocalNotification(
+              chat ? 'Mensaje de un colega' : 'UrbanFix',
+              chat ? 'Abrí UrbanFix para ver la conversación.' : 'Tenés una novedad en tu cuenta. Abrí la app para verla.',
+              () => active,
+              { notification_id: record.id, user_id: session.user.id, ...(record.type ? { notification_type: record.type } : {}) },
+            ).catch(() => undefined);
           }
         }
       )

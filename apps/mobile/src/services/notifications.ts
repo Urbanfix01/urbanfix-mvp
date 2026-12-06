@@ -50,6 +50,10 @@ export function createActivityNotices(client: typeof supabase = supabase, timeou
 export const activityNotices = createActivityNotices();
 
 export function noticeDestination(row: ActivityNotice, audience: 'tecnico' | 'cliente') {
+  const threadId = row.data?.thread_id;
+  if (audience === 'tecnico' && row.type === 'community_message_received' && validNoticeId(threadId)) {
+    return { name: 'CommunityChats', params: { threadId } };
+  }
   const conversationId = row.data?.conversation_id;
   if (row.type === 'message_received' && validNoticeId(conversationId)) return { name: 'RequestMessages', params: { conversationId } };
   const id = row.data?.quote_id;

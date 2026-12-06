@@ -54,6 +54,9 @@ export default function useDeviceNotifications({ owner, audience, ready, navigat
       if (consumed.current.size > 50) consumed.current.delete(consumed.current.values().next().value!);
       const destination = noticeDestination(row, current.current.audience);
       current.current.navigate(destination.name, destination.params);
+      if (destination.name === 'CommunityChats' && !row.read_at) {
+        void activityNotices.markRead(owner, row.id).catch(() => {});
+      }
     }).catch(() => { if (valid()) current.current.navigate('Notificaciones'); }).finally(() => { if (valid()) setPending(value => value?.responseId === pending.responseId ? null : value); });
     return () => { active = false; };
   }, [pending, owner, ready]);

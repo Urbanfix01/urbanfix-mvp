@@ -24,7 +24,7 @@ const { default: Screen } = await loadMobile('src/screens/flow/CommunityChatsScr
     }`,
   'react-native-safe-area-context': host('SafeAreaView'),
   '@react-navigation/native': `export const useIsFocused = () => true;
-    export const useRoute = () => ({});
+    export const useRoute = () => ({ params: globalThis.__chatRoute });
     export const useNavigation = () => ({ goBack() {} });`,
   '@expo/vector-icons': host('Ionicons'),
   'expo-crypto': `export const randomUUID = () => '${messageId}';`,
@@ -105,6 +105,32 @@ test('a professional opens a chat from the directory, retries the same message a
     client.clear();
     delete globalThis.__chatWorkflow;
     delete globalThis.__chatAlert;
+    delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  }
+});
+
+test('notification routing loads the specified existing thread without opening a new chat', async () => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.__chatRoute = { threadId, peerId: peer };
+  const actions = [];
+  globalThis.__chatWorkflow = async (scope, _, { action, data }) => {
+    assert.equal(scope.owner, owner);
+    assert.equal(data.thread_id, threadId);
+    actions.push(action);
+    return { thread: { id: threadId, peer: { id: peer, name: 'Colega de prueba' }, can_send: true }, messages: [], has_more: false };
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  let tree;
+  try {
+    await act(async () => { tree = renderer.create(React.createElement(QueryClientProvider, { client }, React.createElement(Screen))); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 25)); });
+    assert.deepEqual(actions, ['chat_messages']);
+    assert.ok(tree.root.findAllByType('Text').some(node => node.props.children === 'Colega de prueba'));
+  } finally {
+    if (tree) await act(async () => tree.unmount());
+    client.clear();
+    delete globalThis.__chatWorkflow;
+    delete globalThis.__chatRoute;
     delete globalThis.IS_REACT_ACT_ENVIRONMENT;
   }
 });

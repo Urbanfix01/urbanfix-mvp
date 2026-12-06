@@ -32,3 +32,13 @@ test('a message notification opens the same verified conversation in either work
  row.data.conversation_id='https://arbitrary.invalid';
  assert.equal(noticeDestination(row,'tecnico').name,'Notificaciones');
 });
+
+test('only a professional can open a verified colleague thread from their activity',()=>{
+ const {row}=fixture();
+ row.type='community_message_received';
+ row.data={thread_id:id,href:'/comunidad?vista=chats&hilo=untrusted'};
+ assert.deepEqual(noticeDestination(row,'tecnico'),{name:'CommunityChats',params:{threadId:id}});
+ assert.equal(noticeDestination(row,'cliente').name,'Notificaciones');
+ row.data.thread_id='https://malicious.invalid';
+ assert.equal(noticeDestination(row,'tecnico').name,'Notificaciones');
+});

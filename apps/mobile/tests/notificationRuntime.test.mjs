@@ -5,12 +5,13 @@ const f=globalThis.__noticeRuntime={calls:[],active:true,permission:{status:'den
 const api=await loadMobile('src/utils/notifications.ts',{
  'react-native':`export const Platform={get OS(){return globalThis.__noticeRuntime.platform}};export const AppState={get currentState(){return globalThis.__noticeRuntime.appState}};`,
  'expo-constants':`export default{executionEnvironment:'bare',expoConfig:{extra:{eas:{projectId:'synthetic-project'}}}};`,
- 'expo-notifications':`const f=()=>globalThis.__noticeRuntime;export const AndroidImportance={DEFAULT:3};export const IosAuthorizationStatus={AUTHORIZED:2,PROVISIONAL:3,EPHEMERAL:4};export const setNotificationHandler=handler=>{f().handler=handler};export const setNotificationChannelAsync=async()=>f().calls.push('channel');export const getPermissionsAsync=async()=>{if(f().latePermission){await f().latePermission;}return f().permission};export const requestPermissionsAsync=async()=>{f().calls.push('permission');return{status:'granted'}};export const getExpoPushTokenAsync=async()=>{f().calls.push('token');return{data:f().invalidToken?'invalid-token':'ExpoPushToken[syntheticTokenValue]'}};export const addPushTokenListener=callback=>{f().tokenChange=callback;return{remove:()=>f().calls.push('removed-token')}};export const addNotificationResponseReceivedListener=callback=>{f().response=callback;return{remove:()=>f().calls.push('removed-response')}};export const getLastNotificationResponseAsync=async()=>f().last;export const scheduleNotificationAsync=async data=>f().calls.push(data);`,
+ 'expo-notifications':`const f=()=>globalThis.__noticeRuntime;export const AndroidImportance={DEFAULT:3,HIGH:4};export const AndroidNotificationVisibility={PRIVATE:0};export const IosAuthorizationStatus={AUTHORIZED:2,PROVISIONAL:3,EPHEMERAL:4};export const setNotificationHandler=handler=>{f().handler=handler};export const setNotificationChannelAsync=async id=>f().calls.push(id);export const getPermissionsAsync=async()=>{if(f().latePermission){await f().latePermission;}return f().permission};export const requestPermissionsAsync=async()=>{f().calls.push('permission');return{status:'granted'}};export const getExpoPushTokenAsync=async()=>{f().calls.push('token');return{data:f().invalidToken?'invalid-token':'ExpoPushToken[syntheticTokenValue]'}};export const addPushTokenListener=callback=>{f().tokenChange=callback;return{remove:()=>f().calls.push('removed-token')}};export const addNotificationResponseReceivedListener=callback=>{f().response=callback;return{remove:()=>f().calls.push('removed-response')}};export const getLastNotificationResponseAsync=async()=>f().last;export const scheduleNotificationAsync=async data=>f().calls.push(data);`,
 });
 test('permanent rejection and resume never reprompt; granted registration follows channel creation',async()=>{
- assert.equal(await api.registerForPushNotificationsAsync(),null);assert.deepEqual(f.calls,['channel']);
- f.calls=[];f.permission={status:'undetermined',canAskAgain:true};assert.equal(await api.registerForPushNotificationsAsync(()=>true,false),null);assert.deepEqual(f.calls,['channel']);
- f.calls=[];assert.equal(await api.registerForPushNotificationsAsync(),'ExpoPushToken[syntheticTokenValue]');assert.deepEqual(f.calls,['channel','permission','token']);
+ const channels=['default','community-chats'];
+ assert.equal(await api.registerForPushNotificationsAsync(),null);assert.deepEqual(f.calls,channels);
+ f.calls=[];f.permission={status:'undetermined',canAskAgain:true};assert.equal(await api.registerForPushNotificationsAsync(()=>true,false),null);assert.deepEqual(f.calls,channels);
+ f.calls=[];assert.equal(await api.registerForPushNotificationsAsync(),'ExpoPushToken[syntheticTokenValue]');assert.deepEqual(f.calls,[...channels,'permission','token']);
 });
 test('late permission does not request a token after the account goes away',async()=>{
  f.calls=[];f.permission={status:'granted'};let resolve;f.latePermission=new Promise(r=>resolve=r);let current=true;
@@ -44,4 +45,14 @@ test('realtime local echoes are foreground-only, leaving background delivery to 
  f.calls=[];f.appState='background';await api.showLocalNotification('UrbanFix','Novedad');assert.equal(f.calls.length,0);
  f.appState='active';await api.showLocalNotification('UrbanFix','Novedad');assert.equal(f.calls.length,1);
  f.calls=[];let current=true;const pending=api.showLocalNotification('UrbanFix','Novedad',()=>current);current=false;await pending;assert.equal(f.calls.length,0);
+});
+
+test('a colleague message uses the chat channel and sounds once across push and realtime',async()=>{
+ f.calls=[];f.appState='active';
+ const data={user_id:'owner-A',notification_id:'colleague-notice',notification_type:'community_message_received'};
+ await api.showLocalNotification('Mensaje de un colega','Abrí UrbanFix para ver la conversación.',()=>true,data);
+ assert.deepEqual(f.calls[0].trigger,{channelId:'community-chats'});
+ const event={request:{content:{data}}};
+ assert.equal((await f.handler.handleNotification(event)).shouldPlaySound,true);
+ assert.equal((await f.handler.handleNotification(event)).shouldPlaySound,false);
 });
