@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { canonicalizeMasterItemUnit } from '../utils/masterItems';
+import { appendJobItem, type JobItemInput } from '../utils/jobItems';
 import { summarizeSurfaceMeasurements, type SurfaceMeasurement } from '../utils/surfaceMeasurements';
 
 export interface JobItem {
@@ -81,65 +81,12 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
     }));
   };
 
-  // 4. Agregar Ítem (MEJORADO: Acepta ítems personalizados)
-  const addItem = (item: any) => {
-    setItems(prev => {
-        // Determinamos el tipo: si viene de DB es 'type', si es manual 'category'
-        const itemType = item.category || item.type || 'labor';
-        const basePrice = item.price !== undefined ? item.price : (item.suggested_price || 0);
-        const normalizedPrice = Number(basePrice);
-        const rawQuantity = Number(item.quantity ?? 1);
-        const surfaceMeasurements = item.surfaceMeasurements as SurfaceMeasurement[] | undefined;
-        const quantity = surfaceMeasurements ? summarizeSurfaceMeasurements(surfaceMeasurements).net
-          : Number.isFinite(rawQuantity) && rawQuantity > 0 ? rawQuantity : 1;
-        if (quantity === null) return prev;
-        const technicalNotes = String(item.technicalNotes ?? item.technical_notes ?? '').trim();
-        const sourceRef = String(item.sourceRef ?? item.source_ref ?? '').trim();
-        const unit = canonicalizeMasterItemUnit(item.unit) || '';
-        const masterItemId =
-          typeof item.masterItemId === 'string' && item.masterItemId.trim()
-            ? item.masterItemId.trim()
-            : typeof item.id === 'string' && item.id.length > 5
-              ? item.id
-              : '';
+  const addItem = (item: JobItemInput) => {
+    setItems(current => appendJobItem(current, item));
+  };
 
-        // Verificamos si ya existe para sumar cantidad en lugar de duplicar
-        const existingIndex = prev.findIndex(i => {
-            if (surfaceMeasurements || i.surfaceMeasurements) return false;
-            if (i.type !== itemType) return false;
-            if (i.name !== item.name) return false;
-            if (Number(i.price || 0) !== normalizedPrice) return false;
-            if (masterItemId || i.masterItemId) return i.masterItemId === masterItemId;
-            if (technicalNotes && i.technicalNotes) return i.technicalNotes === technicalNotes;
-            return !masterItemId && !technicalNotes;
-        });
-
-        if (existingIndex >= 0) {
-            const newItems = [...prev];
-            const existing = newItems[existingIndex];
-            newItems[existingIndex] = { ...existing, quantity: existing.quantity + quantity };
-            return newItems;
-        }
-
-        const newItemId = item.id && item.id.length > 5 && !prev.some(row => row.id === item.id)
-          ? item.id : `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        const newItem: JobItem = {
-            id: newItemId,
-            name: item.name,
-            price: normalizedPrice,
-            quantity,
-            isActive: true,
-            type: itemType,
-            category: itemType, // Guardamos ambos por compatibilidad
-            unit: unit || null,
-            technicalNotes: technicalNotes || null,
-            sourceRef: sourceRef || null,
-            masterItemId: masterItemId || null,
-            surfaceMeasurements,
-            ...(item.metadata ? { metadata: item.metadata } : {}),
-        };
-        return [...prev, newItem];
-    });
+  const addItems = (entries: readonly JobItemInput[]) => {
+    setItems(current => entries.reduce((next, entry) => appendJobItem(next, entry, { catalogBatch: true }), current));
   };
 
   // 5. Eliminar
@@ -168,7 +115,7 @@ export const useJobCalculator = (initialItems: JobItem[] = []) => {
     clientAddress, setClientAddress,
     scheduledDate, setScheduledDate,
     // Acciones
-    updateQuantity, updateSurfaceMeasurements, updateItemPrice, updateItemName, toggleItem, addItem, removeItem,
+    updateQuantity, updateSurfaceMeasurements, updateItemPrice, updateItemName, toggleItem, addItem, addItems, removeItem,
     // Dinero
     discount, setDiscount, applyTax, setApplyTax, totals
   };

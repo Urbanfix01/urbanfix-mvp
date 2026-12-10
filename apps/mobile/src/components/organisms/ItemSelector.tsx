@@ -22,6 +22,10 @@ import { ALL_CATALOG_FILTERS, CatalogFilterSheet } from './CatalogFilterSheet';
 import { PipeMeasurePicker } from '../molecules/PipeMeasurePicker';
 import { BrandScreenScrollProvider, BrandScrollView, useBrandScrollProps } from '../../navigation/BrandScreenScroll';
 import { COLORS, FONTS, FORM, LAYOUT } from '../../utils/theme';
+import type { JobItem } from '../../hooks/useJobCalculator';
+import { catalogQuoteDraft, previewCatalogBatch, type CatalogQuoteDraft, type QuoteItemSelection } from '../../utils/quoteCatalogBatch';
+import type { JobItemInput } from '../../utils/jobItems';
+import { QuoteCatalogReview } from './QuoteCatalogReview';
 import { useMasterItems } from '../../hooks/useCatalog';
 import type { MasterItem } from '../../types/database';
 import { isMaterialReference, matchesCatalogRubro, matchesPipeType, withMaterialReferences, type CatalogEntry } from '../../materials/materialReferences';
@@ -41,12 +45,7 @@ import { operationMoney } from '../../services/professionalOperationFields';
 import { buildMasterRubroOptions } from '../../utils/rubros';
 import { matchesProjectTrade } from '../../projects/projectWorkType';
 import type { ProjectQuoteContext } from '../../projects/projectQuote';
-import { CAGP_LABOR_ITEMS, CAGP_PERIOD, isCagpLaborItem, type CagpLaborItem } from '../../services/cagpLaborReference';
-
-export type QuoteItemSelection =
-  | { source: 'catalog'; item: MasterItem }
-  | { source: 'cagp'; item: CagpLaborItem }
-  | { source: 'manual'; name: string; quantity: number; price: number; reference?: CatalogEntry };
+import { CAGP_LABOR_ITEMS, CAGP_PERIOD, isCagpLaborItem } from '../../services/cagpLaborReference';
 
 const MODES = [
   { key: 'catalog', label: 'Del catálogo', icon: 'book-outline' },
@@ -54,6 +53,7 @@ const MODES = [
 ] as const;
 const EMPTY_MANUAL = { name: '', quantity: '1', price: '', variant: '', measures: [] as string[] };
 const NO_MATERIALS: CatalogEntry[] = [];
+const EMPTY_QUOTE: JobItem[] = [];
 
 type Props = {
   visible: boolean;
@@ -62,6 +62,8 @@ type Props = {
   initialItemId?: string;
 } & ({
   onSelect: (selection: QuoteItemSelection) => void;
+  onAddBatch?: (items: readonly JobItemInput[]) => void;
+  draftItems?: JobItem[];
   filterType: 'labor' | 'material';
   measurementUnit?: never;
   onPickReference?: never;
@@ -69,6 +71,8 @@ type Props = {
   measurementUnit: CalculatorUnit;
   onPickReference: (item: MasterItem) => void;
   onSelect?: never;
+  onAddBatch?: never;
+  draftItems?: never;
   filterType?: never;
 });
 
@@ -77,7 +81,7 @@ export default function ItemSelector(props: Props) {
   return <BrandScreenScrollProvider><ItemSelectorContent {...props} /></BrandScreenScrollProvider>;
 }
 
-function ItemSelectorContent({ visible, onClose, onSelect, filterType, measurementUnit, onPickReference, projectCatalog, initialItemId }: Props) {
+function ItemSelectorContent({ visible, onClose, onSelect, filterType, measurementUnit, onPickReference, projectCatalog, initialItemId, onAddBatch, draftItems = EMPTY_QUOTE }: Props) {
   const brandScroll = useBrandScrollProps();
   const list = useRef<FlatList<CatalogEntry>>(null);
   const { data: items, isLoading, isError, refetch } = useMasterItems({
@@ -89,7 +93,11 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
   const [filters, setFilters] = useState(ALL_CATALOG_FILTERS);
   const [cagpGroup, setCagpGroup] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [mode, setMode] = useState<'catalog' | 'manual'>('catalog');
+  const [mode, setMode] = useState<'catalog' | 'manual' | 'review'>('catalog');
+  const [selected, setSelected] = useState<CatalogQuoteDraft[]>([]);
+  const manualSerial = useRef(0);
+  const added = useRef(false);
+  const batch = useMemo(() => previewCatalogBatch(selected, draftItems), [selected, draftItems]);
   const [manual, setManual] = useState(EMPTY_MANUAL);
   const [reference, setReference] = useState<CatalogEntry>();
   const [showRequired, setShowRequired] = useState(false);
@@ -158,7 +166,29 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
     setManual(EMPTY_MANUAL);
     setReference(undefined);
     setShowRequired(false);
+    setSelected([]);
+    added.current = false;
   }, [visible, initialItemId]);
+
+  const removeSelected = (key: string) => setSelected(current => current.filter(entry => entry.key !== key));
+  const updateSelected = (key: string, field: 'quantityText' | 'priceText', value: string) => {
+    setSelected(current => current.map(entry => entry.key === key ? { ...entry, [field]: value } : entry));
+  };
+  const backToCatalog = () => {
+    Keyboard.dismiss();
+    setReference(undefined);
+    setManual(EMPTY_MANUAL);
+    setShowRequired(false);
+    setMode('catalog');
+  };
+  const addBatch = () => {
+    if (!onAddBatch || added.current || batch.totalCents === null) return;
+    added.current = true;
+    Keyboard.dismiss();
+    onAddBatch(batch.lines);
+  };
+  const queueManual = !!onAddBatch && Boolean(reference || selected.length);
+  const manualAction = queueManual ? 'Sumar a la selección' : 'Agregar al presupuesto';
 
   const handleManualAdd = () => {
     if (manualError) {
@@ -168,11 +198,30 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
     Keyboard.dismiss();
     const variant = materialForm ? manual.variant.trim() : '';
     const name = [manual.name.trim(), pipeMeasure, variant].filter(Boolean).join(' · ');
-    onSelect?.({ source: 'manual', name, quantity, price, reference });
+    const choice = { source: 'manual', name, quantity, price, reference } as const;
+    if (queueManual && filterType) {
+      const entry = catalogQuoteDraft(choice, filterType, reference?.id ?? 'manual-' + ++manualSerial.current);
+      setSelected(current => [...current.filter(row => row.key !== entry.key), entry]);
+      backToCatalog();
+      return;
+    }
+    onSelect?.(choice);
   };
 
   const selectCatalogItem = (item: CatalogEntry) => {
     Keyboard.dismiss();
+    if (onAddBatch && filterType) {
+      if (selected.some(entry => entry.key === item.id)) {
+        removeSelected(item.id);
+        return;
+      }
+      if (isCagpLaborItem(item) || (!isMaterialReference(item) && item.suggested_price > 0)) {
+        const choice = isCagpLaborItem(item) ? { source: 'cagp', item } as const : { source: 'catalog', item } as const;
+        const entry = catalogQuoteDraft(choice, filterType, item.id);
+        setSelected(current => current.some(row => row.key === item.id) ? current : [...current, entry]);
+        return;
+      }
+    }
     if (isCagpLaborItem(item)) {
       onSelect?.({ source: 'cagp', item });
       return;
@@ -199,10 +248,14 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
     const unit = formatMasterItemUnitLabel(item.unit) || (isCagp ? 'servicio' : inferCalculatorUnit(item)) || '';
     const priceLabel = item.suggested_price !== null && item.suggested_price > 0
       ? operationMoney(item.suggested_price) : 'Precio a definir';
-    const action = onPickReference ? 'Elegir' : isMaterialReference(item) ? 'Agregar ficha de' : 'Agregar';
+    const checked = selected.some(entry => entry.key === item.id);
+    const selectable = !!onAddBatch && (checked || isCagp || !isMaterialReference(item) && item.suggested_price > 0);
+    const action = onPickReference || selectable ? 'Elegir' : onAddBatch ? 'Completar datos de'
+      : isMaterialReference(item) ? 'Agregar ficha de' : 'Agregar';
     return (
-      <View style={styles.itemCard}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${action} ${item.name}`}
+      <View style={[styles.itemCard, checked && styles.selectedCard]}>
+        <TouchableOpacity accessibilityRole={selectable ? 'checkbox' : 'button'}
+          accessibilityState={selectable ? { checked } : undefined} accessibilityLabel={`${action} ${item.name}`}
           accessibilityHint={`${priceLabel} ${unit}`.trim()}
           style={[styles.itemRow, !isLabor && styles.materialRow]} onPress={() => selectCatalogItem(item)}>
           {isLabor ? <View style={styles.iconBox}>
@@ -213,7 +266,7 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
             <Text style={styles.itemPrice}>{priceLabel}{unit ? ` / ${unit}` : ''}{item.type === 'consumable' ? ' · Insumo' : ''}</Text>
             {isCagp ? <Text style={styles.itemReference}>CAGP · {item.cagpReference.label} · {CAGP_PERIOD}</Text> : null}
           </View>
-          <Ionicons name={onPickReference ? 'chevron-forward' : 'add-circle-outline'} size={23} color={COLORS.brand} />
+          <Ionicons name={selectable ? checked ? 'checkbox' : 'square-outline' : onPickReference ? 'chevron-forward' : 'add-circle-outline'} size={23} color={COLORS.brand} />
         </TouchableOpacity>
         <ItemSpecifications itemName={item.name} notes={item.technical_notes} collapsible />
       </View>
@@ -221,15 +274,16 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={filtersOpen ? closeFilters : onClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet"
+      onRequestClose={filtersOpen ? closeFilters : mode === 'review' ? backToCatalog : onClose}>
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.container}
           accessibilityElementsHidden={filtersOpen} importantForAccessibility={filtersOpen ? 'no-hide-descendants' : 'auto'}
           aria-hidden={filtersOpen || undefined}>
           <ScreenHeader rightAction={<HeaderIconButton name="close" label="Cerrar" onPress={onClose} />} />
-          {measurementUnit || mode === 'manual' ? <ScreenTitle
-            title={measurementUnit ? 'Elegir partida' : 'Agregar partida'} subtitle={caption} inset /> : null}
-          <View style={styles.controls}>
+          {measurementUnit || mode === 'manual' || mode === 'review' ? <ScreenTitle
+            title={mode === 'review' ? 'Revisá las partidas' : measurementUnit ? 'Elegir partida' : 'Agregar partida'} subtitle={caption} inset /> : null}
+          {mode !== 'review' ? <View style={styles.controls}>
             {mode === 'catalog' ? <View style={styles.controlsRow}>
               <CatalogSearchBar label="Buscar en el catálogo"
                 placeholder={filterType === 'material' ? 'Buscá un material o rubro' : 'Buscá una tarea o rubro'}
@@ -271,8 +325,10 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
               onPress={() => { setFocusedItemId(undefined); setSearch(''); }} style={styles.retry}>
               <Text style={styles.fieldLabel}>Ver todas las partidas del rubro</Text>
             </TouchableOpacity> : null}
-          </View>
-          {mode === 'manual' ? (
+          </View> : null}
+          {mode === 'review' ? (
+            <QuoteCatalogReview rows={batch.rows} onEdit={updateSelected} onRemove={removeSelected} onBack={backToCatalog} />
+          ) : mode === 'manual' ? (
             <BrandScrollView belowControls contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
               <View style={styles.form}>
                 {reference && <Text style={styles.fieldLabel}>Definí el precio unitario para agregar esta partida.</Text>}
@@ -320,10 +376,10 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
                   <Text accessibilityLiveRegion="polite" style={styles.totalAmount}>{canCalculate ? operationMoney(total) : '—'}</Text>
                 </View>
                 {showRequired && manualError ? <Text accessibilityRole="alert" style={styles.inputError}>{manualError}</Text> : null}
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Agregar al presupuesto"
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={manualAction}
                   style={styles.addButton} onPress={handleManualAdd}>
                   <Ionicons name="add" size={19} color={COLORS.brand} />
-                  <Text style={styles.addLabel}>Agregar al presupuesto</Text>
+                  <Text style={styles.addLabel}>{manualAction}</Text>
                 </TouchableOpacity>
               </View>
             </BrandScrollView>
@@ -348,6 +404,24 @@ function ItemSelectorContent({ visible, onClose, onSelect, filterType, measureme
               />
             )}
           </>}
+          {selected.length > 0 && mode !== 'manual' ? <View style={styles.batchFooter}>
+            <View style={styles.batchSummary}>
+              <Text style={styles.fieldLabel}>Total de la selección</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.totalAmount}>
+                {batch.totalCents === null ? 'Pendiente' : operationMoney(batch.totalCents / 100)}
+              </Text>
+              <Text style={styles.itemReference}>Antes de descuentos e impuestos</Text>
+            </View>
+            <TouchableOpacity accessibilityRole="button"
+              accessibilityState={{ disabled: mode === 'review' && batch.totalCents === null }}
+              disabled={mode === 'review' && batch.totalCents === null}
+              style={[styles.addButton, mode === 'review' && batch.totalCents === null && styles.disabled]}
+              onPress={mode === 'review' ? addBatch : () => { Keyboard.dismiss(); setMode('review'); }}>
+              <Text style={styles.addLabel}>
+                {mode === 'review' ? 'Agregar ' : 'Revisar '}{selected.length} {selected.length === 1 ? 'partida' : 'partidas'}
+              </Text>
+            </TouchableOpacity>
+          </View> : null}
         </SafeAreaView>
         {filtersOpen ? <CatalogFilterSheet embedded categories={categories} materials={filterType === 'material'}
           filters={{ rubro: selectedCategory, pipeType }} onClose={closeFilters}
@@ -378,6 +452,13 @@ const styles = StyleSheet.create({
     marginBottom: 8, overflow: 'hidden',
     backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border,
   },
+  selectedCard: { borderColor: COLORS.brand },
+  batchFooter: {
+    borderTopWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card,
+    paddingHorizontal: LAYOUT.pageInset, paddingVertical: 10, gap: 7,
+  },
+  batchSummary: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 5 },
+  disabled: { opacity: 0.45 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12 },
   materialRow: { paddingVertical: 8 },
   materialPreview: { width: 56, height: 56, borderRadius: 10, backgroundColor: '#F4F6F8' },

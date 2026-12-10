@@ -15,8 +15,9 @@ import { randomUUID } from 'expo-crypto';
 
 // --- COMPONENTES ---
 import { ScreenHeader } from '../../components/molecules/ScreenHeader';
-import ItemSelector, { type QuoteItemSelection } from '../../components/organisms/ItemSelector';
-import { cagpLaborBudgetLine } from '../../services/cagpLaborReference';
+import ItemSelector from '../../components/organisms/ItemSelector';
+import { quoteLineFromSelection, type QuoteItemSelection } from '../../utils/quoteCatalogBatch';
+import { quoteLineCents, type JobItemInput } from '../../utils/jobItems';
 import { SurfaceCalculator } from '../../components/organisms/SurfaceCalculator';
 import { QuoteItemMeasurements, QuoteItemMeasurementEditor } from '../../components/organisms/QuoteItemMeasurements';
 import { QuoteCommercialFields } from '../../components/organisms/QuoteCommercialFields';
@@ -117,7 +118,7 @@ function QuoteEditor({ owner }: { owner: string }) {
 
   // --- LÓGICA DE NEGOCIO ---
   const { 
-    items, setItems, addItem, removeItem, updateItemName, updateItemPrice, updateQuantity, updateSurfaceMeasurements,
+    items, setItems, addItem, addItems, removeItem, updateItemName, updateItemPrice, updateQuantity, updateSurfaceMeasurements,
     clientName, setClientName, clientAddress, setClientAddress,
     applyTax, setApplyTax, discount, setDiscount
   } = useJobCalculator([]);
@@ -425,35 +426,14 @@ function QuoteEditor({ owner }: { owner: string }) {
   const handleAddItem = (selection: QuoteItemSelection, surfaceMeasurements?: SurfaceMeasurement[]) => {
     handleSmartInteraction('medium');
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    if (selection.source === 'cagp') {
-      addItem(cagpLaborBudgetLine(selection.item));
-      closeItemSelector();
-      return;
-    }
-    const reference = selection.source === 'catalog' ? selection.item : selection.reference;
-    const catalogFields = reference ? {
-      ...('materialReference' in reference ? {} : { id: reference.id, masterItemId: reference.id }),
-      unit: reference.unit || inferCalculatorUnit(reference) || null,
-      technicalNotes: formatMasterItemTechnicalNotes(reference.technical_notes) || null,
-      sourceRef: reference.source_ref || null,
-    } : { sourceRef: 'Manual' };
-    const classification = { category: activeCategory, type: activeCategory, ...catalogFields };
-    if (selection.source === 'manual') {
-      addItem({
-        ...classification,
-        name: selection.name,
-        quantity: selection.quantity,
-        price: selection.price,
-        surfaceMeasurements,
-      });
-    } else {
-      const item = selection.item;
-      addItem({
-        ...classification,
-        name: item.name,
-        price: Number(item.suggested_price),
-      });
-    }
+    addItem({ ...quoteLineFromSelection(selection, activeCategory), surfaceMeasurements });
+    closeItemSelector();
+  };
+
+  const handleAddBatch = (items: readonly JobItemInput[]) => {
+    handleSmartInteraction('medium');
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    addItems(items);
     closeItemSelector();
   };
 
@@ -856,7 +836,7 @@ function QuoteEditor({ owner }: { owner: string }) {
   const laborItems = activeItems.filter((item) => !isMaterial(item.type));
   const materialItems = activeItems.filter((item) => isMaterial(item.type));
   const sumLineCents = (lines: typeof activeItems) =>
-    lines.reduce((acc, item) => acc + Math.round(item.price * item.quantity * 100), 0);
+    lines.reduce((acc, item) => acc + quoteLineCents(item.price, item.quantity), 0);
   const laborCents = sumLineCents(laborItems);
   const materialCents = sumLineCents(materialItems);
   const subtotalCents = laborCents + materialCents;
@@ -889,7 +869,7 @@ function QuoteEditor({ owner }: { owner: string }) {
       const itemId = item.id ? item.id.toString() : '';
       const itemName = item.name || '';
       const unit = item.surfaceMeasurements ? 'm²' : formatMasterItemUnitLabel(item.unit);
-      const displayPrice = priceDrafts[itemId] ?? (item.price ? item.price.toString() : '');
+      const displayPrice = priceDrafts[itemId] ?? (item.price || item.metadata?.price_kind === 'own' ? item.price.toString() : '');
 
       return (
         <View key={item.id || index} style={styles.itemCard}>
@@ -1369,6 +1349,8 @@ function QuoteEditor({ owner }: { owner: string }) {
             onClose={closeItemSelector}
             onSelect={handleAddItem}
             filterType={activeCategory}
+            onAddBatch={Platform.OS === 'android' ? handleAddBatch : undefined}
+            draftItems={items}
             projectCatalog={activeCategory === 'labor' ? projectQuote : undefined}
             initialItemId={focusedCatalogItem}
         /> : null}
