@@ -2,13 +2,6 @@
   "name": "urbanfix",
   "version": "1.0.0",
   "main": "index.js",
-  "expo": {
-    "autolinking": {
-      "android": {
-        "exclude": ["expo-iap"]
-      }
-    }
-  },
   "scripts": {
     "check:android-delivery": "node scripts/check-native-delivery.cjs",
     "check:ios-delivery": "node scripts/check-native-delivery.cjs --platform ios --variant production",

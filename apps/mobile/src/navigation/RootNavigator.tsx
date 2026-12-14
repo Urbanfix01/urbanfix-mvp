@@ -478,7 +478,7 @@ export default function RootNavigator() {
           {() => <NotificationsScreen showCashReview />}
         </Stack.Screen>
         <Stack.Screen name="Perfil" component={ProfileScreen} />
-        {Platform.OS !== 'android' ? <Stack.Screen name="BillingAccount" component={BillingAccountScreen} /> : null}
+        <Stack.Screen name="BillingAccount" component={BillingAccountScreen} />
         <Stack.Screen name="AccountSettings">
           {() => <AccountSettingsScreen audience="tecnico" />}
         </Stack.Screen>

@@ -5,6 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useReduceMotionPreference } from '../../hooks/useReduceMotionPreference';
 import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
 import { Action } from '../../projects/ProjectUI';
+import { OperationSheet } from '../operations/OperationUI';
+import { planBase } from '../../services/planBaseProduct';
 import type { IconName } from '../../projects/ProjectUI';
 import SubscriptionPaymentPreview from './SubscriptionPaymentPreview';
 import NativePlanPurchase from './NativePlanPurchase';
@@ -20,7 +22,7 @@ type Tier = {
   benefits: { title: string; detail: string }[];
 };
 
-const baseMonthlyAmount = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(8990);
+const baseMonthlyAmount = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 }).format(planBase.webTestMonthlyArs);
 const tiers: Record<PlanId, Tier> = {
   free: {
     title: 'Gratuita', summary: 'Perfil y mapa', headline: 'Mostrá tu oficio', price: 'Sin costo', icon: 'person-outline',
@@ -31,7 +33,7 @@ const tiers: Record<PlanId, Tier> = {
   },
   base: {
     title: 'Plan Base', summary: 'Presupuestos manuales', headline: 'Cotizá tu próximo trabajo',
-    price: `ARS ${baseMonthlyAmount} / mes`, icon: 'document-text-outline', includes: 'Incluye todo lo de Gratuita',
+    price: 'Precio en la tienda', icon: 'document-text-outline', includes: 'Incluye todo lo de Gratuita',
     benefits: [
       { title: 'Presupuestos a tu medida', detail: 'Cargá las partidas, cantidades y precios de cada trabajo.' },
       { title: 'PDF listo para compartir', detail: 'Generá un PDF y envialo a tu cliente desde la app.' },
@@ -44,17 +46,31 @@ const upcomingPlans = [
   { title: 'Plan PRO', summary: '', icon: 'star-outline' },
 ] as const;
 
-export default function SubscriptionPlanPicker({ owner, initialPlan = 'free', freeIsCurrent = false, canPurchase = true, allowStore = true }: {
-  owner: string; initialPlan?: PlanId; freeIsCurrent?: boolean; canPurchase?: boolean; allowStore?: boolean;
+export default function SubscriptionPlanPicker({
+  owner, initialPlan = 'free', initiallyOpen = false, freeIsCurrent = false, baseIsCurrent = false, canPurchase = true, allowStore = true, legalLinks,
+}: {
+  owner: string; initialPlan?: PlanId; initiallyOpen?: boolean; freeIsCurrent?: boolean;
+  baseIsCurrent?: boolean; canPurchase?: boolean; allowStore?: boolean; legalLinks?: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const [storeBusy, setStoreBusy] = useState(false);
   const [selected, setSelected] = useState(initialPlan);
   const [showPaymentPreview, setShowPaymentPreview] = useState(false);
   const [nativePrice, setNativePrice] = useState<string | null>(null);
-  const canPreviewPayment = selected === 'base' && __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined'
+  const canPreviewPayment = Platform.OS === 'web' && __DEV__ && selected === 'base' && typeof window !== 'undefined'
     && ['localhost', '127.0.0.1'].includes(window.location.hostname);
   const plan = tiers[selected];
-  const priceFor = (id: PlanId) => id === 'base' && Platform.OS !== 'web'
-    ? (nativePrice ? `${nativePrice} / mes` : 'Precio en la tienda') : tiers[id].price;
+  const storeName = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
+  const priceFor = (id: PlanId) => {
+    if (id === 'free') return tiers.free.price;
+    if (nativePrice && allowStore) return nativePrice + ' / mes';
+    return Platform.OS === 'web' ? 'USD ' + planBase.monthlyReferenceUsd + ' / mes · referencia' : 'Precio en ' + storeName;
+  };
+  const close = () => {
+    setOpen(false);
+    setNativePrice(null);
+    setShowPaymentPreview(false);
+  };
   const reduceMotion = useReduceMotionPreference();
   const reveal = useRef(new Animated.Value(1)).current;
   const offset = reveal.interpolate({ inputRange: [0, 1], outputRange: [6, 0] });
@@ -78,19 +94,22 @@ export default function SubscriptionPlanPicker({ owner, initialPlan = 'free', fr
   };
 
   return <View style={styles.section} testID="subscription-plan-picker">
-    <View style={styles.intro}>
-      <Text accessibilityRole="header" style={styles.heading}>Elegí cómo querés trabajar</Text>
-      <Text style={styles.lead}>Compará lo que incluye cada plan.</Text>
-    </View>
+    <Action title="Comparar planes" icon="layers-outline" primary onPress={() => { setSelected(initialPlan); setOpen(true); }} />
+    {open && (canPreviewPayment && showPaymentPreview ? (
+      <SubscriptionPaymentPreview title={plan.title} benefit={plan.summary} amount={baseMonthlyAmount}
+        close={() => setShowPaymentPreview(false)} />
+    ) : (
+    <OperationSheet title="Planes de UrbanFix" close={close} locked={storeBusy}>
+    <View style={[styles.section, styles.sheet]}>
     <View style={styles.grid}>
       {planIds.map(id => {
         const tier = tiers[id];
         const checked = selected === id;
-        const current = id === 'free' && freeIsCurrent;
+        const current = id === 'free' ? freeIsCurrent : baseIsCurrent;
         return <Pressable key={id} accessibilityRole="button" accessibilityLabel={tier.title}
           accessibilityHint={current ? 'Plan actual' : undefined} accessibilityState={{ selected: checked }}
           accessibilityValue={{ text: id === 'base' ? `${tier.summary}. ${priceFor(id)}` : tier.summary }}
-          aria-pressed={checked} onPress={() => choose(id)}
+          disabled={storeBusy} aria-pressed={checked} onPress={() => choose(id)}
           style={({ pressed }) => [styles.option, checked && styles.selected, pressed && styles.pressed]}>
           <View style={styles.optionTop}>
             <View style={styles.tileIcon}><Ionicons name={tier.icon} size={18} color={COLORS.brand} /></View>
@@ -100,7 +119,7 @@ export default function SubscriptionPlanPicker({ owner, initialPlan = 'free', fr
           <Text style={styles.optionTitle}>{tier.title}</Text>
           <Text style={styles.optionDetail}>{tier.summary}</Text>
           {id === 'base' ? <Text style={styles.basePrice}>{priceFor(id)}</Text> : null}
-          {current ? <Text style={styles.current}>Plan actual</Text> : null}
+          {current ? <Text style={styles.current}>Tu plan actual</Text> : null}
         </Pressable>;
       })}
       {upcomingPlans.map(tier => <Pressable key={tier.title} accessibilityRole="button"
@@ -130,24 +149,27 @@ export default function SubscriptionPlanPicker({ owner, initialPlan = 'free', fr
             <Text style={styles.benefitText}>{benefit.detail}</Text>
           </View>
         </View>)}
-        {canPreviewPayment ? <Action title="Probar pago" icon="card-outline" primary onPress={() => setShowPaymentPreview(true)} /> : null}
-        {allowStore ? <NativePlanPurchase key={owner} owner={owner} visible={selected === 'base'} disabled={!canPurchase} onPrice={setNativePrice} /> : null}
+        {canPreviewPayment ? <>
+          <Text style={styles.caption}>Mercado Pago de prueba · ARS {baseMonthlyAmount} por mes</Text>
+          <Action title="Simular pago" icon="card-outline" primary onPress={() => setShowPaymentPreview(true)} />
+        </> : null}
+        {allowStore ? <NativePlanPurchase key={owner} owner={owner} visible={selected === 'base'}
+          disabled={!canPurchase} onPrice={setNativePrice} onBusyChange={setStoreBusy} /> : null}
       </Animated.View>
     </LinearGradient>
-    {canPreviewPayment && showPaymentPreview ? <SubscriptionPaymentPreview title={plan.title}
-      benefit={plan.summary} amount={baseMonthlyAmount}
-      close={() => setShowPaymentPreview(false)} /> : null}
+    {legalLinks}
+    </View>
+    </OperationSheet>
+    ))}
   </View>;
 }
 
 const styles = StyleSheet.create({
   section: { gap: 12 },
-  intro: { gap: 4 },
-  heading: { fontFamily: FONTS.title, color: COLORS.brand, fontSize: 19, lineHeight: 25 },
-  lead: { fontFamily: FONTS.body, color: COLORS.textSecondary, fontSize: 13, lineHeight: 18 },
+  sheet: { alignSelf: 'center', width: '100%', maxWidth: 680 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
-    flexBasis: '48%', flexGrow: 1, minWidth: 0, minHeight: 100, gap: 4, padding: 10,
+    flexBasis: '47%', flexGrow: 1, minWidth: 0, minHeight: 100, gap: 4, padding: 12,
     borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, backgroundColor: COLORS.card,
   },
   optionTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Constants from 'expo-constants';
@@ -39,7 +39,7 @@ export default function AccountSettingsScreen({ audience, requiredCompletion = f
           <DirectoryRow title="Mi perfil" icon="person-circle-outline"
             subtitle={audience === 'tecnico' ? 'Datos profesionales y ficha pública' : 'Nombre y datos de contacto'}
             onPress={showProfile} />
-          {audience === 'tecnico' && Platform.OS !== 'android' ? <DirectoryRow title="Planes y suscripción" icon="card-outline"
+          {audience === 'tecnico' ? <DirectoryRow title="Planes y suscripción" icon="card-outline"
             subtitle="Plan actual, vigencia y movimientos" divider onPress={() => navigation.navigate('BillingAccount')} /> : null}
         </DirectoryGroup>
         <DirectoryGroup title="Configuración">

@@ -4,11 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Action, ui } from '../../projects/ProjectUI';
 import { OperationSheet } from '../operations/OperationUI';
 import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
+import { planBase } from '../../services/planBaseProduct';
 
 const channels = [
-  { id: 'ios', button: 'iPhone', provider: 'App Store', term: 'Renovación automática cada mes.', icon: 'logo-apple' },
-  { id: 'android', button: 'Android', provider: 'Google Play', term: 'Renovación automática cada mes.', icon: 'logo-google-playstore' },
-  { id: 'web', button: 'Web', provider: 'Mercado Pago', term: 'Un mes de acceso por pago. Renovación manual.', icon: 'globe-outline' },
+  { id: 'ios', button: 'iPhone', provider: 'App Store', method: 'Medio disponible en tu cuenta de Apple.', icon: 'logo-apple' },
+  { id: 'android', button: 'Android', provider: 'Google Play', method: 'Tarjeta de prueba en Google Play.', icon: 'logo-google-playstore' },
+  { id: 'web', button: 'Web', provider: 'Mercado Pago', method: 'Tarjeta de prueba en Mercado Pago.', icon: 'globe-outline' },
 ] as const;
 const outcomes = [
   { id: 'approved', label: 'Aprobado', text: 'Pago de prueba aprobado. Una compra verificada activaría el plan en tu cuenta de UrbanFix.' },
@@ -28,7 +29,9 @@ export default function SubscriptionPaymentPreview({ title, amount, benefit, clo
       <Text style={ui.muted}>Simulación local · Importes de prueba</Text>
       <View style={styles.summary}>
         <Text accessibilityRole="header" style={styles.plan}>{title}</Text>
-        <Text style={styles.amount}>ARS {amount} por un mes</Text>
+        <Text style={styles.amount}>{channel.id === 'web' ? 'ARS ' + amount + ' por mes'
+          : channel.id === 'ios' ? 'USD ' + planBase.monthlyReferenceUsd + ' por mes · referencia'
+            : 'Precio mensual de Google Play'}</Text>
         <Text style={styles.plan}>{benefit}</Text>
       </View>
       <Text accessibilityRole="header" style={styles.label}>Plataforma</Text>
@@ -40,7 +43,7 @@ export default function SubscriptionPaymentPreview({ title, amount, benefit, clo
         <Ionicons name={channel.icon} size={24} color={COLORS.brand} />
         <View style={styles.providerCopy}>
           <Text style={styles.label}>{channel.provider}</Text>
-          <Text style={ui.muted}>{channel.term}</Text>
+          <Text style={ui.muted}>{channel.method}</Text>
         </View>
       </View>
       <Text accessibilityRole="header" style={styles.label}>Resultado de prueba</Text>

@@ -11,6 +11,7 @@ import { Action, IconButton, Notice, ProjectHeader, ui } from '../../projects/Pr
 import { useUrbanFixBrowser } from '../../projects/useUrbanFixBrowser';
 import { readBillingAccount } from '../../services/billingAccount';
 import { readQuotePlanAccess } from '../../services/quotePlanAccess';
+import { usePlanBaseCheckout } from '../../hooks/usePlanBaseCheckout';
 import { COLORS, FONTS, LAYOUT } from '../../utils/theme';
 import SubscriptionPlanPicker from './SubscriptionPlanPicker';
 
@@ -54,33 +55,42 @@ export default function BillingAccountScreen() {
     enabled: !saved && Platform.OS !== 'web', retry: false,
   });
   const account = !saved && !query.isError ? query.data : undefined;
+  const { config: storeCheckout } = usePlanBaseCheckout(owner, !saved);
+  const baseIsCurrent = !saved && !storeCheckout.isError && storeCheckout.data?.active === true;
   const current = account?.subscription;
   const currentIsActive = current?.status === 'active' || current?.status === 'trialing';
-  const freeIsCurrent = current === null || (current !== undefined && endedSubscriptions.has(current.status));
+  const freeIsCurrent = !baseIsCurrent && (current === null || (current !== undefined && endedSubscriptions.has(current.status)));
   const subscriptionName = current?.plan_name || 'Plan UrbanFix';
   const subscriptionStatus = current && Object.hasOwn(subscriptionStates, current.status)
     ? subscriptionStates[current.status] : 'Estado sin confirmar';
   const end = billingDate(current?.current_period_end || null);
+
+  const legalLinks = <View style={styles.legalLinks}>
+    <Action title="Términos de uso" icon="document-text-outline" disabled={!!opening}
+      busy={opening === '/terminos'} onPress={() => void open('/terminos')} />
+    <Action title="Política de privacidad" icon="shield-checkmark-outline" disabled={!!opening}
+      busy={opening === '/privacidad'} onPress={() => void open('/privacidad')} />
+  </View>;
 
   return <View style={ui.root}>
     <ProjectHeader back={navigation.goBack} action={!saved ? <IconButton name="refresh" label="Actualizar facturación"
       onPress={() => void query.refetch()} disabled={query.isFetching} header /> : undefined} />
     <BrandScrollView contentContainerStyle={[ui.content, styles.content]}>
       <ScreenTitle title="Planes y suscripción" />
-      {account ? <View style={styles.hero} testID="current-billing-plan">
+      {account || baseIsCurrent ? <View style={styles.hero} testID="current-billing-plan">
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
             <Ionicons name={freeIsCurrent ? 'person-outline' : 'card-outline'} size={20} color={COLORS.brand} />
           </View>
           <View style={styles.heroCopy}>
             <Text accessibilityRole="header" style={styles.heroLabel}>
-              {freeIsCurrent || currentIsActive ? 'Plan actual' : 'Tu suscripción'}
+              {freeIsCurrent || currentIsActive || baseIsCurrent ? 'Plan actual' : 'Tu suscripción'}
             </Text>
-            <Text style={styles.heroTitle}>{freeIsCurrent ? 'Gratuita' : subscriptionName}</Text>
+            <Text style={styles.heroTitle}>{baseIsCurrent ? 'Plan Base' : freeIsCurrent ? 'Gratuita' : subscriptionName}</Text>
           </View>
           {freeIsCurrent ? <Text style={styles.pill}>Sin costo</Text> : null}
         </View>
-        {current ? freeIsCurrent
+        {baseIsCurrent ? <Text style={styles.pill}>Activo en {Platform.OS === 'ios' ? 'App Store' : 'Google Play'}</Text> : current ? freeIsCurrent
           ? <Text style={styles.heroMeta}>Última suscripción · {subscriptionName} · {subscriptionStatus}</Text>
           : <View style={styles.heroDetails}>
             <Text style={styles.pill}>{subscriptionStatus}</Text>
@@ -88,14 +98,11 @@ export default function BillingAccountScreen() {
           </View>
         : null}
       </View> : null}
-      <SubscriptionPlanPicker owner={owner} initialPlan={compareFromQuote ? 'base' : 'free'} freeIsCurrent={freeIsCurrent}
-        canPurchase={!saved && quoteAccess.data === false && !quoteAccess.isFetching} allowStore={!saved} />
-      <View style={styles.legalLinks}>
-        <Action title="Términos de uso" icon="document-text-outline" disabled={!!opening}
-          busy={opening === '/terminos'} onPress={() => void open('/terminos')} />
-        <Action title="Política de privacidad" icon="shield-checkmark-outline" disabled={!!opening}
-          busy={opening === '/privacidad'} onPress={() => void open('/privacidad')} />
-      </View>
+      <SubscriptionPlanPicker key={owner} owner={owner} initialPlan={compareFromQuote || baseIsCurrent ? 'base' : 'free'}
+        initiallyOpen={compareFromQuote} freeIsCurrent={freeIsCurrent} baseIsCurrent={baseIsCurrent}
+        canPurchase={!saved && quoteAccess.data === false && !quoteAccess.isFetching} allowStore={!saved}
+        legalLinks={<>{legalLinks}<Notice text={legalLinkError} /></>} />
+      {legalLinks}
       <Notice text={legalLinkError} />
       {saved || query.isPaused ? <Notice text="Conectate a Internet para consultar la facturación de tu cuenta." /> : null}
       {!saved && !query.isPaused && query.isPending ? <View style={styles.feedback}>
